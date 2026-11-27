@@ -1,0 +1,56 @@
+name: PR Convention & Safety Gate
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  pr-convention-check:
+    name: PR Convention Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR Title (Conventional Commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! echo "$PR_TITLE" | grep -qE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\([a-z0-9._,-]+\))?!?: .{3,}$'; then
+            echo "::error::PR title '$PR_TITLE' does not follow Conventional Commits (e.g. 'feat(auth): implement jwt login'). See docs/git-workflow.md."
+            exit 1
+          fi
+
+      - name: Validate Source Branch Name
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if ! echo "$HEAD_REF" | grep -qE '^(feature|fix|docs|test|chore|refactor)/[a-z0-9._-]+$'; then
+            echo "::error::Branch '$HEAD_REF' must match '<type>/<short-kebab-name>' (e.g. 'feature/be-auth', 'fix/go-judge-timeout'). See docs/git-workflow.md."
+            exit 1
+          fi
+
+      - name: Validate PR Description & Checklist
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ ${#PR_BODY} -lt 20 ]; then
+            echo "::error::PR description is too short. Please fill out .github/PULL_REQUEST_TEMPLATE.md."
+            exit 1
+          fi
+          if ! echo "$PR_BODY" | grep -qiE '\- \[x\]'; then
+            echo "::error::Please complete and tick ([x]) at least one item in the PR checklist before merging."
+            exit 1
+          fi
+
+      - name: Checkout PR code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for forbidden secret files (.env, .pem, .key)
+        run: |
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)\.env$|\.pem$|\.key$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden secret files tracked in Git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+
