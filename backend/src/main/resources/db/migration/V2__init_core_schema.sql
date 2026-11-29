@@ -52,7 +52,7 @@ CREATE TABLE problems (
     CONSTRAINT chk_problems_difficulty CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD')),
     CONSTRAINT chk_problems_elo CHECK (elo_difficulty BETWEEN 400 AND 3500),
     CONSTRAINT chk_problems_time_limit CHECK (time_limit_ms BETWEEN 100 AND 10000),
-    CONSTRAINT chk_problems_memory_limit CHECK (memory_limit_mb BETWEEN 16 AND 512),
+    CONSTRAINT chk_problems_memory_limit CHECK (memory_limit_mb BETWEEN 16 AND 256),
     CONSTRAINT chk_problems_status CHECK (status IN ('DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'HIDDEN'))
 );
 
