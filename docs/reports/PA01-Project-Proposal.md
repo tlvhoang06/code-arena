@@ -84,7 +84,7 @@ Các nền tảng luyện tập lập trình trực tuyến hiện hành (LeetCo
 | **STK-01** | `Người chơi (Coder)` | Người dùng cuối (Sinh viên, lập trình viên) | Cần môi trường thi đấu 1vs1 công bằng, ghép cặp theo trình độ (ELO), bộ đề đa dạng không trùng lặp và chấm điểm thời gian thực. | Duy trì lượng truy cập, tương tác thường xuyên nhằm cải thiện thứ hạng ELO và kỹ năng lập trình. |
 | **STK-02** | `Người tạo đề (Problem Setter)` | Đóng góp nội dung | Cần công cụ tạo bài toán, quản lý bộ dữ liệu kiểm thử (Test Cases), thiết lập giới hạn tài nguyên (Thời gian/Bộ nhớ) và độ khó. | Đảm bảo tính phong phú, chuẩn xác và chất lượng chuyên môn của ngân hàng đề thi. |
 | **STK-03** | `Ban tổ chức Contest` | Quản lý sự kiện | Cần công cụ tạo kỳ thi, quản lý danh sách thí sinh, theo dõi bảng xếp hạng (Leaderboard) theo thời gian thực. | Mở rộng quy mô cộng đồng, tạo sân chơi học thuật định kỳ cho sinh viên. |
-| **STK-04** | `Quản trị viên (Admin)` | Quản trị hệ thống | Cần quản lý người dùng, xử lý vi phạm, ẩn/mở bài toán có lỗi và giám sát máy chấm (Judge0). | Đảm bảo hệ thống vận hành liên tục, an toàn bảo mật và duy trì tính minh bạch của nền tảng. |
+| **STK-04** | `Quản trị viên (Admin)` | Quản trị hệ thống | Cần quản lý người dùng, xử lý vi phạm, ẩn/mở bài toán có lỗi và giám sát máy chấm (go-judge). | Đảm bảo hệ thống vận hành liên tục, an toàn bảo mật và duy trì tính minh bạch của nền tảng. |
 
 ## 2.3. Mục tiêu của dự án
 
@@ -92,7 +92,7 @@ Các nền tảng luyện tập lập trình trực tuyến hiện hành (LeetCo
 Xây dựng nền tảng **CodeArena – Competitive Online Judge Platform** hỗ trợ luyện tập lập trình, chấm điểm mã nguồn tự động qua sandbox, tổ chức kỳ thi (Contest) và đặc biệt là hệ thống **Solo Ranked Battle (1vs1)** đối kháng theo thời gian thực với bảng xếp hạng ELO.
 
 ### Các mục tiêu cụ thể
-1. **[O-01] Chấm code tự động:** Tích hợp engine chấm bài biệt lập Judge0 phản hồi kết quả chính xác, nhanh chóng trong thời gian thực.
+1. **[O-01] Chấm code tự động:** Tích hợp engine chấm bài biệt lập go-judge phản hồi kết quả chính xác, nhanh chóng trong thời gian thực.
 2. **[O-02] Thi đấu Solo & Ghép cặp ELO:** Xây dựng Competition Engine hỗ trợ matchmaking tìm đối thủ ngang trình độ và cập nhật chỉ số ELO minh bạch.
 3. **[O-03] Lựa chọn bài tập thích ứng:** Phát triển thuật toán gợi ý bài toán phù hợp với khoảng ELO và lịch sử giải bài, hạn chế tối đa việc lặp bài.
 4. **[O-04] Contest & Leaderboard:** Cung cấp tính năng quản lý contest cơ bản, ghi nhận submission và bảng xếp hạng realtime.
@@ -107,7 +107,7 @@ Xây dựng nền tảng **CodeArena – Competitive Online Judge Platform** h�
 
 ### Trong phạm vi (In-Scope)
 - **Quản lý tài khoản & Hồ sơ:** Đăng ký, đăng nhập, phân quyền tác nhân, xem hồ sơ cá nhân và lịch sử thi đấu.
-- **Luyện tập độc lập (Practice):** Duyệt danh sách bài tập, biên soạn và nộp mã nguồn chấm tự động qua Judge0.
+- **Luyện tập độc lập (Practice):** Duyệt danh sách bài tập, biên soạn và nộp mã nguồn chấm tự động qua go-judge.
 - **Thi đấu Solo Ranked Battle (1vs1):** Tìm trận theo ELO, thi đấu trực tiếp, xác định kết quả thắng/thua/hòa và cập nhật xếp hạng ELO.
 - **Thuật toán chọn bài thích ứng:** Gợi ý bài toán theo khoảng ELO và lịch sử giải bài của 2 người chơi.
 - **Turn-based Battle:** Chế độ thi đấu theo lượt với luật thời hạn lượt đơn giản.
@@ -131,7 +131,7 @@ Xây dựng nền tảng **CodeArena – Competitive Online Judge Platform** h�
 - **Hệ điều hành Server:** Ubuntu Linux 22.04 LTS.
 - **Application Server:** Spring Boot (Embedded Tomcat Server).
 - **Database Server:** PostgreSQL 15+.
-- **Code Execution Sandbox:** Judge0 Server chạy biệt lập trên Docker Container.
+- **Code Execution Sandbox:** go-judge Server chạy biệt lập trên Docker Container.
 - **Web Server / Reverse Proxy:** Nginx.
 
 ## 2.7. Ràng buộc thiết kế và triển khai
@@ -142,7 +142,7 @@ Xây dựng nền tảng **CodeArena – Competitive Online Judge Platform** h�
 | **Frameworks** | Frontend: React.js, Backend: Spring Boot 3+ |
 | **Cơ sở dữ liệu** | PostgreSQL |
 | **Kiến trúc ứng dụng** | Modular Monolith |
-| **Máy chấm mã nguồn** | Judge0 API (Docker Sandbox) |
+| **Máy chấm mã nguồn** | go-judge API (Docker Sandbox) |
 | **Chuẩn giao tiếp API** | RESTful API, JSON data format |
 
 ## 2.8. Thuật ngữ nghiệp vụ và từ viết tắt (Glossary)
@@ -165,17 +165,17 @@ Bảng dưới đây ghi nhận các giả định nghiệp vụ làm cơ sở c
 | --- | --- | --- | --- |
 | **GĐ-01** | Xử lý ra sao khi người chơi bị ngắt kết nối hoặc thoát trang khi đang trong trận đấu 1vs1? | Người chơi mất kết nối quá thời gian chờ (3 phút) sẽ bị xử thua trực tiếp; đối thủ còn lại được tính thắng. | Luồng ngoại lệ trong kịch bản SC-02 (Solo Ranked Battle); Guard chuyển trạng thái kết thúc trận. |
 | **GĐ-02** | Tiêu chí phân định thắng thua khi cả hai người chơi cùng đạt Accepted trong trận Solo Ranked? | Trận đấu ưu tiên thời điểm nhận kết quả Accepted sớm hơn. Người nộp đúng trước sẽ giành chiến thắng. | Quy tắc nghiệp vụ FR-09; Luồng chính trong kịch bản SC-02. |
-| **GĐ-03** | Xử lý thế nào nếu máy chấm Judge0 bị nghẽn mạng hoặc phản hồi quá chậm làm treo trận đấu? | Hệ thống giới hạn chờ Judge0 tối đa 15 giây/submission. Nếu quá thời gian, ghi nhận trạng thái Timeout (không báo sai Accepted). | Guard kiểm tra vòng lặp chờ kết quả trong SC-01, SC-02; NFR-07. |
+| **GĐ-03** | Xử lý thế nào nếu máy chấm go-judge bị nghẽn mạng hoặc phản hồi quá chậm làm treo trận đấu? | Hệ thống giới hạn chờ go-judge tối đa 15 giây/submission. Nếu quá thời gian, ghi nhận trạng thái Timeout (không báo sai Accepted). | Guard kiểm tra vòng lặp chờ kết quả trong SC-01, SC-02; NFR-07. |
 | **GĐ-04** | Người chơi không thực hiện thao tác khi đến lượt trong chế độ Turn-based Battle? | Mỗi lượt có mốc thời gian quy định (10 phút). Quá thời gian mà không nộp bài sẽ tự động bị tính mất lượt hoặc xử thua. | Guard chuyển trạng thái lượt trong kịch bản SC-03; Quy tắc xử lý thời hạn. |
 
 ### 2.9.2. Phụ thuộc (Dependencies)
-- **Phụ thuộc Judge0 Engine:** Tính ổn định và tốc độ phản hồi kết quả của máy chấm Judge0 ảnh hưởng trực tiếp đến trải nghiệm realtime của trận đấu.
+- **Phụ thuộc go-judge Engine:** Tính ổn định và tốc độ phản hồi kết quả của máy chấm go-judge ảnh hưởng trực tiếp đến trải nghiệm realtime của trận đấu.
 - **Phụ thuộc dữ liệu Test Cases:** Tính chính xác của kết quả chấm phụ thuộc hoàn toàn vào bộ dữ liệu testcase do Problem Setter thiết lập.
 - **Phụ thuộc ý thức người dùng:** Do phiên bản MVP chưa tích hợp công cụ AI chống gian lận tự động, độ trung thực của người chơi là yếu tố phụ thuộc để đảm bảo tính công bằng.
 
 ## 2.10. Tóm tắt bài toán
 
-CodeArena là giải pháp phần mềm toàn diện nhằm hiện đại hóa hoạt động luyện tập lập trình thông qua cơ chế thi đấu đối kháng trực tiếp (1vs1 Solo Ranked Battle) và xếp hạng ELO. Bằng việc kết hợp kiến trúc Modular Monolith linh hoạt, máy chấm mã nguồn biệt lập Judge0 và thuật toán chọn đề thích ứng, CodeArena giải quyết triệt để sự đơn điệu của các trang OJ truyền thống, mang lại trải nghiệm thi đấu hấp dẫn, công bằng và giàu tính tương tác cho sinh viên và cộng đồng lập trình viên.
+CodeArena là giải pháp phần mềm toàn diện nhằm hiện đại hóa hoạt động luyện tập lập trình thông qua cơ chế thi đấu đối kháng trực tiếp (1vs1 Solo Ranked Battle) và xếp hạng ELO. Bằng việc kết hợp kiến trúc Modular Monolith linh hoạt, máy chấm mã nguồn biệt lập go-judge và thuật toán chọn đề thích ứng, CodeArena giải quyết triệt để sự đơn điệu của các trang OJ truyền thống, mang lại trải nghiệm thi đấu hấp dẫn, công bằng và giàu tính tương tác cho sinh viên và cộng đồng lập trình viên.
 
 ---
 
@@ -183,7 +183,7 @@ CodeArena là giải pháp phần mềm toàn diện nhằm hiện đại hóa h
 
 ## 3.1. Phần mềm
 
-Hệ sinh thái phần mềm CodeArena được thiết kế hướng tới trải nghiệm tương tác mượt mà, công bằng và bảo mật cao. Nền tảng kết hợp giao diện Web hiện đại (React SPA), hệ thống điều phối Backend theo mô hình Modular Monolith (Spring Boot) và cụm máy chấm cô lập trên Docker (Judge0 Sandbox).
+Hệ sinh thái phần mềm CodeArena được thiết kế hướng tới trải nghiệm tương tác mượt mà, công bằng và bảo mật cao. Nền tảng kết hợp giao diện Web hiện đại (React SPA), hệ thống điều phối Backend theo mô hình Modular Monolith (Spring Boot) và cụm máy chấm cô lập trên Docker (go-judge Sandbox).
 
 ### 3.1.1. Danh sách các chức năng phần mềm
 
@@ -239,7 +239,7 @@ Bảng câu chuyện người dùng dưới đây lý giải sự cần thiết 
                     v                               v
 +-------------------------------+       +-------------------------------+
 |   TẦNG DỮ LIỆU (DATA LAYER)   |       | MÁY CHẤM (EXECUTION SANDBOX)  |
-|          PostgreSQL           |       |     Judge0 Docker Sandbox     |
+|          PostgreSQL           |       |     go-judge Docker Sandbox     |
 |   Lưu trữ tài khoản, đề thi,  |       |  Thực thi và chấm mã nguồn    |
 |   lịch sử đấu và kết quả nộp  |       |  trong môi trường cách ly     |
 +-------------------------------+       +-------------------------------+
@@ -250,7 +250,7 @@ Bảng câu chuyện người dùng dưới đây lý giải sự cần thiết 
 - **Tầng Giao diện (Client Layer - React SPA):** Tiếp nhận tương tác người dùng trên trình duyệt Web, hiển thị đấu trường trực tiếp và tích hợp trình soạn thảo Monaco Editor hỗ trợ viết code và nộp bài.
 - **Tầng Ứng dụng (Application Layer - Spring Boot):** Máy chủ Backend đóng vai trò trung tâm điều phối toàn bộ nghiệp vụ: xác thực người dùng, thuật toán ghép trận 1vs1 theo ELO, quản lý đề bài và điều phối gửi bài chấm.
 - **Tầng Dữ liệu (Data Layer - PostgreSQL):** Hệ quản trị cơ sở dữ liệu quan hệ lưu trữ bền vững và bảo đảm tính toàn vẹn cho tài khoản người dùng, ngân hàng câu hỏi, lịch sử trận đấu và kết quả các lần nộp bài.
-- **Máy chấm mã nguồn (Execution Sandbox - Judge0):** Dịch vụ máy chấm độc lập triển khai trên Docker container, thực thi và chấm điểm mã nguồn an toàn trong môi trường cách ly, phản hồi kết quả đánh giá (Verdict) về Backend.
+- **Máy chấm mã nguồn (Execution Sandbox - go-judge):** Dịch vụ máy chấm độc lập triển khai trên Docker container, thực thi và chấm điểm mã nguồn an toàn trong môi trường cách ly, phản hồi kết quả đánh giá (Verdict) về Backend.
 
 ---
 
@@ -260,7 +260,7 @@ Hệ thống được thiết kế hướng tới kiến trúc đám mây tinh g
 
 - **Yêu cầu Máy chủ (Server / Cloud VPS):**
   - **Cấu hình tối thiểu:** 2 vCPU, 4GB RAM, 20GB SSD lưu trữ.
-  - **Cấu hình khuyến nghị:** 4 vCPU, 8GB RAM, 40GB SSD (đáp ứng tốt việc khởi chạy đồng thời Backend Spring Boot, cơ sở dữ liệu PostgreSQL và cụm Docker Sandbox Judge0 trên cùng một VPS).
+  - **Cấu hình khuyến nghị:** 4 vCPU, 8GB RAM, 40GB SSD (đáp ứng tốt việc khởi chạy đồng thời Backend Spring Boot, cơ sở dữ liệu PostgreSQL và cụm Docker Sandbox go-judge trên cùng một VPS).
   - **Hệ điều hành:** Ubuntu Linux 22.04 LTS x86_64 có cài đặt sẵn Docker và Docker Compose.
 - **Yêu cầu Thiết bị Phía Người dùng (Client):**
   - Thiết bị máy tính cá nhân (Desktop hoặc Laptop) có kết nối mạng Internet.
@@ -287,7 +287,7 @@ Kế hoạch phát triển phần mềm được triển khai theo các giai đo
 ### 4.1.1. Xác định vấn đề và phạm vi
 
 - **Vấn đề cốt lõi:** Luyện tập thuật toán trực tuyến hiện nay thiếu tính tương tác đối kháng 1vs1 thời gian thực, dẫn đến giảm động lực học tập.
-- **Phạm vi triển khai:** Giữ vững các phân hệ cốt lõi gồm Xác thực, Luyện tập, Đấu trường 1vs1 Solo Ranked ELO, Thuật toán chọn bài thích ứng, Chấm code qua Judge0 Docker Sandbox và Contest cơ bản. Loại bỏ các tính năng phức tạp như tự sinh testcase bằng AI hay thi đấu đồng đội nhằm đảm bảo tính khả thi cao nhất cho phiên bản MVP.
+- **Phạm vi triển khai:** Giữ vững các phân hệ cốt lõi gồm Xác thực, Luyện tập, Đấu trường 1vs1 Solo Ranked ELO, Thuật toán chọn bài thích ứng, Chấm code qua go-judge Docker Sandbox và Contest cơ bản. Loại bỏ các tính năng phức tạp như tự sinh testcase bằng AI hay thi đấu đồng đội nhằm đảm bảo tính khả thi cao nhất cho phiên bản MVP.
 - **Liên kết đối tượng liên quan:** Giải pháp phục vụ trực tiếp 4 nhóm Stakeholder chính: Coder (`STK-01`), Problem Setter (`STK-02`), Ban tổ chức (`STK-03`) và Admin (`STK-04`).
 
 ---
@@ -312,13 +312,13 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
 ##### 2. Bộ 5 câu hỏi đóng (Closed-ended Questions)
 - **Q-CLOSE-01:** Thời lượng lý tưởng cho một trận đấu đối kháng Solo Ranked 1vs1 là bao lâu? *(A. 15 phút | B. 30 phút | C. 45 phút | D. 60 phút)*
 - **Q-CLOSE-02:** Bạn có đồng ý việc dùng điểm xếp hạng ELO làm thước đo chính cho trình độ giải thuật không? *(A. Rất đồng ý | B. Đồng ý | C. Không ý kiến | D. Không đồng ý)*
-- **Q-CLOSE-03:** Nếu cả hai đấu thủ cùng nộp bài giải đúng (Accepted), yếu tố nào nên quyết định chiến thắng? *(A. Thời điểm nộp bài đúng sớm hơn | B. Thời gian chạy code trên Judge0 nhanh hơn | C. Bộ nhớ tiêu tốn ít hơn)*
+- **Q-CLOSE-03:** Nếu cả hai đấu thủ cùng nộp bài giải đúng (Accepted), yếu tố nào nên quyết định chiến thắng? *(A. Thời điểm nộp bài đúng sớm hơn | B. Thời gian chạy code trên go-judge nhanh hơn | C. Bộ nhớ tiêu tốn ít hơn)*
 - **Q-CLOSE-04:** Ngôn ngữ lập trình bạn muốn sử dụng nhất khi tham gia thi đấu đối kháng là gì? *(A. C++ | B. Java | C. Python | D. JavaScript)*
 - **Q-CLOSE-05:** Bạn có muốn gặp lại bài toán mình đã từng làm trong các trận đấu xếp hạng gần đây không? *(A. Có | B. Tuyệt đối không | C. Không quan trọng)*
 
 ##### 3. Bộ 5 câu hỏi về ngoại lệ & yêu cầu phi chức năng (Exception & NFR Questions)
 - **Q-NFR-01:** Bạn chấp nhận thời gian chờ tối đa cho một lần máy chấm trả về kết quả là bao nhiêu giây?
-- **Q-NFR-02:** Trong trường hợp máy chấm Judge0 gặp lỗi ngắt kết nối, bạn muốn hệ thống thông báo trạng thái như thế nào?
+- **Q-NFR-02:** Trong trường hợp máy chấm go-judge gặp lỗi ngắt kết nối, bạn muốn hệ thống thông báo trạng thái như thế nào?
 - **Q-NFR-03:** Khoảng chênh lệch ELO tối đa giữa hai người chơi trong hàng chờ ghép trận nên là bao nhiêu để không tạo ra trận đấu quá chênh lệch?
 - **Q-NFR-04:** Bạn có lo ngại về việc người khác có thể xem trước mã nguồn của bạn trong lúc trận đấu 1vs1 đang diễn ra không?
 - **Q-NFR-05:** Nền tảng thi đấu lập trình có bắt buộc phải hỗ trợ giao diện tối ưu trên điện thoại di động không, hay chỉ cần tập trung vào máy tính (PC/Laptop)?
@@ -335,7 +335,7 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
 | **FR-02** | Chức năng | STK-01 | Must | 1.0 | **Quản lý hồ sơ người chơi:** Cho phép người dùng xem và cập nhật thông tin cá nhân, chỉ số ELO rating, danh hiệu và lịch sử đấu. *Lý do:* Theo dõi tiến trình phát triển kỹ năng. | Trang hồ sơ hiển thị chính xác ELO hiện tại, số trận thắng/thua và danh sách các trận đã tham gia. |
 | **FR-03** | Chức năng | STK-01 | Must | 1.0 | **Duyệt & xem chi tiết bài toán:** Hiển thị danh sách bài tập kèm mức độ khó, chủ đề, giới hạn thời gian/bộ nhớ và đề bài mẫu. *Lý do:* Phục vụ nhu cầu luyện tập tự do. | Người dùng mở được trang chi tiết bài toán, xem được ràng buộc và ví dụ input/output mẫu. |
 | **FR-04** | Chức năng | STK-01 | Must | 1.0 | **Biên soạn & nộp mã nguồn:** Cung cấp trình soạn thảo code trực tuyến hỗ trợ nhiều ngôn ngữ (C++, Java, Python) và nút nộp bài. *Lý do:* Thực thi và kiểm tra lời giải. | Hệ thống nhận mã nguồn, tạo bản ghi submission với trạng thái `Queued` và gửi tới máy chấm. |
-| **FR-05** | Chức năng | STK-01, STK-04 | Must | 1.0 | **Chấm bài tự động qua Judge0:** Gửi submission tới Judge0 sandbox và nhận lại kết quả chấm (Accepted, Wrong Answer, TLE...). *Lý do:* Đảm bảo tính khách quan và an toàn khi chạy code. | Kết quả từ Judge0 được ghi nhận chính xác vào cơ sở dữ liệu và hiển thị lên giao diện người dùng. |
+| **FR-05** | Chức năng | STK-01, STK-04 | Must | 1.0 | **Chấm bài tự động qua go-judge:** Gửi submission tới go-judge sandbox và nhận lại kết quả chấm (Accepted, Wrong Answer, TLE...). *Lý do:* Đảm bảo tính khách quan và an toàn khi chạy code. | Kết quả từ go-judge được ghi nhận chính xác vào cơ sở dữ liệu và hiển thị lên giao diện người dùng. |
 | **FR-06** | Chức năng | STK-01 | Should | 1.0 | **Xem lịch sử nộp bài (Submission History):** Cho phép xem danh sách các lần nộp bài trước đó kèm thời gian, ngôn ngữ và kết quả chấm. *Lý do:* Giúp người chơi xem lại lời giải cũ để cải thiện. | Hiển thị bảng lịch sử nộp bài phân trang, click xem được chi tiết mã nguồn đã nộp. |
 | **FR-07** | Chức năng | STK-01 | Must | 1.0 | **Tìm trận Solo Ranked Battle (Matchmaking):** Đưa người chơi vào hàng chờ và ghép 2 người có chỉ số ELO xấp xỉ nhau vào một phòng đấu. *Lý do:* Tạo cuộc thi đấu 1vs1 sòng phẳng. | Hai người chơi có ELO lệch nhau không quá khoảng quy định được đưa vào cùng một trận đấu 1vs1. |
 | **FR-08** | Chức năng | STK-01 | Must | 1.0 | **Quản lý vòng đời trận đấu (Match Lifecycle):** Điều phối các trạng thái trận đấu: `Matching` -> `Ready` -> `In-Progress` -> `Finished` / `Cancelled`. *Lý do:* Đảm bảo tính toàn vẹn của trận đấu. | Trạng thái trận chuyển đổi đúng quy trình; không cho phép chốt kết quả hai lần cho một trận đấu. |
@@ -347,7 +347,7 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
 | **FR-14** | Chức năng | STK-01, STK-03 | Must | 1.0 | **Bảng xếp hạng (Leaderboard):** Xếp hạng người chơi theo điểm ELO toàn hệ thống và xếp hạng thí sinh trong từng contest. *Lý do:* Tôn vinh thành tích người chơi. | Bảng xếp hạng cập nhật realtime, sắp xếp đúng thứ tự từ cao xuống thấp theo ELO hoặc điểm contest. |
 | **FR-15** | Chức năng | STK-02, STK-04 | Must | 1.0 | **Quản lý bài toán & Test Cases:** Cho phép Problem Setter tạo/sửa đề bài, giới hạn tài nguyên và upload tập testcase kiểm thử. *Lý do:* Xây dựng ngân hàng đề thi. | Bài toán mới kèm bộ testcase tải lên thành công và chỉ xuất hiện công khai sau khi được phê duyệt. |
 | **FR-16** | Chức năng | STK-04 | Must | 1.0 | **Quản trị người dùng & bài viết:** Admin có quyền khóa/mở tài khoản vi phạm, ẩn các bài toán bị lỗi. *Lý do:* Duy trì trật tự và chất lượng hệ thống. | Tài khoản bị khóa không thể đăng nhập; bài toán bị ẩn không xuất hiện trong danh sách luyện tập/thi đấu. |
-| **FR-17** | Chức năng | STK-01, STK-04 | Must | 1.0 | **Xử lý sự cố máy chấm:** Hiển thị thông báo lỗi rõ ràng khi máy chấm bị nghẽn hoặc quá thời hạn (Timeout). *Lý do:* Tránh treo hệ thống hoặc báo nhầm kết quả. | Khi Judge0 ngắt kết nối, hệ thống chuyển submission sang trạng thái `System Error`, không báo nhầm Accepted. |
+| **FR-17** | Chức năng | STK-01, STK-04 | Must | 1.0 | **Xử lý sự cố máy chấm:** Hiển thị thông báo lỗi rõ ràng khi máy chấm bị nghẽn hoặc quá thời hạn (Timeout). *Lý do:* Tránh treo hệ thống hoặc báo nhầm kết quả. | Khi go-judge ngắt kết nối, hệ thống chuyển submission sang trạng thái `System Error`, không báo nhầm Accepted. |
 | **FR-18** | Chức năng | STK-03, STK-01 | Should | 1.0 | **Theo dõi thời gian Contest:** Đếm ngược thời gian làm bài contest; tự động khóa quyền nộp bài khi hết giờ. *Lý do:* Đảm bảo tính chính xác của thời gian thi. | Mọi nộp bài sau mốc thời gian kết thúc contest bị từ chối tính điểm vào bảng xếp hạng chính thức. |
 
 #### B. Yêu cầu phi chức năng (Non-functional Requirements)
@@ -356,16 +356,16 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
 | --- | --- | --- | --- |
 | **NFR-01** | Hiệu năng (Performance) | Thời gian phản hồi giao diện danh sách bài toán và hồ sơ cá nhân phải nhanh chóng. | Thời gian phản hồi (Response Time) p95 < 2.0 giây với 100 người dùng truy cập đồng thời. |
 | **NFR-02** | Hiệu năng (Performance) | Tiến trình chấm bài xử lý bất đồng bộ, không làm nghẽn luồng xử lý chính của Web Server. | API nộp bài trả về ngay lập tức mã Submission ID; tiến trình chấm chạy ngầm và báo kết quả qua polling/WebSocket. |
-| **NFR-03** | Bảo mật (Security) | Mã nguồn của người dùng phải được thực thi trong môi trường sandbox biệt lập hoàn toàn. | Judge0 chạy trong Docker Container bị hạn chế quyền truy cập Network và File System máy chủ. |
+| **NFR-03** | Bảo mật (Security) | Mã nguồn của người dùng phải được thực thi trong môi trường sandbox biệt lập hoàn toàn. | go-judge chạy trong Docker Container bị hạn chế quyền truy cập Network và File System máy chủ. |
 | **NFR-04** | Bảo mật (Security) | Xác thực và phân quyền nghiêm ngặt theo vai trò (RBAC) sử dụng JWT. | Người dùng thường gọi API của Admin (như khóa tài khoản) bị từ chối ngay với mã lỗi `403 Forbidden`. |
 | **NFR-05** | Bảo mật (Security) | Mật khẩu người dùng phải được mã hóa an toàn trước khi lưu trữ vào cơ sở dữ liệu. | Mật khẩu được băm bằng thuật toán BCrypt (Salt factor >= 10); không lưu plain-text. |
 | **NFR-06** | Toàn vẹn dữ liệu (Integrity) | Điểm ELO và kết quả trận đấu phải đảm bảo tính bất biến (Idempotency), không bị cập nhật lặp. | Sử dụng Database Transaction; một trận đấu đã chốt kết quả sẽ từ chối mọi yêu cầu cập nhật ELO thứ hai. |
-| **NFR-07** | Độ tin cậy (Reliability) | Hệ thống xử lý ngoại lệ có kiểm soát khi dịch vụ Judge0 gặp sự cố ngắt kết nối. | Hệ thống không bị sụp đổ (crash); tự động thử lại (retry) tối đa 3 lần hoặc thông báo lỗi thân thiện. |
+| **NFR-07** | Độ tin cậy (Reliability) | Hệ thống xử lý ngoại lệ có kiểm soát khi dịch vụ go-judge gặp sự cố ngắt kết nối. | Hệ thống không bị sụp đổ (crash); tự động thử lại (retry) tối đa 3 lần hoặc thông báo lỗi thân thiện. |
 | **NFR-08** | Khả dụng (Usability) | Giao diện người dùng trực quan, hiển thị rõ ràng trạng thái thi đấu và đếm ngược thời gian. | Người chơi mới có thể tìm trận đấu Solo 1vs1 trong vòng tối đa 3 lượt nhấp chuột. |
 | **NFR-09** | Khả bảo trì (Maintainability) | Mã nguồn Backend tổ chức theo kiến trúc Modular Monolith chuẩn mực. | Chia tách rõ ràng giữa các module: `User`, `Problem`, `Submission`, `Match`, `Contest`. |
 | **NFR-10** | Khả kiểm thử (Testability) | Các thuật toán cốt lõi (Tính ELO, Matchmaking, Chọn bài thích ứng) phải có Unit Test độc lập. | Bộ mã nguồn đạt tỷ lệ bao phủ kiểm thử (Code Coverage) tối thiểu 70% đối với các lớp Service nghiệp vụ. |
 | **NFR-11** | Tính tương thích (Compatibility) | Giao diện Web hiển thị tốt trên các trình duyệt desktop phổ biến hiện nay. | Hiển thị chuẩn xác, không vỡ khung hình trên Chrome, Edge, Firefox, Safari ở độ phân giải Full HD. |
-| **NFR-12** | Khả năng triển khai (Deployability) | Hệ thống có thể khởi chạy dễ dàng thông qua công cụ đóng gói container. | Cung cấp file `docker-compose.yml` khởi chạy trọn gói Backend, Database và Judge0 chỉ bằng 1 lệnh. |
+| **NFR-12** | Khả năng triển khai (Deployability) | Hệ thống có thể khởi chạy dễ dàng thông qua công cụ đóng gói container. | Cung cấp file `docker-compose.yml` khởi chạy trọn gói Backend, Database và go-judge chỉ bằng 1 lệnh. |
 
 ---
 
@@ -379,14 +379,14 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
   1. Người chơi chọn ngôn ngữ lập trình (C++, Java, Python) và dán/viết mã nguồn vào IDE.
   2. Người chơi nhấn nút **Submit**.
   3. Hệ thống kiểm tra cú pháp cơ bản và tạo bản ghi Submission với trạng thái `Queued`.
-  4. Backend chuyển giao mã nguồn và ID bộ testcase tương ứng sang Judge0 Sandbox.
-  5. Judge0 thực thi mã nguồn với từng testcase và trả về kết quả (Verdict, Execution Time, Memory Used).
+  4. Backend chuyển giao mã nguồn và ID bộ testcase tương ứng sang go-judge Sandbox.
+  5. go-judge thực thi mã nguồn với từng testcase và trả về kết quả (Verdict, Execution Time, Memory Used).
   6. Backend lưu kết quả chấm vào cơ sở dữ liệu và chuyển trạng thái Submission thành `Completed`.
   7. Giao diện người dùng tự động cập nhật và hiển thị kết quả chấm (Accepted / Wrong Answer...).
 - **Luồng thay thế / Ngoại lệ:**
   - *3a. Mã nguồn trống hoặc vượt quá dung lượng cho phép:* Hệ thống thông báo lỗi ngay tại Client và không gửi bài.
-  - *5a. Lỗi biên dịch (Compile Error):* Judge0 trả về thông điệp lỗi biên dịch; hệ thống hiển thị chi tiết log lỗi cho người chơi sửa.
-  - *5b. Judge0 bị quá tải / ngắt kết nối (GĐ-03):* Sau 15 giây không nhận được phản hồi, hệ thống chuyển Submission sang `System Error` và cho phép nộp lại.
+  - *5a. Lỗi biên dịch (Compile Error):* go-judge trả về thông điệp lỗi biên dịch; hệ thống hiển thị chi tiết log lỗi cho người chơi sửa.
+  - *5b. go-judge bị quá tải / ngắt kết nối (GĐ-03):* Sau 15 giây không nhận được phản hồi, hệ thống chuyển Submission sang `System Error` và cho phép nộp lại.
 - **Hậu điều kiện:** Kết quả nộp bài được lưu trữ vào lịch sử; chế độ luyện tập không làm thay đổi chỉ số ELO của người chơi.
 
 #### SC-02 · Solo Ranked Battle (Ghép trận và thi đấu 1vs1)
@@ -408,7 +408,7 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
   - *7a. Cả hai cùng nộp đúng:* Hệ thống so sánh thời gian nộp (GĐ-02); ai nhận `Accepted` ở mốc thời gian sớm hơn sẽ thắng.
   - *7b. Hết giờ mà không ai giải đúng:* Trận đấu kết thúc với kết quả Hòa (Draw); ELO điều chỉnh nhẹ theo chênh lệch ban đầu.
   - *7c. Một người chơi bị mất kết nối quá 3 phút (GĐ-01):* Hệ thống kích hoạt xử thua do ngắt kết nối; đối thủ còn lại được tính Thắng.
-  - *7d. Một người chơi thoát khỏi tab đang được giám sát (GĐ-02):* Hệ thống cảnh báo và yêu cầu quay lại; nếu không phản hồi trong 30 giây, xử lý như mất kết nối.
+  - *7d. Một người chơi thoát khỏi tab đang được giám sát (GĐ-01):* Hệ thống cảnh báo và yêu cầu quay lại; nếu không phản hồi trong 30 giây, xử lý như mất kết nối.
 - **Hậu điều kiện:** Lịch sử trận đấu được lưu lại; điểm ELO được cập nhật duy nhất một lần (chống lặp Idempotency).
 
 #### SC-03 · Thi đấu theo lượt (Turn-based Battle)
@@ -441,7 +441,7 @@ Nhóm kết hợp 3 phương pháp thu thập yêu cầu: **Phỏng vấn trực
   6. Đến thời gian kết thúc, contest tự động khóa (trạng thái `Closed`); hệ thống công bố bảng xếp hạng chung cuộc.
 - **Luồng thay thế / Ngoại lệ:**
   - *5a. Nộp bài sau thời gian kết thúc:* Hệ thống từ chối ghi nhận điểm cho contest (FR-18).
-  - *5b. Thí sinh thoát khỏi tab đang được giám sát (GĐ-02):* Hệ thống cảnh báo và yêu cầu quay lại; nếu không phản hồi trong 30 giây, xử lý như mất kết nối.
+  - *5b. Thí sinh thoát khỏi tab đang được giám sát (GĐ-01):* Hệ thống cảnh báo và yêu cầu quay lại; nếu không phản hồi trong 30 giây, xử lý như mất kết nối.
 - **Hậu điều kiện:** Kết quả contest và thứ hạng của thí sinh được lưu trữ vĩnh viễn.
 
 #### SC-05 · Quản lý bài toán và Test Cases
@@ -471,22 +471,22 @@ Nhóm đã tiến hành kiểm nghiệm chéo đặc tả yêu cầu và ghi nh�
 | **PR-01** | FR-09, GĐ-02 | Chưa rõ tiêu chí phân định thắng thua khi 2 người chơi cùng nhận kết quả Accepted trong trận Solo 1vs1. | Thiếu tiêu chí phân định gây mâu thuẫn khi chốt trận và cập nhật ELO. | **Đã sửa:** Bổ sung giả định GĐ-02, người có mốc thời gian Accepted sớm hơn sẽ Thắng. |
 | **PR-02** | FR-10, NFR-06 | Nguy cơ gọi API cập nhật ELO hai lần cho cùng một trận đấu đã kết thúc. | Làm sai lệch điểm ELO nghiêm trọng của người chơi do lỗi trùng lặp. | **Đã sửa:** Bổ sung ràng buộc Idempotency và Transaction lock trong DB đối với API chốt trận. |
 | **PR-03** | FR-07, NFR-01 | Thời gian chờ ghép trận (Matchmaking) bị treo vô hạn nếu không có đối thủ cùng khoảng ELO. | Gây trải nghiệm xấu cho người chơi khi ít người truy cập. | **Đã sửa:** Bổ sung cơ chế nới rộng biên độ ELO `+50` điểm sau mỗi 15 giây chờ trong hàng queue. |
-| **PR-04** | FR-05, NFR-07 | Không quy định thời gian chờ tối đa (Timeout) khi gọi dịch vụ chấm code Judge0. | Nếu Judge0 đơ, tiến trình backend bị treo làm kiệt huệ Connection Pool. | **Đã sửa:** Đặt giới hạn Timeout 15s cho request sang Judge0; trả về trạng thái `System Error`. |
+| **PR-04** | FR-05, NFR-07 | Không quy định thời gian chờ tối đa (Timeout) khi gọi dịch vụ chấm code go-judge. | Nếu go-judge đơ, tiến trình backend bị treo làm kiệt huệ Connection Pool. | **Đã sửa:** Đặt giới hạn Timeout 15s cho request sang go-judge; trả về trạng thái `System Error`. |
 | **PR-05** | FR-11 | Chưa có quy tắc loại trừ bài toán đã giải gần đây trong thuật toán chọn bài thích ứng. | Người chơi gặp lại bài cũ sẽ có lợi thế bất công. | **Đã sửa:** Bổ sung điều kiện lọc loại trừ các bài toán thuộc 10 trận gần nhất của cả 2 người. |
 | **PR-06** | FR-01, NFR-04 | Thiếu yêu cầu phân quyền chi tiết cho việc quản lý bài toán và duyệt testcase. | Người chơi thường có thể gọi API sửa đề bài của Setter. | **Đã sửa:** Áp dụng phân quyền Spring Security RBAC; kiểm tra quyền Setter/Admin trước khi thực thi. |
 | **PR-07** | SC-03, GĐ-04 | Chưa làm rõ hệ quả khi người chơi bỏ lượt quá thời gian trong chế độ Turn-based. | Trận đấu bị nghẽn không thể tiếp tục lượt tiếp theo. | **Đã sửa:** Bổ sung giả định GĐ-04; hết 10 phút tự động mất lượt, bỏ lượt 2 lần xử thua trực tiếp. |
-| **PR-08** | NFR-03 | Quyền hạn chạy code trong môi trường Docker sandbox chưa được thắt chặt. | Mã nguồn độc hại có thể đọc file hệ thống hoặc tấn công mạng nội bộ Server. | **Đã sửa:** Cấu hình Docker container Judge0 tắt quyền root, giới hạn RAM 256MB và cấm truy cập Net. |
+| **PR-08** | NFR-03 | Quyền hạn chạy code trong môi trường Docker sandbox chưa được thắt chặt. | Mã nguồn độc hại có thể đọc file hệ thống hoặc tấn công mạng nội bộ Server. | **Đã sửa:** Cấu hình Docker container go-judge tắt quyền root, giới hạn RAM 256MB và cấm truy cập Net. |
 
 #### B. Kịch bản kiểm thử (Test Scenarios)
 
 | Mã Test Case | Requirement ID | Tên Kịch bản Kiểm thử | Các bước thực hiện (Test Steps) | Kết quả mong đợi (Expected Output) | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| **TC-01** | FR-05, NFR-03 | Kiểm thử nộp bài giải đúng (Accepted) qua Judge0 Sandbox | 1. Chọn bài "Two Sum".<br>2. Nhập code C++ chuẩn.<br>3. Nhấn Submit. | Trạng thái chuyển `Queued` -> `Completed`. Verdict hiển thị `Accepted`, thời gian & bộ nhớ hợp lệ. | **PASSED** |
+| **TC-01** | FR-05, NFR-03 | Kiểm thử nộp bài giải đúng (Accepted) qua go-judge Sandbox | 1. Chọn bài "Two Sum".<br>2. Nhập code C++ chuẩn.<br>3. Nhấn Submit. | Trạng thái chuyển `Queued` -> `Completed`. Verdict hiển thị `Accepted`, thời gian & bộ nhớ hợp lệ. | **PASSED** |
 | **TC-02** | FR-05, NFR-07 | Kiểm thử xử lý lỗi biên dịch (Compile Error) | 1. Nhập mã nguồn C++ cố tình thiếu dấu `;`.<br>2. Nhấn Submit. | Verdict hiển thị `Compile Error`. Hiển thị chính xác đoạn log lỗi biên dịch từ g++. | **PASSED** |
 | **TC-03** | FR-07, FR-08 | Kiểm thử tìm trận Solo 1vs1 thành công | 1. User A (ELO 1200) bấm Find Match.<br>2. User B (ELO 1230) bấm Find Match. | Hệ thống ghép A và B vào cùng phòng đấu, chọn 1 bài ELO ~1200, chuyển trạng thái `In-Progress`. | **PASSED** |
 | **TC-04** | FR-09, FR-10 | Kiểm thử chốt kết quả và cập nhật ELO khi có người thắng | 1. Trong trận đấu, User A nộp đúng ở phút thứ 5.<br>2. User B chưa làm xong. | User A thắng. ELO User A tăng (+16), ELO User B giảm (-16). Trạng thái trận thành `Finished`. | **PASSED** |
 | **TC-05** | FR-10, NFR-06 | Kiểm thử tính bất biến (Idempotency) của API cập nhật ELO | 1. Gửi 2 request cập nhật ELO đồng thời cho 1 trận đấu đã `Finished`. | Request 1 thành công. Request 2 bị từ chối với lỗi `400 Bad Request / Match already completed`. | **PASSED** |
-| **TC-06** | FR-17, NFR-07 | Kiểm thử ngắt kết nối dịch vụ Judge0 (Timeout handling) | 1. Tắt container Judge0.<br>2. User nhấn Submit bài làm. | Request ngắt sau 15s. Giao diện báo `System Error: Judge Service Unavailable`, không crash server. | **PASSED** |
+| **TC-06** | FR-17, NFR-07 | Kiểm thử ngắt kết nối dịch vụ go-judge (Timeout handling) | 1. Tắt container go-judge.<br>2. User nhấn Submit bài làm. | Request ngắt sau 15s. Giao diện báo `System Error: Judge Service Unavailable`, không crash server. | **PASSED** |
 
 ---
 
@@ -551,7 +551,7 @@ Ma trận truy vết đảm bảo tính liên kết xuyên suốt từ Nhu cầu
 
 - **Quy trình quản lý mã nguồn:** Áp dụng GitFlow trên GitHub, kiểm soát chất lượng qua nhánh Feature Branch và bắt buộc Pull Request Review tối thiểu 1 thành viên duyệt trước khi merge vào nhánh `main`.
 - **Phát triển Backend:** Xây dựng trên Spring Boot 3+ với Java 17, áp dụng mô hình Layered Architecture (Controller, Service, Repository) kết hợp Spring Security và JWT.
-- **Tích hợp Sandbox:** Cấu hình Docker Client trong Backend để giao tiếp với Judge0 API, quản lý hàng đợi chấm bài bất đồng bộ.
+- **Tích hợp Sandbox:** Cấu hình Docker Client trong Backend để giao tiếp với go-judge API, quản lý hàng đợi chấm bài bất đồng bộ.
 - **Phát triển Frontend:** Hiện thực giao diện trên React.js, tích hợp trình soạn thảo Monaco Editor và các tiện ích trực quan hóa dữ liệu.
 
 ---
@@ -560,13 +560,13 @@ Ma trận truy vết đảm bảo tính liên kết xuyên suốt từ Nhu cầu
 
 - **Unit Testing:** Kiểm thử đơn vị tập trung vào các hàm tính ELO, thuật toán Matchmaking và giải thuật chọn bài thích ứng (sử dụng JUnit 5 và Mockito) với mục tiêu Code Coverage trên 70%.
 - **Integration Testing:** Kiểm thử tích hợp giữa tầng Controller, tầng Service và cơ sở dữ liệu PostgreSQL.
-- **End-to-End (E2E) Testing:** Kiểm thử toàn diện hành trình người dùng: Đăng ký -> Tìm trận 1vs1 -> Nộp bài -> Nhận kết quả từ Judge0 -> Kiểm tra cập nhật điểm ELO trên Leaderboard.
+- **End-to-End (E2E) Testing:** Kiểm thử toàn diện hành trình người dùng: Đăng ký -> Tìm trận 1vs1 -> Nộp bài -> Nhận kết quả từ go-judge -> Kiểm tra cập nhật điểm ELO trên Leaderboard.
 
 ---
 
 ## 4.5. Triển khai, bảo trì
 
-- **Đóng gói ứng dụng:** Xây dựng file `Dockerfile` cho Backend và Frontend, cấu hình `docker-compose.yml` để khởi động đồng bộ toàn bộ hạ tầng (Frontend, Backend, PostgreSQL, Judge0).
+- **Đóng gói ứng dụng:** Xây dựng file `Dockerfile` cho Backend và Frontend, cấu hình `docker-compose.yml` để khởi động đồng bộ toàn bộ hạ tầng (Frontend, Backend, PostgreSQL, go-judge).
 - **Môi trường Demo:** Triển khai trên máy chủ VPS Ubuntu Linux, cấu hình Nginx làm Reverse Proxy và kích hoạt chứng chỉ SSL.
 - **Kế hoạch bảo trì:** Xây dựng tài liệu hướng dẫn vận hành (README), thiết lập script sao lưu tự động cơ sở dữ liệu hàng ngày.
 

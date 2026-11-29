@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: codearena-backend
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:codearena}
     username: ${POSTGRES_USER:codearena}
