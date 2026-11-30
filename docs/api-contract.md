@@ -1,10 +1,12 @@
 # CodeArena — Đặc tả API Contract & WebSocket STOMP
 
-> **Phiên bản:** 1.0.0  
+> **Phiên bản:** 1.1.0 (sửa theo Review Request Changes của PR Task #4)  
 > **Người phụ trách (Task #4):** Trần Nam Việt — MSSV `24120155` — Competition Engine  
 > **Nhánh Git:** `docs/api-contract`  
-> **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > `bang-phan-cong.md` > Proposal cũ.  
+> **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > Google Sheet phân công của nhóm > Proposal cũ.  
 > **Lưu ý:** Sandbox chấm bài sử dụng `criyle/go-judge`, **không phải** Judge0.
+
+> **Thay đổi so với 1.0.0:** bổ sung luồng duyệt đề (`submit-review`, `mine`, hàng đợi Admin); bổ sung bước Ready & trường `mode` cho Private Room; thêm `GET /api/matches/active` + kênh `/user/queue/matchmaking`; siết quyền xem submission & đề contest; thống nhất mã lỗi (xem [1.6](#16-bảng-quy-ước-mã-lỗi-http)); sửa số liệu ELO/Turn-based; bổ sung các quy ước xác thực, DTO, phân trang (mục 1.2, 1.4, 1.8, 1.9).
 
 ---
 
@@ -43,9 +45,15 @@ Mọi request tới `/api/**` (trừ endpoint công khai) phải gửi header:
 Authorization: Bearer <jwt_token>
 ```
 
-**Endpoint công khai (không cần JWT):** `/api/health`, `/actuator/health`, `/api/auth/**`, `/ws/**` (xác thực WebSocket tại bước `CONNECT`).
+**Endpoint công khai (không cần JWT):** `/api/health`, `/actuator/health`, `/api/auth/register`, `/api/auth/login`, `/ws/**` (xác thực WebSocket tại bước `CONNECT`).
 
-> Nguồn: `SecurityConfig.java` — `requestMatchers("/api/health", "/actuator/health", "/api/auth/**", "/ws/**").permitAll()`.
+**Endpoint `POST /api/auth/logout` KHÔNG công khai** — bắt buộc có JWT hợp lệ (xem [3.3](#33-post-apiauthlogout)).
+
+> **Hiện trạng `SecurityConfig.java`:** đang `requestMatchers("/api/health", "/actuator/health", "/api/auth/**", "/ws/**").permitAll()`, tức `permitAll` cả `/api/auth/logout`. **Việc cần làm ở Task #7:** thêm `.requestMatchers("/api/auth/logout").authenticated()` **đặt trước** rule `permitAll` (hoặc thu hẹp `/api/auth/**` thành `/api/auth/register`, `/api/auth/login`).
+
+**Cấu trúc JWT (quy ước):** claim `sub` = `userId`, `role`, `jti` (UUID, dùng cho blacklist khi logout), `iat`, `exp` (TTL 24 giờ).
+
+**Kiểm tra tài khoản bị khóa trên *mỗi* request:** JWT filter (Task #7), sau khi xác thực chữ ký/hạn, phải đọc `users.is_locked` (theo `sub`) và kiểm tra `jti` không nằm trong blacklist. Nếu `is_locked = true` → trả ngay `403 Forbidden` (`"Account is locked: <locked_reason>"`), nên token cũ (TTL 24h) của user bị khóa giữa chừng **bị chặn tức thì**, không đợi hết hạn. Với STOMP: kiểm tra tại `CONNECT`; khi Admin khóa user, server đóng các session STOMP đang mở của user đó.
 
 ### 1.3. Phân quyền RBAC — 4 Role
 
@@ -56,6 +64,8 @@ Authorization: Bearer <jwt_token>
 | `ORGANIZER` | `'ORGANIZER'` | Tổ chức contest, quản lý kỳ thi |
 | `ADMIN` | `'ADMIN'` | Toàn quyền: duyệt đề, khóa tài khoản, quản trị hệ thống |
 
+> **Cấp quyền `SETTER` / `ORGANIZER` (MVP):** hệ thống **không có endpoint cấp/đổi role**. `register` luôn tạo `CODER`; các tài khoản `SETTER`, `ORGANIZER`, `ADMIN` được cấp sẵn qua **Seed Data (Task #6)** hoặc `UPDATE users SET role = ...` trực tiếp trong CSDL. Endpoint `PATCH /api/admin/users/{id}/role` (nếu cần) nằm ngoài phạm vi MVP.
+
 ### 1.4. Quy chuẩn phân trang
 
 **Query Parameters chuẩn:**
@@ -65,6 +75,17 @@ Authorization: Bearer <jwt_token>
 | `page` | `int` | `0` | Chỉ mục trang (bắt đầu từ 0) |
 | `size` | `int` | `20` | Số phần tử trên mỗi trang (tối đa `100`) |
 | `sort` | `string` | tùy endpoint | Trường sắp xếp và hướng (VD: `createdAt,desc`) |
+
+**Whitelist trường `sort`:** mỗi endpoint chỉ chấp nhận các tên trường (theo **tên JSON/DTO**) trong whitelist dưới đây; BE ánh xạ sang cột/thuộc tính entity. Truyền tên không có trong whitelist (hoặc hướng khác `asc`/`desc`) → `400 Bad Request`, message `"Unsupported sort property: <name>"` — **không** để `PropertyReferenceException` lọt thành `500`. `size > 100` bị cắt về `100`; `page < 0` hoặc `size < 1` → `400`.
+
+| Endpoint | Trường `sort` hợp lệ | Mặc định |
+| :--- | :--- | :--- |
+| `GET /api/problems` | `id`, `title`, `difficulty`, `eloDifficulty`, `createdAt` | `id,asc` |
+| `GET /api/problems/mine`, `GET /api/admin/problems` | `id`, `title`, `difficulty`, `eloDifficulty`, `status`, `createdAt`, `updatedAt` | `updatedAt,desc` (`mine`) / `createdAt,asc` (`admin`) |
+| `GET /api/submissions/me` | `id`, `submittedAt`, `executionTimeMs`, `memoryUsedKb` | `submittedAt,desc` |
+| `GET /api/users/me/elo-history` | `createdAt`, `eloDelta` | `createdAt,desc` |
+| `GET /api/contests` | `startTime`, `endTime`, `createdAt`, `title` | `startTime,desc` |
+| `GET /api/leaderboard`, `GET /api/contests/{id}/leaderboard` | *(không nhận `sort` — thứ tự cố định)* | `elo_rating DESC` / `total_score DESC, penalty_minutes ASC` |
 
 **Response phân trang chuẩn:**
 
@@ -95,24 +116,48 @@ Mọi lỗi REST đều trả về cấu trúc thống nhất bởi `GlobalExcep
 **Trường hợp lỗi validation (Bean Validation):** trường `message` sẽ gộp danh sách lỗi theo format `field1: message1; field2: message2`.
 
 > Nguồn: record `ApiErrorResponse(Instant timestamp, int status, String error, String message, String path)`.
+>
+> **Hiện trạng `GlobalExceptionHandler`:** mới xử lý `MethodArgumentNotValidException` → `400` và `Exception` → `500`. Các mã `401/403/404/409/429` và lỗi `sort` không hợp lệ (`400`) trong tài liệu này yêu cầu bổ sung exception nghiệp vụ + handler tương ứng ở Task #7 (không đổi cấu trúc `ApiErrorResponse`).
 
 ### 1.6. Bảng quy ước mã lỗi HTTP
 
 | Mã HTTP | `error` | Khi nào sử dụng |
 | :---: | :--- | :--- |
-| `400` | `Bad Request` | Dữ liệu đầu vào không hợp lệ, vi phạm ràng buộc nghiệp vụ, vi phạm idempotency (`elo_applied = true`) |
-| `401` | `Unauthorized` | Thiếu JWT, JWT hết hạn hoặc không hợp lệ |
-| `403` | `Forbidden` | Không đủ quyền RBAC, tài khoản bị khóa (`is_locked = true`), user bị kick khỏi phòng |
-| `404` | `Not Found` | Tài nguyên không tồn tại (user, problem, match, room, contest) |
-| `409` | `Conflict` | Xung đột trạng thái: user đang trong queue/trận, chuyển trạng thái không hợp lệ, username/email đã tồn tại |
+| `400` | `Bad Request` | Dữ liệu đầu vào không hợp lệ (kể cả `sort` ngoài whitelist), vi phạm ràng buộc nghiệp vụ tĩnh, nộp bài contest ngoài khung giờ, chốt trận đã `FINISHED`/`CANCELLED` |
+| `401` | `Unauthorized` | Thiếu JWT, JWT hết hạn/không hợp lệ/đã logout (nằm trong blacklist) |
+| `403` | `Forbidden` | Không đủ quyền RBAC, không phải chủ sở hữu/participant, tài khoản bị khóa (`is_locked = true`), user bị kick khỏi phòng, chưa đăng ký contest |
+| `404` | `Not Found` | Tài nguyên không tồn tại **hoặc cố tình ẩn với người không có quyền xem** (đề chưa `PUBLISHED`, submission của người khác) |
+| `409` | `Conflict` | Xung đột **trạng thái hiện tại** của tài nguyên: user đang trong queue/trận, chuyển trạng thái không hợp lệ, sai lượt Turn-based, trùng khóa duy nhất (`username`, `email`, `slug`, `orderIndex`) |
 | `429` | `Too Many Requests` | Vượt giới hạn tần suất (rate-limit join room chống brute-force) |
 | `500` | `Internal Server Error` | Lỗi hệ thống không mong đợi |
+
+**Quy ước thống nhất cho các tình huống dễ nhầm (áp dụng xuyên suốt tài liệu):**
+
+| Tình huống | Mã chốt | Ghi chú |
+| :--- | :---: | :--- |
+| Nộp bài sai lượt trong trận Turn-based (mục 6.1, 7.4) | **`409`** | Vi phạm trạng thái lượt hiện tại của trận |
+| Nộp bài contest khi chưa bắt đầu (`UPCOMING`) hoặc đã kết thúc (`CLOSED`/quá `end_time`) (mục 6.1, 8.5) | **`400`** | Không dùng `403` cho trường hợp này |
+| Nộp bài contest khi chưa đăng ký | **`403`** | |
+| `GET /api/submissions/{id}` bởi user không phải chủ sở hữu/`ADMIN` (mục 6.2) | **`404`** | Che sự tồn tại để chống dò ID tuần tự (`BIGINT`) |
+| `GET /api/problems/{id}` với đề chưa `PUBLISHED` mà người gọi không có quyền xem (mục 5.2) | **`404`** | Che sự tồn tại của đề nháp |
+| `POST /api/matches/{id}/finish` khi trận đã `FINISHED`/`CANCELLED` (mục 7.2.5) | **`400`** | `"Match already completed"` (TC-05) |
+| `POST /api/matches/{id}/finish` khi trận chưa `IN_PROGRESS` (`MATCHING`/`READY`) | **`409`** | |
+| `POST /api/rooms/{code}/start` khi phòng chưa `READY` (thiếu người/chưa sẵn sàng hết) | **`409`** | |
+| Trùng `orderIndex` với testcase đã có (mục 5.5) | **`409`** | Trùng ngay trong cùng body → `400` |
 
 ### 1.7. Xác thực WebSocket STOMP
 
 - Client kết nối tới `ws://localhost:8080/ws` qua SockJS hoặc native WebSocket.
 - **Bước `CONNECT`:** client phải gửi JWT trong STOMP header để server xác thực danh tính.
-- **Quyền subscribe:** server kiểm tra user có phải người chơi trong trận/phòng/contest tương ứng mới cho phép subscribe topic (VD: chỉ `player_a` hoặc `player_b` được subscribe `/topic/match/{matchId}`).
+- **Quyền subscribe:** server kiểm tra tại khung `SUBSCRIBE` (`ChannelInterceptor`) — vi phạm → server trả khung STOMP `ERROR` và đóng subscription (không có mã HTTP):
+
+| Destination | Ai được subscribe |
+| :--- | :--- |
+| `/topic/submission/{submissionId}` | **Chỉ chủ sở hữu submission** (`submissions.user_id`) và `ADMIN` |
+| `/topic/match/{matchId}` | Chỉ `player_a` hoặc `player_b` của trận (và `ADMIN`) |
+| `/topic/room/{roomCode}` | Chỉ host hoặc guest hiện tại của phòng |
+| `/topic/contest/{contestId}` | User đã đăng ký contest, `ORGANIZER` của contest và `ADMIN` |
+| `/user/queue/matchmaking` | Chỉ chính user đó (Spring user destination, định danh theo `Principal` lúc `CONNECT`) |
 - **Envelope chuẩn cho mọi STOMP message:**
 
 ```json
@@ -124,6 +169,26 @@ Mọi lỗi REST đều trả về cấu trúc thống nhất bởi `GlobalExcep
 ```
 
 > Lưu ý: `serverTime` trong mọi message cho phép Frontend hiệu chỉnh đồng hồ đếm ngược theo giờ server (UTC). **Không đưa mã nguồn (`sourceCode`)** của người chơi vào bất kỳ topic nào — chỉ truyền tiến độ/trạng thái nộp bài.
+
+### 1.8. Quy ước DTO & tên trường JSON
+
+- Mọi trường boolean có tên bắt đầu bằng `is` — **`isLocked`, `isReady`, `isRanked`, `isSample`, `isRegistered`** — phải giữ nguyên tên trong JSON (cả request lẫn response). Với getter dạng `isXxx()` (POJO/Lombok), Jackson mặc định đổi thành `xxx` (`locked`, `ready`, `ranked`...) nên **bắt buộc** gắn `@JsonProperty("isLocked")` (tương tự cho các trường còn lại) lên field/accessor, hoặc dùng `record` với `@JsonProperty` trên component. Nên có một test serialize/deserialize cho từng DTO chứa các trường này.
+- Các boolean không bắt đầu bằng `is` (`inQueue`, `ready`, `bothReady`, `agreed`, `hostReady`, `guestReady`, `shouldRefetch`, `hasActive`...) dùng tên thường, không cần `@JsonProperty`.
+- Tên trường JSON dùng `camelCase`; thời gian ISO-8601 UTC; ID luôn là số nguyên (`BIGINT`).
+
+### 1.9. Phụ thuộc hạ tầng & Task liên quan
+
+Các điểm dưới đây là **giả định của hợp đồng API** mà `V2__init_core_schema.sql` chưa/không cung cấp; cần xử lý ở Task tương ứng (không sửa V2 trong Task #4):
+
+| Hạng mục | Quyết định chốt | Task |
+| :--- | :--- | :--- |
+| Chặn user bị khóa giữa chừng | JWT filter đọc `is_locked` mỗi request (mục 1.2) | #7 |
+| Logout / vô hiệu hóa JWT | **Token blacklist** theo `jti`: `ConcurrentHashMap<jti, expiresAt>` in-memory (đủ cho MVP chạy 1 instance; đổi sang Redis `SET jti EX <ttl còn lại>` nếu scale nhiều instance). Mục bị dọn khi quá `exp`. Mất blacklist khi restart server là rủi ro chấp nhận ở MVP. `V2` không có bảng blacklist và **không thêm bảng** | #7 |
+| Tách `/api/auth/logout` khỏi `permitAll` | Sửa `SecurityConfig` (mục 1.2) | #7 |
+| Cấp role `SETTER`/`ORGANIZER`/`ADMIN` | Seed Data / quản trị CSDL trực tiếp, không có endpoint (mục 1.3) | #6 |
+| `lastHeartbeatAt`, `tabLeftAt`, bộ đếm hết hạn | Lưu **in-memory** (`ConcurrentHashMap`) vì `V2` không có cột tương ứng (mục 7.2.3, 7.2.4). `consecutiveSkips*` **không lưu**, suy ra từ `match_turns` | #7–#10 |
+| `private_rooms.mode` (`SOLO` \| `TURN_BASED`) | `V2` **chưa có cột `mode`** cho `private_rooms` → cần Flyway **`V3`**: `ALTER TABLE private_rooms ADD COLUMN mode VARCHAR(20) NOT NULL DEFAULT 'SOLO' CHECK (mode IN ('SOLO','TURN_BASED'))` (mục 7.3) | #7–#10 |
+| `matchId` của queue đã ghép | `matchmaking_queue` ở `V2` **không có cột `match_id`**; BE suy ra `matchId` bằng cách tra bảng `matches` (trận `SOLO_RANKED` mới nhất của user có `created_at >= joined_at`) — không cần schema mới (mục 7.1) | #7–#10 |
 
 ---
 
@@ -149,7 +214,7 @@ Endpoint kiểm tra kết nối, đã cài đặt sẵn trong `HealthController.
 
 ## 3. Module 1 — Auth (`/api/auth`)
 
-> **Phụ trách Backend:** Hoàng · Mọi endpoint Auth là **Public**.
+> **Phụ trách Backend:** Hoàng · `register` và `login` là **Public**; `logout` yêu cầu JWT (xem [1.2](#12-xác-thực-jwt)).
 
 ### 3.1. `POST /api/auth/register`
 
@@ -244,9 +309,10 @@ Endpoint kiểm tra kết nối, đã cài đặt sẵn trong `HealthController.
 
 Đăng xuất (vô hiệu hóa JWT token hiện tại phía server).
 
-- **Quyền truy cập:** Authenticated (mọi Role)
+- **Quyền truy cập:** Authenticated (mọi Role) — **không** thuộc `permitAll` (cần tách khỏi `/api/auth/**` trong `SecurityConfig`, Task #7)
 - **Request Header:** `Authorization: Bearer <jwt_token>`
 - **Request Body:** Không có
+- **Hành vi server:** đưa `jti` của token hiện tại vào **token blacklist** (in-memory `ConcurrentHashMap<jti, expiresAt>`, hoặc Redis nếu scale nhiều instance — xem [1.9](#19-phụ-thuộc-hạ-tầng--task-liên-quan)) cho tới khi token hết hạn. Từ lúc này mọi request mang token đó nhận `401 Unauthorized`. Schema `V2` không có bảng blacklist.
 - **Response `200 OK`:**
 
 ```json
@@ -254,6 +320,12 @@ Endpoint kiểm tra kết nối, đã cài đặt sẵn trong `HealthController.
   "message": "Logged out successfully"
 }
 ```
+
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `401` | Thiếu JWT, JWT không hợp lệ/hết hạn, hoặc đã logout trước đó |
 
 ---
 
@@ -342,12 +414,15 @@ Xem hồ sơ công khai của một user (bao gồm chỉ số ELO, thống kê,
       "opponentId": 1,
       "opponentDisplayName": "Coder A",
       "outcome": "PLAYER_A_WIN",
-      "eloDelta": -12,
+      "result": "LOSS",
+      "eloDelta": -13,
       "endedAt": "2026-11-29T14:30:00Z"
     }
   ]
 }
 ```
+
+> **`recentMatches[].result`** (`"WIN"` \| `"LOSS"` \| `"DRAW"`) được tính theo **góc nhìn của chủ hồ sơ** (`id` trong path), để Frontend không phải tự quy đổi góc A/B. `outcome` giữ nguyên giá trị thô (góc `PLAYER_A`/`PLAYER_B`). Quy tắc: chủ hồ sơ là Player A → `PLAYER_A_WIN`/`FORFEIT_B` ⇒ `WIN`, `PLAYER_B_WIN`/`FORFEIT_A` ⇒ `LOSS`; chủ hồ sơ là Player B → ngược lại; `DRAW` ⇒ `DRAW`. Chỉ liệt kê trận `FINISHED` (bỏ `CANCELLED`). Ví dụ trên: chủ hồ sơ là `coder_b` (Player B, `id = 2`) thua trận `42` → `LOSS`, `eloDelta = -13` (khớp ví dụ ELO ở mục 7.2.5). `eloDelta` là `null` với trận Unranked.
 
 **Lỗi nghiệp vụ:**
 
@@ -384,7 +459,9 @@ Admin khóa hoặc mở khóa tài khoản.
 }
 ```
 
-> Khi `isLocked = true`, user bị khóa sẽ nhận `403 Forbidden` khi gọi `POST /api/auth/login`.
+> Khi `isLocked = true`, user bị khóa sẽ nhận `403 Forbidden` khi gọi `POST /api/auth/login` **và** khi gọi bất kỳ API nào bằng JWT cũ (JWT filter kiểm tra `is_locked` trên mỗi request — xem [1.2](#12-xác-thực-jwt)). Các session STOMP đang mở của user bị server đóng.
+>
+> Endpoint này **không** dùng để cấp role; `SETTER`/`ORGANIZER` được seed (xem [1.3](#13-phân-quyền-rbac--4-role)).
 
 **Lỗi nghiệp vụ:**
 
@@ -399,9 +476,28 @@ Admin khóa hoặc mở khóa tài khoản.
 
 > **Phụ trách Backend:** Hoàng
 
+**Luồng duyệt đề (tổng quan):**
+
+```
+SETTER tạo đề (POST /api/problems)            → DRAFT
+SETTER thêm testcase (POST .../testcases)     → DRAFT
+SETTER gửi duyệt (POST .../submit-review)     → DRAFT → PENDING_REVIEW      (5.8)
+ADMIN xem hàng đợi (GET /api/admin/problems?status=PENDING_REVIEW)           (5.9)
+ADMIN duyệt (PATCH /api/admin/problems/{id}/status) → PUBLISHED / HIDDEN     (5.6)
+SETTER theo dõi đề của mình (GET /api/problems/mine)                         (5.7)
+```
+
+**Quy tắc hiển thị đề (áp dụng cho `GET /api/problems`, `GET /api/problems/{id}`):**
+
+| Người gọi | Đề `PUBLISHED` | Đề `DRAFT` / `PENDING_REVIEW` / `HIDDEN` |
+| :--- | :---: | :---: |
+| `CODER`, `ORGANIZER` | ✅ | ❌ (`404`) |
+| `SETTER` | ✅ | ✅ **chỉ khi** `author_id == currentUserId`, ngược lại `404` |
+| `ADMIN` | ✅ | ✅ mọi trạng thái |
+
 ### 5.1. `GET /api/problems`
 
-Danh sách bài toán đã công khai (`PUBLISHED`), có phân trang và lọc.
+Danh sách bài toán đã công khai (`PUBLISHED`), có phân trang và lọc. **Luôn chỉ trả `PUBLISHED`**, kể cả với `SETTER`/`ADMIN` (đề của Setter xem ở [5.7](#57-get-apiproblemsmine), hàng đợi Admin ở [5.9](#59-get-apiadminproblems)).
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Query Params:**
@@ -410,7 +506,7 @@ Danh sách bài toán đã công khai (`PUBLISHED`), có phân trang và lọc.
 | :--- | :--- | :--- |
 | `page` | `int` | Trang (mặc định `0`) |
 | `size` | `int` | Số phần tử/trang (mặc định `20`) |
-| `sort` | `string` | Sắp xếp (VD: `eloDifficulty,asc`) |
+| `sort` | `string` | Sắp xếp (VD: `eloDifficulty,asc`) — chỉ nhận trường trong whitelist ở [1.4](#14-quy-chuẩn-phân-trang) |
 | `difficulty` | `string` | Lọc theo độ khó: `EASY`, `MEDIUM`, `HARD` |
 | `minElo` | `int` | Lọc `elo_difficulty >= minElo` |
 | `maxElo` | `int` | Lọc `elo_difficulty <= maxElo` |
@@ -448,7 +544,10 @@ Danh sách bài toán đã công khai (`PUBLISHED`), có phân trang và lọc.
 
 Chi tiết bài toán, kèm sample test cases (`is_sample = true`).
 
-- **Quyền truy cập:** Authenticated (mọi Role) — chỉ trả bài `PUBLISHED`; `SETTER`/`ADMIN` có thể xem bài ở bất kỳ trạng thái
+- **Quyền truy cập:** Authenticated (mọi Role), theo quy tắc hiển thị ở đầu Mục 5:
+  - Người dùng thường (`CODER`, `ORGANIZER`): chỉ xem được bài `PUBLISHED`.
+  - `SETTER`: xem được bài `PUBLISHED`; bài ở trạng thái khác **chỉ khi** `author_id == currentUserId` (đề của chính mình).
+  - `ADMIN`: xem mọi trạng thái.
 - **Path Params:** `id` — `BIGINT`
 - **Response `200 OK`:**
 
@@ -491,7 +590,7 @@ Chi tiết bài toán, kèm sample test cases (`is_sample = true`).
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `404` | Bài toán không tồn tại hoặc chưa `PUBLISHED` (đối với `CODER`) |
+| `404` | Bài toán không tồn tại, **hoặc** chưa `PUBLISHED` mà người gọi không có quyền xem (người dùng thường; `SETTER` không phải tác giả) — che sự tồn tại của đề nháp |
 
 ---
 
@@ -567,7 +666,7 @@ Cập nhật bài toán (chỉ chủ sở hữu hoặc `ADMIN`).
 
 ### 5.5. `POST /api/problems/{id}/testcases`
 
-Upload bộ test cases cho bài toán.
+Upload bộ test cases cho bài toán. Endpoint này **chỉ dùng để thêm mới** testcase (không sửa/xóa testcase đã có; MVP chưa có endpoint sửa/xóa). Toàn bộ batch được xử lý trong **một transaction** (hoặc thêm hết, hoặc không thêm gì).
 
 - **Quyền truy cập:** `SETTER` (chỉ bài mình tạo), `ADMIN`
 - **Path Params:** `id` — `BIGINT`
@@ -632,15 +731,16 @@ Upload bộ test cases cho bài toán.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | Validation thất bại, `orderIndex` trùng lặp |
+| `400` | Validation thất bại, hoặc có `orderIndex` trùng nhau **ngay trong cùng body** |
 | `403` | Không phải chủ sở hữu và không phải `ADMIN` |
 | `404` | Bài toán không tồn tại |
+| `409` | `orderIndex` trùng với testcase **đã tồn tại** của bài toán (`UNIQUE (problem_id, order_index)`) — không thêm testcase nào của batch |
 
 ---
 
 ### 5.6. `PATCH /api/admin/problems/{id}/status`
 
-Chuyển trạng thái bài toán (quy trình duyệt).
+Chuyển trạng thái bài toán (quy trình duyệt của Admin). **`SETTER` không dùng endpoint này**; Setter gửi duyệt qua [5.8 `submit-review`](#58-post-apiproblemsidsubmit-review).
 
 - **Quyền truy cập:** `ADMIN`
 - **Path Params:** `id` — `BIGINT`
@@ -657,8 +757,9 @@ Chuyển trạng thái bài toán (quy trình duyệt).
 **Luồng chuyển trạng thái:**
 
 ```
-DRAFT → PENDING_REVIEW → PUBLISHED
-                       → HIDDEN
+DRAFT → PENDING_REVIEW        (SETTER chủ đề qua 5.8; ADMIN cũng được gọi PATCH này cho đề của mình)
+PENDING_REVIEW → PUBLISHED    (ADMIN duyệt — ghi approved_by, approved_at)
+PENDING_REVIEW → HIDDEN       (ADMIN từ chối)
 PUBLISHED → HIDDEN
 HIDDEN → PUBLISHED
 ```
@@ -684,6 +785,136 @@ HIDDEN → PUBLISHED
 | `403` | Không phải `ADMIN` |
 | `404` | Bài toán không tồn tại |
 | `409` | Chuyển trạng thái không hợp lệ (VD: `DRAFT` → `PUBLISHED` trực tiếp) |
+
+---
+
+### 5.7. `GET /api/problems/mine`
+
+Danh sách đề **do chính người gọi tạo**, ở mọi trạng thái, để Setter theo dõi tiến trình duyệt.
+
+- **Quyền truy cập:** `SETTER` (và `ADMIN` — chỉ thấy đề do chính ADMIN đó tạo)
+- **Lưu ý route:** là literal path nên được ưu tiên hơn `GET /api/problems/{id}`.
+- **Query Params:**
+
+| Param | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `status` | `string` | Tùy chọn. Lọc theo `DRAFT`, `PENDING_REVIEW`, `PUBLISHED`, `HIDDEN`. Bỏ trống = mọi trạng thái. Giá trị lạ → `400` |
+| `page`, `size`, `sort` | | Phân trang chuẩn; `sort` mặc định `updatedAt,desc` (whitelist ở [1.4](#14-quy-chuẩn-phân-trang)) |
+
+- **Response `200 OK`:**
+
+```json
+{
+  "content": [
+    {
+      "id": 21,
+      "slug": "binary-search",
+      "title": "Binary Search",
+      "difficulty": "EASY",
+      "eloDifficulty": 800,
+      "tags": "binary-search,array",
+      "timeLimitMs": 1000,
+      "memoryLimitMb": 256,
+      "status": "PENDING_REVIEW",
+      "authorId": 10,
+      "testCaseCount": 12,
+      "createdAt": "2026-11-28T00:00:00Z",
+      "updatedAt": "2026-11-29T08:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 3,
+  "totalPages": 1
+}
+```
+
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `400` | `status` hoặc `sort` không hợp lệ |
+| `403` | Người gọi không phải `SETTER`/`ADMIN` |
+
+---
+
+### 5.8. `POST /api/problems/{id}/submit-review`
+
+Setter gửi đề đi duyệt: `DRAFT` → `PENDING_REVIEW`.
+
+- **Quyền truy cập:** `SETTER` — **chỉ chủ sở hữu đề** (`author_id == currentUserId`)
+- **Path Params:** `id` — `BIGINT`
+- **Request Body:** Không có
+- **Hành vi server:**
+  - Đề phải đang ở `DRAFT` và có **ít nhất 1 testcase** (`test_cases`), nếu không → `409`.
+  - Đặt `status = 'PENDING_REVIEW'`, cập nhật `updated_at`.
+
+- **Response `200 OK`:**
+
+```json
+{
+  "id": 21,
+  "slug": "binary-search",
+  "status": "PENDING_REVIEW",
+  "updatedAt": "2026-11-30T05:22:00Z"
+}
+```
+
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `403` | Người gọi không phải `SETTER`, hoặc không phải tác giả của đề |
+| `404` | Bài toán không tồn tại |
+| `409` | Đề không ở trạng thái `DRAFT` (đã `PENDING_REVIEW`/`PUBLISHED`/`HIDDEN`), hoặc chưa có testcase nào |
+
+---
+
+### 5.9. `GET /api/admin/problems`
+
+Hàng đợi/danh sách đề cho Admin (dùng `?status=PENDING_REVIEW` để lấy hàng đợi duyệt).
+
+- **Quyền truy cập:** `ADMIN`
+- **Query Params:**
+
+| Param | Kiểu | Mô tả |
+| :--- | :--- | :--- |
+| `status` | `string` | Tùy chọn. `DRAFT`, `PENDING_REVIEW`, `PUBLISHED`, `HIDDEN`. Bỏ trống = mọi trạng thái. Hàng đợi duyệt: `status=PENDING_REVIEW` |
+| `authorId` | `long` | Tùy chọn. Lọc theo tác giả |
+| `page`, `size`, `sort` | | Phân trang chuẩn; `sort` mặc định `createdAt,asc` (đề gửi trước duyệt trước) |
+
+- **Response `200 OK`:**
+
+```json
+{
+  "content": [
+    {
+      "id": 21,
+      "slug": "binary-search",
+      "title": "Binary Search",
+      "difficulty": "EASY",
+      "eloDifficulty": 800,
+      "status": "PENDING_REVIEW",
+      "authorId": 10,
+      "authorDisplayName": "Setter One",
+      "testCaseCount": 12,
+      "createdAt": "2026-11-28T00:00:00Z",
+      "updatedAt": "2026-11-29T08:00:00Z"
+    }
+  ],
+  "page": 0,
+  "size": 20,
+  "totalElements": 4,
+  "totalPages": 1
+}
+```
+
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `400` | `status` hoặc `sort` không hợp lệ |
+| `403` | Người gọi không phải `ADMIN` |
 
 ---
 
@@ -715,8 +946,8 @@ Nộp bài chấm bất đồng bộ. Server trả ngay `202 Accepted` với `su
 | `problemId` | Bắt buộc, phải tồn tại và ở trạng thái `PUBLISHED` |
 | `language` | Bắt buộc, enum: `CPP17`, `JAVA17`, `PYTHON3` |
 | `sourceCode` | Bắt buộc, tối đa 64 KB |
-| `matchId` | Optional, nếu có phải là match hợp lệ đang `IN_PROGRESS` và user là participant |
-| `contestId` | Optional, nếu có phải là contest đang `ACTIVE` và user đã đăng ký |
+| `matchId` | Optional, nếu có phải là match hợp lệ đang `IN_PROGRESS` và user là participant; với `TURN_BASED` còn phải đúng lượt của user |
+| `contestId` | Optional, nếu có phải là contest đang `ACTIVE` (kiểm tra theo `start_time <= now < end_time`, không chỉ dựa vào cột `status`) và user đã đăng ký |
 
 > **Ràng buộc ngữ cảnh (`CHECK`):** `matchId` và `contestId` **không được đồng thời khác NULL** (`NOT (match_id IS NOT NULL AND contest_id IS NOT NULL)`). Vi phạm → `400 Bad Request`.
 
@@ -739,10 +970,10 @@ Nộp bài chấm bất đồng bộ. Server trả ngay `202 Accepted` với `su
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | Validation thất bại, `sourceCode` > 64 KB, cả `matchId` và `contestId` cùng có giá trị, nộp bài trong contest đã kết thúc (`CLOSED`), nộp bài sai lượt trong match Turn-based |
-| `403` | Chưa đăng ký contest, contest chưa bắt đầu |
-| `404` | `problemId` không tồn tại hoặc chưa `PUBLISHED` |
-| `409` | Nộp bài sai lượt trong match Turn-based (trả `409` khi server xác nhận không phải lượt của user) |
+| `400` | Validation thất bại, `sourceCode` > 64 KB, cả `matchId` và `contestId` cùng có giá trị, **contest chưa bắt đầu (`UPCOMING`) hoặc đã kết thúc (`CLOSED`/quá `end_time`)** — chốt `400`, đồng bộ với mục 8.5 |
+| `403` | Chưa đăng ký contest; user không phải participant của `matchId` |
+| `404` | `problemId` không tồn tại hoặc chưa `PUBLISHED`; `matchId`/`contestId` không tồn tại |
+| `409` | **Nộp bài sai lượt trong match Turn-based** (server là nguồn sự thật về lượt — chốt `409`, đồng bộ với mục 7.4); match không ở trạng thái `IN_PROGRESS` |
 
 ---
 
@@ -750,7 +981,8 @@ Nộp bài chấm bất đồng bộ. Server trả ngay `202 Accepted` với `su
 
 Xem kết quả chấm của một submission.
 
-- **Quyền truy cập:** Authenticated — **chỉ chủ sở hữu (owner) hoặc `ADMIN`** mới nhận được trường `sourceCode`; user khác xem được metadata nhưng `sourceCode` trả `null`.
+- **Quyền truy cập:** Authenticated — **chỉ chủ sở hữu (`submissions.user_id == currentUserId`) hoặc `ADMIN`**. Mọi user khác (kể cả đối thủ trong cùng trận) **không** xem được verdict, `compileOutput`, `errorMessage`, `sourceCode` hay bất kỳ metadata nào (PA02 U001 bước 7, U003).
+- **Quy ước mã lỗi cho user không có quyền:** trả **`404 Not Found`** (không dùng `403`) để không lộ việc submission có tồn tại và chống dò ID `BIGINT` tuần tự.
 - **Path Params:** `id` — `BIGINT`
 - **Response `200 OK`:**
 
@@ -795,7 +1027,9 @@ Xem kết quả chấm của một submission.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `404` | Submission không tồn tại |
+| `404` | Submission không tồn tại, **hoặc** người gọi không phải chủ sở hữu và không phải `ADMIN` |
+
+> Topic STOMP `/topic/submission/{submissionId}` áp dụng cùng quy tắc: chỉ chủ sở hữu submission (và `ADMIN`) được subscribe (xem [1.7](#17-xác-thực-websocket-stomp) và [9.1](#91-topicsubmissionsubmissionid)).
 
 ---
 
@@ -851,8 +1085,10 @@ Tham gia hàng chờ tìm trận Ranked 1vs1.
   - `expires_at` = thời điểm hiện tại + 3 phút.
   - Mỗi user chỉ có tối đa **1 bản ghi** (`user_id UNIQUE`).
   - **Biên độ ELO mở rộng:** khởi điểm `±100`, nới `+50` mỗi `15s` chờ. Công thức: `window = 100 + 50 × floor(waitedSeconds / 15)`.
-  - Tự hủy sau **3 phút** (trạng thái → `EXPIRED`).
-  - Khi tìm được đối thủ: xóa 2 bản ghi queue + tạo `matches` (trạng thái `MATCHING` → `READY`) trong **cùng một transaction**.
+  - Tự hủy sau **3 phút**: scheduler chuyển `SEARCHING` → `EXPIRED`.
+  - **Khi tìm được đối thủ (một transaction duy nhất):** tạo `matches` (`SOLO_RANKED`, `MATCHING` → `READY`, `ready_deadline_at = now + 15s`) **và** cập nhật **cả 2 bản ghi queue** sang `status = 'MATCHED'`. **Không xóa ngay** hai bản ghi này để client đang poll `queue/status` vẫn đọc được kết quả ghép. Sau commit, server đẩy `MATCH_FOUND` tới từng người qua `/user/queue/matchmaking` (xem [9.5](#95-userqueuematchmaking)).
+  - **Dọn dẹp:** scheduler (chu kỳ 30 giây) xóa các bản ghi đã **không còn `SEARCHING`** (`MATCHED`, `CANCELLED`, `EXPIRED`) có `expires_at < now()` — tức vẫn giữ tối thiểu tới hết cửa sổ 3 phút ban đầu. Ngoài ra, `join` mới của cùng user **ghi đè (upsert theo `user_id`)** bản ghi cũ không còn `SEARCHING` nên `UNIQUE (user_id)` không chặn user chơi trận tiếp theo.
+  - `matchId` của bản ghi `MATCHED` không lưu trong `matchmaking_queue` (V2 không có cột) mà được suy ra từ bảng `matches` (xem [1.9](#19-phụ-thuộc-hạ-tầng--task-liên-quan)).
 
 - **Response `200 OK`:**
 
@@ -872,13 +1108,13 @@ Tham gia hàng chờ tìm trận Ranked 1vs1.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `409` | User đang có bản ghi trong `matchmaking_queue` (`user_id UNIQUE`), hoặc user đang có trận ở trạng thái `READY` / `IN_PROGRESS` |
+| `409` | User đang `SEARCHING` trong `matchmaking_queue` (`user_id UNIQUE`), **hoặc** user đang có trận `READY` / `IN_PROGRESS` / phòng đang tham gia. Với trường hợp đang có trận, `message` ghi `"User already has an active match"` — client gọi [`GET /api/matches/active`](#714-get-apimatchesactive) để lấy `matchId` và quay lại trận (hỗ trợ F5/reconnect) |
 
 ---
 
 #### 7.1.2. `DELETE /api/matches/queue/leave`
 
-Rời hàng chờ. **Idempotent:** không lỗi khi user đã không còn trong queue.
+Rời hàng chờ. **Idempotent:** không lỗi khi user đã không còn trong queue. Bản ghi `SEARCHING` chuyển sang `CANCELLED` (rồi do scheduler dọn). Nếu bản ghi đã `MATCHED` thì không thay đổi gì (trận đã được tạo — dùng luồng Ready Check/hủy trận) và vẫn trả `200`.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Response `200 OK`:**
@@ -904,11 +1140,34 @@ Kiểm tra trạng thái hàng chờ hiện tại của user.
   "inQueue": true,
   "queueId": 1,
   "eloRating": 1350,
-  "currentTolerance": 150,
+  "currentTolerance": 200,
   "status": "SEARCHING",
   "joinedAt": "2026-11-30T05:22:00Z",
   "expiresAt": "2026-11-30T05:25:00Z",
   "waitedSeconds": 30
+}
+```
+
+> `currentTolerance = 100 + 50 × floor(waitedSeconds / 15)`. Với `waitedSeconds = 30`: `100 + 50 × 2 = 200` (tức khoảng ELO `±200`).
+
+- **Response `200 OK` (đã ghép được đối thủ — `MATCHED`):** `inQueue = false`, kèm `matchId` để client mở trận ngay (không cần `/topic/match/{matchId}` trước khi biết `matchId`). Chỉ trả trạng thái này khi trận tương ứng còn `READY`/`IN_PROGRESS`; nếu trận đã kết thúc/hủy thì coi như không còn trong queue (trường hợp bên dưới).
+
+```json
+{
+  "inQueue": false,
+  "status": "MATCHED",
+  "matchId": 42,
+  "matchStatus": "READY",
+  "readyDeadlineAt": "2026-11-30T05:22:45Z"
+}
+```
+
+- **Response `200 OK` (hết thời gian chờ):**
+
+```json
+{
+  "inQueue": false,
+  "status": "EXPIRED"
 }
 ```
 
@@ -919,6 +1178,57 @@ Kiểm tra trạng thái hàng chờ hiện tại của user.
   "inQueue": false
 }
 ```
+
+---
+
+#### 7.1.4. `GET /api/matches/active`
+
+Trả về trận/phòng đang diễn ra của user hiện tại, phục vụ **F5 / reconnect** (`GĐ-01`, PA02 `U001 A3`): sau khi tải lại trang, client gọi endpoint này để biết cần quay lại màn hình nào, rồi subscribe lại các topic STOMP tương ứng.
+
+- **Quyền truy cập:** Authenticated (mọi Role)
+- **Lưu ý route:** là literal path nên được ưu tiên hơn `GET /api/matches/{id}`.
+- **Hành vi server:**
+  - `match`: trận mà user là `player_a`/`player_b` đang ở `READY` hoặc `IN_PROGRESS` (mọi `mode`). Tối đa 1 trận (user đang ở trận thì không thể join queue/phòng khác — `409`).
+  - `room`: phòng (`private_rooms`) mà user là host/guest đang ở `WAITING`, `READY` hoặc `IN_PROGRESS`.
+  - Luôn trả `200`; không có gì → cả hai là `null` (không dùng `404`).
+
+- **Response `200 OK` (đang trong trận Ranked):**
+
+```json
+{
+  "match": {
+    "id": 42,
+    "mode": "SOLO_RANKED",
+    "isRanked": true,
+    "status": "IN_PROGRESS",
+    "opponent": { "id": 2, "displayName": "Coder B", "eloRating": 1280 },
+    "problemId": 5,
+    "readyDeadlineAt": null,
+    "startedAt": "2026-11-30T05:22:30Z",
+    "serverEndTime": "2026-11-30T05:52:30Z"
+  },
+  "room": null,
+  "serverTime": "2026-11-30T05:30:00Z"
+}
+```
+
+- **Response `200 OK` (đang ở phòng chờ):**
+
+```json
+{
+  "match": null,
+  "room": {
+    "roomCode": "A3B7K9",
+    "role": "HOST",
+    "status": "WAITING",
+    "mode": "SOLO",
+    "matchId": null
+  },
+  "serverTime": "2026-11-30T05:23:00Z"
+}
+```
+
+> Khi phòng đã `IN_PROGRESS`, `room.matchId` trỏ tới trận và `match` cũng được điền. `room.role`: `HOST` \| `GUEST`.
 
 ---
 
@@ -1020,8 +1330,9 @@ Gửi tín hiệu duy trì kết nối (xử lý quy tắc rớt mạng).
 - **Path Params:** `id` — `BIGINT`
 - **Request Body:** Không có
 - **Hành vi server:**
-  - Cập nhật timestamp heartbeat cuối cho player.
-  - Rớt mạng > **3 phút** (không nhận heartbeat) → xử thua cho player đó.
+  - Cập nhật `lastHeartbeatAt` của player. **Trạng thái này lưu in-memory** (`ConcurrentHashMap<(matchId, userId), Instant>`) vì `V2` không có cột tương ứng; khi server khởi động lại, đặt `lastHeartbeatAt = now()` cho mọi trận `IN_PROGRESS` để cấp thời gian ân hạn.
+  - Rớt mạng > **3 phút** (không nhận heartbeat) → xử thua cho player đó (`FORFEIT_A`/`FORFEIT_B`, `reason = OPPONENT_DISCONNECTED`).
+  - **Kết hợp sự kiện ngắt kết nối STOMP (khuyến nghị):** khi `SessionDisconnectEvent` của user trong trận, server bắt đầu đếm 3 phút ngay (không chờ lỡ heartbeat); `SessionConnectedEvent` + subscribe lại `/topic/match/{matchId}` hủy bộ đếm. Heartbeat REST là cơ chế dự phòng cho trường hợp socket còn mở nhưng client treo.
 
 - **Response `200 OK`:**
 
@@ -1060,9 +1371,9 @@ Thông báo người chơi rời tab (focus blur).
 > `action`: `LEAVE` (rời tab) hoặc `RETURN` (quay lại tab).
 
 - **Hành vi server:**
-  - `LEAVE`: bắt đầu đếm 30s. Gửi `TAB_LEAVE_WARNING` qua STOMP.
-  - Nếu > **30 giây** không `RETURN` → xử như mất kết nối (xử thua).
-  - `RETURN`: hủy timer cảnh báo.
+  - `LEAVE`: ghi `tabLeftAt = now()` (**in-memory**, `ConcurrentHashMap` như heartbeat — `V2` không có cột), bắt đầu đếm 30s. Gửi `TAB_LEAVE_WARNING` qua STOMP.
+  - Nếu > **30 giây** không `RETURN` → xử như mất kết nối (xử thua, `reason = OPPONENT_TAB_LEAVE`).
+  - `RETURN`: xóa `tabLeftAt`, hủy timer cảnh báo.
 
 - **Response `200 OK`:**
 
@@ -1087,11 +1398,15 @@ Thông báo người chơi rời tab (focus blur).
 
 #### 7.2.5. `POST /api/matches/{id}/finish`
 
-Chốt trận & cập nhật ELO. **Idempotent guard:** nếu `elo_applied = true` → trả `400` ngay.
+Chốt trận & cập nhật ELO.
 
-- **Quyền truy cập:** Server-internal hoặc `ADMIN` (không gọi thủ công từ client thông thường)
+> **Đây là luồng kích hoạt nội bộ phía Backend, không phải API dành cho client.** Logic `finish` được gọi trực tiếp (service method) từ: (1) listener khi một submission `ACCEPTED` đầu tiên của trận được chấm xong; (2) job quét trận hết giờ (`TIME_EXPIRED`); (3) bộ đếm rớt mạng/rời tab (7.2.3, 7.2.4); (4) logic Turn-based (bỏ lượt liên tiếp/cả hai bỏ lượt). `outcome` và `reason` do server tự suy ra từ các nguồn đó, **không nhận từ client**.
+>
+> Endpoint REST bên dưới chỉ để **kiểm thử/vận hành**; nếu được mở thì **bắt buộc** gắn `@PreAuthorize("hasRole('ADMIN')")` (và có thể tắt hoàn toàn ở profile production). Mọi Role khác → `403`.
+
+- **Quyền truy cập:** `ADMIN` (`@PreAuthorize("hasRole('ADMIN')")`)
 - **Path Params:** `id` — `BIGINT`
-- **Request Body:**
+- **Request Body (chỉ dùng khi ADMIN gọi để kiểm thử/can thiệp):**
 
 ```json
 {
@@ -1102,16 +1417,39 @@ Chốt trận & cập nhật ELO. **Idempotent guard:** nếu `elo_applied = tru
 
 > `reason` gợi ý: `ACCEPTED_FIRST` (nộp AC sớm hơn theo `submitted_at`), `OPPONENT_DISCONNECTED`, `OPPONENT_TAB_LEAVE`, `TIME_EXPIRED`, `FORFEIT`, `CONSECUTIVE_SKIPS` (Turn-based), `BOTH_SKIPPED` (Turn-based hòa).
 
-- **Hành vi server (một DB Transaction duy nhất):**
-  1. Khóa dòng `matches` (`PESSIMISTIC_WRITE`).
-  2. Kiểm tra `elo_applied` — nếu `true` → trả `400 Bad Request` ("Match already completed").
-  3. Tính ELO (chỉ khi `is_ranked = true`; Unranked/Practice bỏ qua bước ELO).
-  4. Cập nhật `elo_rating`, `wins_count`/`losses_count`/`draws_count` trong `users`.
-  5. Ghi 2 dòng `elo_history` (`UNIQUE (user_id, match_id)` chặn ở mức DB).
-  6. Đặt `elo_applied = true`, `status = 'FINISHED'`, `ended_at`, `winner_id`, `outcome`.
-  7. Commit → phát `MATCH_FINISHED` qua STOMP sau commit (`@TransactionalEventListener(phase = AFTER_COMMIT)`).
+- **Thứ tự kiểm tra (Guard Order) — áp dụng cho cả luồng nội bộ và endpoint REST:**
+  1. **Kiểm tra trạng thái trận trước tiên:** nếu `match.status` là `FINISHED` hoặc `CANCELLED` → trả ngay **`400 Bad Request`**, `message = "Match already completed"` (khớp kịch bản kiểm thử `TC-05`). **Không** dựa vào cờ `elo_applied` để chặn lặp, vì trận Unranked không bao giờ đặt `elo_applied = true` nên cờ này không phân biệt được "đã chốt" và "chưa chốt" với trận Unranked.
+  2. Nếu `match.status` là `MATCHING`/`READY` (chưa bắt đầu) → `409 Conflict`.
+  3. **Chỉ khi `match.status = IN_PROGRESS`** mới vào transaction chốt trận (bên dưới).
+  - `elo_applied` và `UNIQUE (user_id, match_id)` trên `elo_history` chỉ là **lớp phòng thủ cuối** ở mức dữ liệu cho trận Ranked, không phải điều kiện kiểm tra chính.
+
+- **Hành vi server (một DB Transaction duy nhất, sau khi qua bước 1–2 của Guard Order):**
+  1. Khóa dòng `matches` (`PESSIMISTIC_WRITE`), rồi **kiểm tra lại `status` sau khi có khóa** (hai luồng có thể cùng vượt qua bước 1 trước khi khóa): nếu lúc này đã `FINISHED`/`CANCELLED` → `400 "Match already completed"`.
+  2. Đặt `status = 'FINISHED'`, `ended_at`, `winner_id`, `outcome`.
+  3. **Chỉ khi `is_ranked = true`:** tính ELO (công thức bên dưới), cập nhật `elo_rating`, `wins_count`/`losses_count`/`draws_count` trong `users`, ghi `player_a_elo_after`/`player_b_elo_after`, ghi 2 dòng `elo_history`, và đặt `elo_applied = true` **trong cùng transaction**. Trận Unranked (Private Room không ranked): bỏ qua toàn bộ bước này, `elo_applied` giữ `false`, `eloDelta`/`eloChanges` là `null`.
+  4. Nếu trận thuộc `private_rooms`: đặt phòng `status = 'FINISHED'`.
+  5. Commit → phát `MATCH_FINISHED` qua STOMP sau commit (`@TransactionalEventListener(phase = AFTER_COMMIT)`).
 
 - **Phân định thắng bại khi cùng `ACCEPTED`:** dựa trên `submissions.submitted_at` sớm hơn.
+
+- **Công thức ELO (chuẩn Elo, `K = 32`):**
+
+```
+E_A = 1 / (1 + 10^((R_B − R_A) / 400))            E_B = 1 − E_A
+S ∈ {1 (thắng), 0.5 (hòa), 0 (thua)}              (FORFEIT: bên bỏ cuộc S = 0, đối thủ S = 1)
+Δ_A = Math.round(K × (S_A − E_A))                 Δ_B = Math.round(K × (S_B − E_B))
+R'_A = max(0, R_A + Δ_A)                          R'_B = max(0, R_B + Δ_B)   // chk_users_elo: elo_rating >= 0
+```
+
+  - `K = 32` cố định; làm tròn bằng `Math.round()` (half-up về `+∞`), **tính riêng cho từng người** rồi cộng vào `elo_rating`. Do tính riêng, tổng `Δ_A + Δ_B` có thể lệch ±1 khi phần thập phân đúng `.5` — chấp nhận được.
+  - Trận `CANCELLED` không đổi ELO.
+  - **Ví dụ `1350` (A) vs `1280` (B):** `E_A = 1 / (1 + 10^((1280−1350)/400)) ≈ 0.5994`, `E_B ≈ 0.4006`.
+
+| Kết quả | `Δ_A` (1350) | `Δ_B` (1280) | Tính toán |
+| :--- | :---: | :---: | :--- |
+| A thắng | **`+13`** | **`−13`** | `32×(1−0.5994)=12.82→13`; `32×(0−0.4006)=−12.82→−13` |
+| A thua (B thắng) | **`−19`** | **`+19`** | `32×(0−0.5994)=−19.18→−19`; `32×(1−0.4006)=19.18→19` |
+| Hòa | `−3` | `+3` | `32×(0.5−0.5994)=−3.18→−3`; `32×(0.5−0.4006)=3.18→3` |
 
 - **Response `200 OK`:**
 
@@ -1122,21 +1460,24 @@ Chốt trận & cập nhật ELO. **Idempotent guard:** nếu `elo_applied = tru
   "outcome": "PLAYER_A_WIN",
   "winnerId": 1,
   "eloApplied": true,
-  "playerAEloAfter": 1366,
-  "playerBEloAfter": 1264,
-  "playerAEloDelta": 16,
-  "playerBEloDelta": -16,
+  "playerAEloAfter": 1363,
+  "playerBEloAfter": 1267,
+  "playerAEloDelta": 13,
+  "playerBEloDelta": -13,
   "endedAt": "2026-11-30T05:52:00Z"
 }
 ```
+
+> Ví dụ trên: trận Ranked, Player A (`1350`) thắng Player B (`1280`) → `+13` / `−13` (khớp bảng ELO ở trên). Trận Unranked trả `eloApplied: false` và `playerAEloAfter`, `playerBEloAfter`, `playerAEloDelta`, `playerBEloDelta` đều `null`.
 
 **Lỗi nghiệp vụ:**
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | `elo_applied = true` (Idempotency guard — TC-05): "Match already completed" |
+| `400` | Trận đã `FINISHED` hoặc `CANCELLED` (bước 1 của Guard Order — TC-05): `"Match already completed"` |
+| `403` | Người gọi không phải `ADMIN` |
 | `404` | Match không tồn tại |
-| `409` | Trận không ở trạng thái `IN_PROGRESS` |
+| `409` | Trận chưa `IN_PROGRESS` (`MATCHING`/`READY`) |
 
 ---
 
@@ -1155,8 +1496,8 @@ Lịch sử biến động ELO cá nhân, có phân trang.
       "id": 10,
       "matchId": 42,
       "eloBefore": 1350,
-      "eloAfter": 1366,
-      "eloDelta": 16,
+      "eloAfter": 1363,
+      "eloDelta": 13,
       "createdAt": "2026-11-30T05:52:00Z"
     }
   ],
@@ -1171,6 +1512,33 @@ Lịch sử biến động ELO cá nhân, có phân trang.
 
 ### 7.3. Private Room Battle (CR-01)
 
+#### Máy trạng thái của phòng (`private_rooms.status`)
+
+```
+              guest join                 cả host & guest ready = true
+ (tạo) ──▶ WAITING ──────────────────────────────────────────▶ READY
+              ▲                                                  │
+              │  một bên ready=false / guest leave / kick /      │
+              │  đổi isRanked (reset ready)                      │
+              └──────────────────────────────────────────────────┤
+                                                                 │ Host gọi POST .../start
+                                                                 ▼
+ WAITING | READY ──(host leave | 15 phút không hoạt động)──▶ CLOSED     IN_PROGRESS ──(trận kết thúc)──▶ FINISHED
+```
+
+| Sự kiện | Điều kiện | Chuyển trạng thái |
+| :--- | :--- | :--- |
+| Guest `join` | Phòng `WAITING`, chưa có guest | `WAITING` (ready của cả hai = `false`) |
+| `POST .../ready` | Có đủ 2 người; sau khi cập nhật **cả `hostReady` và `guestReady` đều `true`** | `WAITING` → **`READY`** |
+| `POST .../ready` (`ready=false`) | Phòng đang `READY` | `READY` → `WAITING` |
+| Guest `leave` / bị `kick` | Phòng `WAITING`/`READY` | → `WAITING` (xóa guest, reset ready + ranked consent của guest) |
+| `PATCH .../ranked-consent` | Phòng `WAITING` hoặc `READY` | Nếu **`isRanked` đổi giá trị** → reset `hostReady`/`guestReady` = `false` và về `WAITING` (cả hai phải xác nhận lại cấu hình mới) |
+| `POST .../start` (Host) | **Chỉ khi phòng `READY`** | `READY` → **`IN_PROGRESS`** |
+| Host `leave` hoặc 15 phút không hoạt động | Phòng `WAITING`/`READY` | → **`CLOSED`** |
+| Trận kết thúc (`/finish` nội bộ) | Phòng `IN_PROGRESS` | → `FINISHED` |
+
+Mọi thao tác ở trên đều cập nhật `last_activity_at`.
+
 #### 7.3.1. `POST /api/rooms`
 
 Tạo phòng riêng mới.
@@ -1181,17 +1549,23 @@ Tạo phòng riêng mới.
 ```json
 {
   "durationMinutes": 30,
-  "isRanked": false
+  "isRanked": false,
+  "mode": "SOLO"
 }
 ```
 
-> `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`.
+> `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`. **`mode`**: `"SOLO"` \| `"TURN_BASED"`, mặc định `"SOLO"`; giá trị khác → `400`.
+>
+> **Ánh xạ sang `matches.mode`** khi Host `start`: `SOLO` → `PRIVATE_ROOM`; `TURN_BASED` → `TURN_BASED`.
+>
+> **Phụ thuộc schema:** `private_rooms` ở `V2` **chưa có cột `mode`** → cần Flyway `V3` thêm cột (xem [1.9](#19-phụ-thuộc-hạ-tầng--task-liên-quan)).
 
 - **Hành vi server:**
   - Sinh `room_code` 6 ký tự duy nhất bằng `SecureRandom` (loại bỏ ký tự dễ nhầm `0/O`, `1/I`).
   - Nếu trùng → sinh lại.
   - `status = 'WAITING'`, `host_id = currentUser`, `last_activity_at = NOW()`.
   - Phòng tự hết hạn sau **15 phút** không hoạt động (dựa trên `last_activity_at`).
+  - User đang `SEARCHING` trong queue hoặc đang có trận/phòng khác → `409`.
 
 - **Response `201 Created`:**
 
@@ -1201,6 +1575,7 @@ Tạo phòng riêng mới.
   "roomCode": "A3B7K9",
   "hostId": 1,
   "guestId": null,
+  "mode": "SOLO",
   "isRanked": false,
   "hostRankedAgreed": false,
   "guestRankedAgreed": false,
@@ -1213,6 +1588,13 @@ Tạo phòng riêng mới.
 }
 ```
 
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `400` | `durationMinutes` ngoài 5–120, hoặc `mode` không hợp lệ |
+| `409` | User đang trong queue / trận / phòng khác |
+
 ---
 
 #### 7.3.2. `GET /api/rooms/{code}`
@@ -1221,7 +1603,7 @@ Xem thông tin phòng.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Path Params:** `code` — `VARCHAR(6)` room code
-- **Response `200 OK`:** Trả về đối tượng room đầy đủ (cấu trúc giống response `POST /api/rooms`).
+- **Response `200 OK`:** Trả về đối tượng room đầy đủ (cấu trúc giống response `POST /api/rooms`, gồm `mode`, `hostReady`, `guestReady`, `status`).
 
 **Lỗi nghiệp vụ:**
 
@@ -1249,7 +1631,8 @@ Tham gia phòng bằng room code.
   - Chặn host tự join → `400`.
   - Chặn phòng đã có guest hoặc trạng thái không phải `WAITING` → `409`.
   - **Rate-limit** chống brute-force → `429`.
-  - Cập nhật `guest_id = currentUser`, `last_activity_at = NOW()`.
+  - Cập nhật `guest_id = currentUser`, `last_activity_at = NOW()`; `hostReady`/`guestReady` đều `false`, phòng giữ `WAITING` (cần `POST .../ready` để sang `READY`).
+  - Phát `PLAYER_JOINED` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:** Trả về đối tượng room đầy đủ với `guestId` đã được gán.
 
@@ -1273,8 +1656,9 @@ Rời khỏi phòng (Guest hoặc Host — Host rời thì phòng bị `CLOSED`)
 - **Path Params:** `code` — `VARCHAR(6)`
 - **Request Body:** Không có
 - **Hành vi server:**
-  - Guest rời: đặt `guest_id = NULL`, xóa các trạng thái ready/ranked consent của guest.
+  - Guest rời: đặt `guest_id = NULL`, xóa các trạng thái ready/ranked consent của guest (và reset `hostReady = false`, `is_ranked = false`); phòng trở về `WAITING` nếu đang `READY`.
   - Host rời: chuyển `status = 'CLOSED'`.
+  - Phát `PLAYER_LEFT` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:**
 
@@ -1306,7 +1690,7 @@ Host kick guest ra khỏi phòng.
 - **Request Body:** Không có
 - **Hành vi server:**
   - Thêm bản ghi vào `private_room_kicked_users` (PK ghép `(room_id, user_id)`).
-  - Đặt `guest_id = NULL`, xóa trạng thái ready/ranked consent của guest.
+  - Đặt `guest_id = NULL`, xóa trạng thái ready/ranked consent của guest (và reset `hostReady = false`, `is_ranked = false`); phòng trở về `WAITING` nếu đang `READY`.
   - Phát `PLAYER_KICKED` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:**
@@ -1330,9 +1714,51 @@ Host kick guest ra khỏi phòng.
 
 ---
 
-#### 7.3.6. `PATCH /api/rooms/{code}/ranked-consent`
+#### 7.3.6. `POST /api/rooms/{code}/ready`
 
-Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai** đều đồng ý thì `is_ranked = true`.
+Host/Guest bật/tắt trạng thái **Sẵn sàng** trong phòng (PA02 `U002` bước 8: cả hai bấm Ready trước khi Host bắt đầu). Đồng bộ với cột `private_rooms.host_ready` / `guest_ready`.
+
+- **Quyền truy cập:** Authenticated — host hoặc guest trong phòng
+- **Path Params:** `code` — `VARCHAR(6)`
+- **Request Body:**
+
+```json
+{
+  "ready": true
+}
+```
+
+- **Hành vi server:**
+  - Người gọi là Host → cập nhật `host_ready`; là Guest → cập nhật `guest_ready`. Cập nhật `last_activity_at`.
+  - Chỉ cho phép khi phòng **đã có guest** và đang `WAITING` hoặc `READY`.
+  - Sau khi cập nhật: nếu `host_ready = true` **và** `guest_ready = true` → `status = 'READY'`; ngược lại (một bên `ready = false`) → `status = 'WAITING'`.
+  - Phát `ROOM_READY_UPDATED` qua STOMP `/topic/room/{roomCode}`.
+
+- **Response `200 OK`:**
+
+```json
+{
+  "roomCode": "A3B7K9",
+  "hostReady": true,
+  "guestReady": true,
+  "roomStatus": "READY"
+}
+```
+
+**Lỗi nghiệp vụ:**
+
+| Mã HTTP | Điều kiện |
+| :---: | :--- |
+| `400` | Thiếu hoặc sai kiểu trường `ready` |
+| `403` | User không phải host hoặc guest |
+| `404` | Room code không tồn tại |
+| `409` | Phòng chưa có guest, hoặc không ở trạng thái `WAITING`/`READY` (đã `IN_PROGRESS`/`FINISHED`/`CLOSED`) |
+
+---
+
+#### 7.3.7. `PATCH /api/rooms/{code}/ranked-consent`
+
+Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai** đều đồng ý thì `is_ranked = true`. Cho phép khi phòng ở `WAITING` **hoặc** `READY`.
 
 - **Quyền truy cập:** Authenticated — host hoặc guest trong phòng
 - **Path Params:** `code` — `VARCHAR(6)`
@@ -1348,6 +1774,7 @@ Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai*
   - Cập nhật `host_ranked_agreed` hoặc `guest_ranked_agreed` tùy người gọi.
   - Nếu cả `host_ranked_agreed = true` và `guest_ranked_agreed = true` → đặt `is_ranked = true`.
   - Nếu một bên đổi sang `agreed: false` → đặt `is_ranked = false`.
+  - Nếu giá trị `is_ranked` **thay đổi** sau lần cập nhật này → reset `host_ready = false`, `guest_ready = false` và đưa phòng về `WAITING` (nếu đang `READY`), để cả hai xác nhận lại cấu hình mới trước khi Host `start`.
   - Phát `RANKED_CONSENT_UPDATED` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:**
@@ -1357,7 +1784,10 @@ Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai*
   "roomCode": "A3B7K9",
   "hostRankedAgreed": true,
   "guestRankedAgreed": false,
-  "isRanked": false
+  "isRanked": false,
+  "hostReady": false,
+  "guestReady": false,
+  "roomStatus": "WAITING"
 }
 ```
 
@@ -1367,22 +1797,23 @@ Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai*
 | :---: | :--- |
 | `403` | User không phải host hoặc guest |
 | `404` | Room code không tồn tại |
-| `409` | Phòng không ở trạng thái `WAITING` hoặc `READY` |
+| `409` | Phòng không ở trạng thái `WAITING` hoặc `READY` (đã `IN_PROGRESS`/`FINISHED`/`CLOSED`) |
 
 ---
 
-#### 7.3.7. `POST /api/rooms/{code}/start`
+#### 7.3.8. `POST /api/rooms/{code}/start`
 
 Host bắt đầu trận trong phòng.
 
 - **Quyền truy cập:** Authenticated — **chỉ Host**
 - **Path Params:** `code` — `VARCHAR(6)`
 - **Request Body:** Không có
+- **Điều kiện:** phòng phải đang ở trạng thái **`READY`** (đã đủ 2 người **và** cả `hostReady`, `guestReady` đều `true`). Phòng `WAITING` (thiếu người hoặc chưa ready hết) → `409 Conflict`.
 - **Hành vi server:**
-  - Kiểm tra phòng có đủ 2 người (`guest_id IS NOT NULL`).
-  - Tạo bản ghi `matches` (mode tùy phòng, `private_room_id = room.id`, `is_ranked = room.is_ranked`).
-  - Phòng chuyển sang `IN_PROGRESS`, trận bắt đầu theo State Machine (`MATCHING` → `READY` → `IN_PROGRESS`).
-  - Phát `ROOM_MATCH_STARTED` qua STOMP `/topic/room/{roomCode}`.
+  - Tạo bản ghi `matches`: `player_a_id = host`, `player_b_id = guest`, `private_room_id = room.id`, `is_ranked = room.is_ranked`, `duration_seconds = room.durationMinutes × 60`, `player_*_elo_before` = ELO hiện tại; **`mode` = `PRIVATE_ROOM` nếu `room.mode = SOLO`, `TURN_BASED` nếu `room.mode = TURN_BASED`**. Chọn đề theo Adaptive Problem Selection.
+  - Vì cả hai đã `ready` ở phòng chờ nên **bỏ qua Ready Check 15s**: trong cùng transaction `matches` đi qua `MATCHING` → `READY` → `IN_PROGRESS` (`player_a_ready = player_b_ready = true`, `started_at = now()`). Nếu `TURN_BASED`: tạo lượt đầu tiên ngẫu nhiên trong `match_turns` (xem 7.4).
+  - Phòng chuyển `READY` → `IN_PROGRESS`.
+  - Phát `ROOM_MATCH_STARTED` qua STOMP `/topic/room/{roomCode}` (sau commit).
 
 - **Response `200 OK`:**
 
@@ -1399,14 +1830,13 @@ Host bắt đầu trận trong phòng.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | Phòng chưa có đủ 2 người |
 | `403` | Người gọi không phải Host |
 | `404` | Room code không tồn tại |
-| `409` | Phòng không ở trạng thái `WAITING` hoặc đã bắt đầu rồi |
+| `409` | Phòng **không ở trạng thái `READY`**: chưa đủ 2 người, chưa ready hết (`WAITING`), hoặc đã bắt đầu/đã đóng (`IN_PROGRESS`/`FINISHED`/`CLOSED`) |
 
 ---
 
-### 7.4. Turn-based Battle (FR-12)
+### 7.4. Turn-based Battle (FR-11)
 
 #### 7.4.1. `GET /api/matches/{id}/turns`
 
@@ -1420,11 +1850,13 @@ Lấy danh sách lượt đấu Turn-based.
 {
   "matchId": 55,
   "mode": "TURN_BASED",
+  "playerAId": 1,
+  "playerBId": 2,
   "currentTurnNumber": 3,
-  "currentTurnUserId": 1,
-  "turnDeadline": "2026-11-30T05:32:00Z",
-  "consecutiveSkipsPlayerA": 0,
-  "consecutiveSkipsPlayerB": 1,
+  "currentTurnUserId": 2,
+  "turnDeadline": "2026-11-30T05:38:30Z",
+  "consecutiveSkipsPlayerA": 1,
+  "consecutiveSkipsPlayerB": 0,
   "turns": [
     {
       "id": 101,
@@ -1457,6 +1889,10 @@ Lấy danh sách lượt đấu Turn-based.
 }
 ```
 
+> **Tính nhất quán của ví dụ:** Player A = `1`, Player B = `2`. Lượt 1 (B) `SUBMITTED` sớm lúc `05:18:30` → lượt 2 (A) bắt đầu ngay `05:18:30`, hạn `05:28:30` (+10 phút), hết giờ `SKIPPED` lúc `05:28:30` → lượt 3 (B) bắt đầu `05:28:30`, hạn `05:38:30` (+10 phút), đang `ACTIVE`. Do đó `currentTurnUserId = 2` (= `playerId` của lượt 3), `turnDeadline = deadlineAt` của lượt 3 (`05:38:30`), `consecutiveSkipsPlayerA = 1` (A có 1 lượt bỏ liên tiếp gần nhất: lượt 2), `consecutiveSkipsPlayerB = 0` (lượt gần nhất của B là `SUBMITTED`).
+>
+> **`consecutiveSkips*` không lưu trong DB** — server suy ra từ `match_turns`: đếm các lượt `SKIPPED` liên tiếp **gần nhất của riêng người đó** (tính lùi từ lượt đã hoàn thành mới nhất của họ, dừng khi gặp lượt `SUBMITTED`); lượt `ACTIVE` hiện tại không tính.
+
 **Giá trị `match_turns.status`:** `ACTIVE`, `SUBMITTED`, `SKIPPED`
 
 **Quy tắc Turn-based:**
@@ -1466,7 +1902,7 @@ Lấy danh sách lượt đấu Turn-based.
 - Nộp bài (sau khi có kết quả chấm) → chuyển lượt (ghi `status = 'SUBMITTED'`).
 - Bỏ lượt **2 lần liên tiếp** của **cùng một người** → xử thua (`FORFEIT`).
 - **Cả hai cùng bỏ lượt** (mỗi người bỏ lượt liên tiếp) → Hòa (`DRAW`).
-- Server là nguồn sự thật về "lượt của ai". FE chỉ khóa/mở nút Submit; **server vẫn từ chối** submit sai lượt (`409`).
+- Server là nguồn sự thật về "lượt của ai". FE chỉ khóa/mở nút Submit; **server vẫn từ chối** submit sai lượt bằng **`409 Conflict`** (mã duy nhất cho tình huống này, đồng bộ với mục 6.1).
 
 **Lỗi nghiệp vụ:**
 
@@ -1516,11 +1952,22 @@ Danh sách kỳ thi, có phân trang.
 
 ### 8.2. `GET /api/contests/{id}`
 
-Chi tiết kỳ thi, kèm danh sách bài thi.
+Chi tiết kỳ thi. Danh sách bài thi (`problems`) **chỉ được trả đúng thời điểm mở đề** để tránh lộ đề trước giờ thi.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Path Params:** `id` — `BIGINT`
-- **Response `200 OK`:**
+- **Quy tắc hiển thị `problems`:**
+
+| Người gọi | Contest `UPCOMING` | Contest `ACTIVE` | Contest `CLOSED` |
+| :--- | :---: | :---: | :---: |
+| User thường, **đã đăng ký** (`isRegistered = true`) | `[]` | ✅ trả danh sách | ✅ trả danh sách |
+| User thường, **chưa đăng ký** | `[]` | `[]` | ✅ trả danh sách |
+| `ORGANIZER` tạo contest này (`organizerId == currentUserId`) | ✅ xem trước | ✅ | ✅ |
+| `ADMIN` | ✅ xem trước | ✅ | ✅ |
+
+  Khi không được xem, `problems` **luôn là mảng rỗng `[]`** (không `null`, không ẩn khóa) và không lộ `problemId`/`title`/`label` của bất kỳ bài nào. Các trường khác của contest (tiêu đề, thời gian, `participantCount`, `isRegistered`) vẫn trả bình thường.
+
+- **Response `200 OK` (contest `UPCOMING`, user đã đăng ký — `problems` rỗng):**
 
 ```json
 {
@@ -1534,6 +1981,18 @@ Chi tiết kỳ thi, kèm danh sách bài thi.
   "status": "UPCOMING",
   "createdAt": "2026-11-28T00:00:00Z",
   "updatedAt": "2026-11-28T00:00:00Z",
+  "problems": [],
+  "participantCount": 42,
+  "isRegistered": true
+}
+```
+
+- **Response `200 OK` (contest `ACTIVE`, user đã đăng ký — có danh sách bài; chỉ phần khác biệt):**
+
+```json
+{
+  "id": 1,
+  "status": "ACTIVE",
   "problems": [
     {
       "problemId": 10,
@@ -1554,6 +2013,8 @@ Chi tiết kỳ thi, kèm danh sách bài thi.
   "isRegistered": true
 }
 ```
+
+> Ví dụ `ACTIVE` rút gọn các trường giống ví dụ `UPCOMING` (`slug`, `title`, `description`, `organizerId`, `startTime`, `endTime`, `createdAt`, `updatedAt`).
 
 **Lỗi nghiệp vụ:**
 
@@ -1652,7 +2113,7 @@ Cập nhật kỳ thi (chỉ khi `UPCOMING`).
 
 **Trạng thái contest:** `UPCOMING` → `ACTIVE` → `CLOSED`
 - Nộp bài chỉ được phép khi contest `ACTIVE` (giữa `start_time` và `end_time`).
-- Nộp bài sau `end_time` → `400 Bad Request` hoặc `403 Forbidden`.
+- Nộp bài khi contest **chưa bắt đầu** (`UPCOMING`) hoặc **đã kết thúc** (`CLOSED` / sau `end_time`) → **`400 Bad Request`** (mã duy nhất, đồng bộ tuyệt đối với mục 6.1). Nộp bài khi chưa đăng ký → `403 Forbidden`.
 
 **Lỗi nghiệp vụ:**
 
@@ -1749,13 +2210,17 @@ Bảng xếp hạng contest, sắp xếp theo `total_score DESC, penalty_minutes
 > }
 > ```
 >
-> **Xác thực:** JWT được kiểm tra ở bước `CONNECT`. Quyền subscribe được kiểm tra cho từng topic (chỉ participant mới được nghe).
+> **Xác thực:** JWT (và `is_locked`, blacklist) được kiểm tra ở bước `CONNECT`. Quyền subscribe được kiểm tra cho từng destination theo bảng ở [1.7](#17-xác-thực-websocket-stomp) (chỉ participant mới được nghe).
+>
+> **Hai loại destination:** topic broadcast `/topic/...` (9.1–9.4) và kênh riêng theo user `/user/queue/...` (9.5).
 
 ---
 
 ### 9.1. `/topic/submission/{submissionId}`
 
 Cập nhật trạng thái chấm bài realtime từ `go-judge`.
+
+> **Quyền subscribe:** chỉ **chủ sở hữu submission** (`submissions.user_id`) và `ADMIN`. User khác (kể cả đối thủ cùng trận) subscribe → bị từ chối (khung `ERROR`). Đối thủ chỉ nhận tín hiệu `OPPONENT_SUBMITTED` (không có verdict) qua `/topic/match/{matchId}`.
 
 | Event Type | Khi nào | Payload mẫu |
 | :--- | :--- | :--- |
@@ -1795,8 +2260,12 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
 | `OPPONENT_SUBMITTED` | Đối thủ đã nộp bài (không gửi mã nguồn) | `{ "matchId": 42, "opponentId": 2, "submissionCount": 1 }` |
 | `OPPONENT_DISCONNECTED` | Đối thủ mất kết nối | `{ "matchId": 42, "disconnectedUserId": 2, "disconnectedAt": "2026-11-30T05:30:00Z" }` |
 | `TAB_LEAVE_WARNING` | Đối thủ rời tab (cảnh báo 30s) | `{ "matchId": 42, "userId": 2, "warningDeadline": "2026-11-30T05:30:30Z" }` |
-| `TURN_CHANGED` | Chuyển lượt (Turn-based) | `{ "matchId": 55, "turnNumber": 3, "currentTurnUserId": 1, "turnDeadline": "2026-11-30T05:38:30Z", "previousTurnStatus": "SUBMITTED" }` |
-| `MATCH_FINISHED` | Trận kết thúc | `{ "matchId": 42, "status": "FINISHED", "outcome": "PLAYER_A_WIN", "winnerId": 1, "reason": "ACCEPTED_FIRST", "eloChanges": { "playerA": { "eloBefore": 1350, "eloAfter": 1366, "eloDelta": 16 }, "playerB": { "eloBefore": 1280, "eloAfter": 1264, "eloDelta": -16 } } }` |
+| `TURN_CHANGED` | Chuyển lượt (Turn-based) | `{ "matchId": 55, "turnNumber": 3, "currentTurnUserId": 2, "turnStartedAt": "2026-11-30T05:28:30Z", "turnDeadline": "2026-11-30T05:38:30Z", "previousTurnStatus": "SKIPPED", "consecutiveSkipsPlayerA": 1, "consecutiveSkipsPlayerB": 0 }` |
+| `MATCH_FINISHED` | Trận kết thúc | `{ "matchId": 42, "status": "FINISHED", "outcome": "PLAYER_A_WIN", "winnerId": 1, "reason": "ACCEPTED_FIRST", "eloChanges": { "playerA": { "eloBefore": 1350, "eloAfter": 1363, "eloDelta": 13 }, "playerB": { "eloBefore": 1280, "eloAfter": 1267, "eloDelta": -13 } } }` |
+
+> **`TURN_CHANGED` khớp với ví dụ `GET /api/matches/{id}/turns` (mục 7.4.1):** trận `55`, lượt 2 của Player A (`1`) hết giờ `SKIPPED` lúc `05:28:30` → sang lượt 3 của Player B (`2`), `turnDeadline = turnStartedAt + 10 phút = 05:38:30`.
+>
+> **`MATCH_FINISHED`:** `eloChanges` là `null` với trận Unranked. Ví dụ ELO khớp mục 7.2.5 (`1350` thắng `1280` ⇒ `+13` / `−13`, `K = 32`).
 
 **Ví dụ message đầy đủ — `MATCH_STARTED`:**
 
@@ -1830,13 +2299,13 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
     "eloChanges": {
       "playerA": {
         "eloBefore": 1350,
-        "eloAfter": 1366,
-        "eloDelta": 16
+        "eloAfter": 1363,
+        "eloDelta": 13
       },
       "playerB": {
         "eloBefore": 1280,
-        "eloAfter": 1264,
-        "eloDelta": -16
+        "eloAfter": 1267,
+        "eloDelta": -13
       }
     }
   }
@@ -1870,9 +2339,10 @@ Cập nhật trạng thái Lobby Private Room.
 | :--- | :--- | :--- |
 | `PLAYER_JOINED` | Guest vào phòng | `{ "roomCode": "A3B7K9", "guestId": 2, "guestDisplayName": "Coder B" }` |
 | `PLAYER_LEFT` | Một người rời phòng | `{ "roomCode": "A3B7K9", "userId": 2, "role": "GUEST", "roomStatus": "WAITING" }` |
-| `PLAYER_KICKED` | Guest bị Host kick | `{ "roomCode": "A3B7K9", "kickedUserId": 2, "kickedDisplayName": "Coder B" }` |
-| `RANKED_CONSENT_UPDATED` | Thay đổi đồng ý Ranked | `{ "roomCode": "A3B7K9", "hostRankedAgreed": true, "guestRankedAgreed": false, "isRanked": false }` |
-| `ROOM_MATCH_STARTED` | Host bắt đầu trận | `{ "roomCode": "A3B7K9", "matchId": 50, "roomStatus": "IN_PROGRESS" }` |
+| `PLAYER_KICKED` | Guest bị Host kick | `{ "roomCode": "A3B7K9", "kickedUserId": 2, "kickedDisplayName": "Coder B", "roomStatus": "WAITING" }` |
+| `ROOM_READY_UPDATED` | Host/Guest bật/tắt Ready (`POST .../ready`) | `{ "roomCode": "A3B7K9", "hostReady": true, "guestReady": true, "roomStatus": "READY" }` |
+| `RANKED_CONSENT_UPDATED` | Thay đổi đồng ý Ranked | `{ "roomCode": "A3B7K9", "hostRankedAgreed": true, "guestRankedAgreed": false, "isRanked": false, "hostReady": false, "guestReady": false, "roomStatus": "WAITING" }` |
+| `ROOM_MATCH_STARTED` | Host bắt đầu trận (phòng đang `READY`) | `{ "roomCode": "A3B7K9", "matchId": 50, "mode": "PRIVATE_ROOM", "roomStatus": "IN_PROGRESS" }` |
 | `ROOM_EXPIRED` | Phòng hết hạn do không hoạt động (15 phút) | `{ "roomCode": "A3B7K9", "roomStatus": "CLOSED", "reason": "INACTIVITY_TIMEOUT" }` |
 
 **Ví dụ message đầy đủ — `PLAYER_JOINED`:**
@@ -1898,9 +2368,15 @@ Cập nhật trạng thái kỳ thi và bảng xếp hạng realtime.
 | Event Type | Khi nào | Payload mẫu |
 | :--- | :--- | :--- |
 | `CONTEST_STATUS_CHANGED` | Trạng thái contest thay đổi | `{ "contestId": 1, "previousStatus": "UPCOMING", "newStatus": "ACTIVE", "startTime": "2026-12-01T14:00:00Z" }` |
-| `CONTEST_LEADERBOARD_UPDATED` | Có người giải thành công / thay đổi bảng xếp hạng | `{ "contestId": 1, "updatedEntry": { "userId": 1, "username": "coder_a", "totalScore": 200, "penaltyMinutes": 30, "solvedCount": 2, "rank": 1 } }` |
+| `CONTEST_LEADERBOARD_UPDATED` | Có người giải thành công / thay đổi bảng xếp hạng | `{ "contestId": 1, "updatedEntry": { ..., "rank": 1, "previousRank": 2 }, "topN": 10, "topEntries": [ ... ], "totalParticipants": 42, "shouldRefetch": false }` |
 
-**Ví dụ message đầy đủ — `CONTEST_LEADERBOARD_UPDATED`:**
+**Quy tắc payload `CONTEST_LEADERBOARD_UPDATED`:** một lần đổi điểm của 1 thí sinh có thể làm **đổi thứ hạng của nhiều người khác**, nên payload không chỉ gửi 1 entry:
+
+- `updatedEntry`: thí sinh vừa thay đổi, kèm `rank` mới và `previousRank` (thứ hạng trước khi đổi; `null` nếu lần đầu có điểm).
+- `topEntries`: **Top N** (`topN = 10`) bảng xếp hạng **mới nhất**, đã sắp xếp `total_score DESC, penalty_minutes ASC`, mỗi phần tử cùng cấu trúc `updatedEntry` (có `rank`). Frontend thay thế toàn bộ Top N đang hiển thị bằng mảng này.
+- `shouldRefetch`: `true` khi thay đổi ảnh hưởng tới thứ hạng **ngoài Top N** — cụ thể khi `previousRank > topN` hoặc `rank > topN` (mọi thí sinh nằm giữa hai mốc đó đã bị đẩy ±1 hạng mà payload không chứa). Khi `true`, FE đang hiển thị trang ngoài Top N (hoặc cần biết hạng của chính mình) phải gọi lại [`GET /api/contests/{id}/leaderboard`](#87-get-apicontestsidleaderboard). Khi `false`, Top N trong payload là đủ để cập nhật đúng.
+
+**Ví dụ message đầy đủ — `CONTEST_LEADERBOARD_UPDATED`** (thí sinh `coder_a` vượt từ hạng 2 lên hạng 1; mọi thứ hạng bị ảnh hưởng đều nằm trong Top 10 nên `shouldRefetch = false`):
 
 ```json
 {
@@ -1914,11 +2390,68 @@ Cập nhật trạng thái kỳ thi và bảng xếp hạng realtime.
       "totalScore": 200,
       "penaltyMinutes": 30,
       "solvedCount": 2,
-      "rank": 1
-    }
+      "rank": 1,
+      "previousRank": 2
+    },
+    "topN": 10,
+    "topEntries": [
+      {
+        "userId": 1,
+        "username": "coder_a",
+        "totalScore": 200,
+        "penaltyMinutes": 30,
+        "solvedCount": 2,
+        "rank": 1
+      },
+      {
+        "userId": 2,
+        "username": "coder_b",
+        "totalScore": 100,
+        "penaltyMinutes": 12,
+        "solvedCount": 1,
+        "rank": 2
+      }
+    ],
+    "totalParticipants": 42,
+    "shouldRefetch": false
   }
 }
 ```
+
+> Ví dụ rút gọn `topEntries` còn 2 phần tử cho dễ đọc; trên thực tế mảng chứa tối đa `topN = 10` phần tử.
+
+---
+
+### 9.5. `/user/queue/matchmaking`
+
+Kênh **riêng theo user** (Spring user destination — client subscribe `/user/queue/matchmaking`, server gửi bằng `convertAndSendToUser(userId, "/queue/matchmaking", ...)`). Chỉ chính user nhận; không có quyền subscribe cho người khác. Dùng để báo kết quả ghép trận khi client **chưa biết `matchId`** (nên chưa subscribe được `/topic/match/{matchId}`).
+
+| Event Type | Khi nào | Payload mẫu |
+| :--- | :--- | :--- |
+| `MATCH_FOUND` | Server ghép xong (sau commit transaction ghép cặp, mục 7.1.1) — gửi riêng cho **từng** người chơi | `{ "matchId": 42, "mode": "SOLO_RANKED", "status": "READY", "opponent": { "id": 2, "displayName": "Coder B", "eloRating": 1280 }, "readyDeadlineAt": "2026-11-30T05:22:45Z" }` |
+| `QUEUE_EXPIRED` | Hết 3 phút không ghép được (`SEARCHING` → `EXPIRED`) | `{ "queueId": 1, "status": "EXPIRED" }` |
+
+**Ví dụ message đầy đủ — `MATCH_FOUND`** (gửi cho Player A, `userId = 1`; Player B nhận bản có `opponent` là Coder A):
+
+```json
+{
+  "type": "MATCH_FOUND",
+  "serverTime": "2026-11-30T05:22:30Z",
+  "data": {
+    "matchId": 42,
+    "mode": "SOLO_RANKED",
+    "status": "READY",
+    "opponent": {
+      "id": 2,
+      "displayName": "Coder B",
+      "eloRating": 1280
+    },
+    "readyDeadlineAt": "2026-11-30T05:22:45Z"
+  }
+}
+```
+
+> Sau khi nhận `MATCH_FOUND`, client subscribe `/topic/match/{matchId}` và gọi `POST /api/matches/{id}/ready` trước `readyDeadlineAt`. Nếu client bỏ lỡ sự kiện (mất kết nối, F5), có thể lấy lại `matchId` bằng `GET /api/matches/queue/status` (mục 7.1.3) hoặc `GET /api/matches/active` (mục 7.1.4).
 
 ---
 
@@ -1947,8 +2480,8 @@ Tất cả giá trị Enum dưới đây khớp 100% với constraint `CHECK` tr
 
 | Giá trị | Luồng chuyển đổi |
 | :--- | :--- |
-| `DRAFT` | → `PENDING_REVIEW` |
-| `PENDING_REVIEW` | → `PUBLISHED` / `HIDDEN` |
+| `DRAFT` | → `PENDING_REVIEW` (SETTER chủ đề qua `submit-review`) |
+| `PENDING_REVIEW` | → `PUBLISHED` / `HIDDEN` (ADMIN) |
 | `PUBLISHED` | → `HIDDEN` |
 | `HIDDEN` | → `PUBLISHED` |
 
@@ -2031,17 +2564,17 @@ Tất cả giá trị Enum dưới đây khớp 100% với constraint `CHECK` tr
 
 | Giá trị | Mô tả |
 | :--- | :--- |
-| `WAITING` | Đang chờ guest / chuẩn bị |
-| `READY` | Cả hai sẵn sàng |
-| `IN_PROGRESS` | Trận đang diễn ra |
+| `WAITING` | Đang chờ guest / chờ cả hai ready (→ `READY`, `CLOSED`) |
+| `READY` | Đủ 2 người, `hostReady` và `guestReady` đều `true` (→ `WAITING`, `IN_PROGRESS`, `CLOSED`); **chỉ trạng thái này mới cho Host `start`** |
+| `IN_PROGRESS` | Trận đang diễn ra (→ `FINISHED`) |
 | `FINISHED` | Trận kết thúc |
-| `CLOSED` | Phòng bị đóng (host rời / hết hạn) |
+| `CLOSED` | Phòng bị đóng (host rời / hết hạn 15 phút không hoạt động) |
 
 ### 10.13. Matchmaking Queue Status (`matchmaking_queue.status`)
 
 | Giá trị | Mô tả |
 | :--- | :--- |
 | `SEARCHING` | Đang tìm đối thủ |
-| `MATCHED` | Đã tìm được đối thủ |
+| `MATCHED` | Đã tìm được đối thủ — bản ghi được **giữ lại** (không xóa ngay) để client poll `queue/status` đọc `matchId`; scheduler dọn sau |
 | `CANCELLED` | Người chơi hủy |
 | `EXPIRED` | Hết thời gian chờ (3 phút) |
