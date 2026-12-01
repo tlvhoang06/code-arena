@@ -54,7 +54,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Practice', to: '/practice' },
   { label: 'Contests', to: '/contests' },
   { label: 'Leaderboard', to: '/leaderboard' },
-  { label: 'Quản lý Contest', to: '/organizer/contests', roles: ['ORGANIZER', 'ADMIN'] },
+  { label: 'Quản lý Contest', to: '/contests/manage', roles: ['ORGANIZER', 'ADMIN'] },
   { label: 'Setter', to: '/setter', roles: ['SETTER', 'ADMIN'] },
   { label: 'Admin', to: '/admin', roles: ['ADMIN'] },
 ];

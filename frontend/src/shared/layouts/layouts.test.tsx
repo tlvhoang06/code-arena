@@ -157,21 +157,35 @@ describe('shared/layouts', () => {
     coderView.unmount();
 
     const organizerView = await renderForRole('ORGANIZER');
-    expect(within(organizerView.nav).getByRole('link', { name: 'Quản lý Contest' })).toBeInTheDocument();
+    expect(
+      within(organizerView.nav).getByRole('link', { name: 'Quản lý Contest' })
+    ).toHaveAttribute('href', '/contests/manage');
     expect(within(organizerView.nav).queryByRole('link', { name: 'Setter' })).not.toBeInTheDocument();
     expect(within(organizerView.nav).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
     organizerView.unmount();
 
     const setterView = await renderForRole('SETTER');
     expect(within(setterView.nav).queryByRole('link', { name: 'Quản lý Contest' })).not.toBeInTheDocument();
-    expect(within(setterView.nav).getByRole('link', { name: 'Setter' })).toBeInTheDocument();
+    expect(within(setterView.nav).getByRole('link', { name: 'Setter' })).toHaveAttribute(
+      'href',
+      '/setter'
+    );
     expect(within(setterView.nav).queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument();
     setterView.unmount();
 
     const adminView = await renderForRole('ADMIN');
-    expect(within(adminView.nav).getByRole('link', { name: 'Quản lý Contest' })).toBeInTheDocument();
-    expect(within(adminView.nav).getByRole('link', { name: 'Setter' })).toBeInTheDocument();
-    expect(within(adminView.nav).getByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    expect(within(adminView.nav).getByRole('link', { name: 'Quản lý Contest' })).toHaveAttribute(
+      'href',
+      '/contests/manage'
+    );
+    expect(within(adminView.nav).getByRole('link', { name: 'Setter' })).toHaveAttribute(
+      'href',
+      '/setter'
+    );
+    expect(within(adminView.nav).getByRole('link', { name: 'Admin' })).toHaveAttribute(
+      'href',
+      '/admin'
+    );
     adminView.unmount();
   });
 
@@ -397,7 +411,7 @@ describe('shared/layouts', () => {
     });
   });
 
-  it('ResizableSplitLayout supports both horizontal and vertical orientation via react-resizable-panels v4 Group in jsdom, and PageHeader/DataListLayout render slots cleanly', () => {
+  it('ResizableSplitLayout supports both horizontal and vertical orientation via react-resizable-panels v4 Group in jsdom', () => {
     const { rerender } = render(
       <MemoryRouter>
         <div style={{ width: 1000, height: 600 }}>
@@ -436,7 +450,9 @@ describe('shared/layouts', () => {
     expect(screen.getByTestId('secondary-pane')).toBeInTheDocument();
     const verticalSeparator = screen.getByRole('separator');
     expect(verticalSeparator).toHaveAttribute('aria-orientation', 'horizontal');
+  });
 
+  it('PageHeader and DataListLayout render breadcrumbs, actions, toolbar, content, and footer slots cleanly', () => {
     render(
       <MemoryRouter>
         <DataListLayout
