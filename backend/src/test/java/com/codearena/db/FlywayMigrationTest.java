@@ -56,15 +56,15 @@ class FlywayMigrationTest {
         // Insert two users and verify match + ELO idempotency unique constraint (NFR-06)
         jdbc.update(
                 "INSERT INTO users (username, email, password_hash, display_name) VALUES (?, ?, ?, ?)",
-                "coder_a", "a@codearena.dev", "$2a$10$hashA", "Coder A"
+                "test_match_a", "test_match_a@codearena.dev", "$2a$10$hashA", "Test Match A"
         );
         jdbc.update(
                 "INSERT INTO users (username, email, password_hash, display_name) VALUES (?, ?, ?, ?)",
-                "coder_b", "b@codearena.dev", "$2a$10$hashB", "Coder B"
+                "test_match_b", "test_match_b@codearena.dev", "$2a$10$hashB", "Test Match B"
         );
 
-        Long userAId = jdbc.queryForObject("SELECT id FROM users WHERE username = 'coder_a'", Long.class);
-        Long userBId = jdbc.queryForObject("SELECT id FROM users WHERE username = 'coder_b'", Long.class);
+        Long userAId = jdbc.queryForObject("SELECT id FROM users WHERE username = 'test_match_a'", Long.class);
+        Long userBId = jdbc.queryForObject("SELECT id FROM users WHERE username = 'test_match_b'", Long.class);
 
         jdbc.update(
                 "INSERT INTO matches (mode, status, player_a_id, player_b_id, player_a_elo_before, player_b_elo_before) "
