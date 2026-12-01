@@ -1,12 +1,11 @@
 import { env } from './env';
+import type { HealthResponse } from './types/api';
 
-export interface HealthResponse {
-  status: string;
-  service: string;
-  sandbox: string;
-  version: string;
-}
+export type { HealthResponse };
 
+/**
+ * Legacy fetch-based health check kept for backward compatibility until Task 7 migrates App.tsx to httpClient.
+ */
 export async function fetchHealth(): Promise<HealthResponse> {
   const response = await fetch(`${env.apiBaseUrl}/health`);
   if (!response.ok) {
@@ -14,4 +13,3 @@ export async function fetchHealth(): Promise<HealthResponse> {
   }
   return (await response.json()) as HealthResponse;
 }
-
