@@ -307,4 +307,135 @@ describe('shared/ui primitives', () => {
     expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Rating Info' })).toBeInTheDocument();
   });
+
+  it('Button with asChild forwards onClick when enabled and blocks click when isLoading or disabled', () => {
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+
+    const { rerender } = render(
+      <Button asChild onClick={onClick}>
+        <a href="#arena">Join Match</a>
+      </Button>
+    );
+
+    const link = screen.getByRole('link', { name: 'Join Match' });
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Button asChild isLoading onClick={onClick}>
+        <a href="#arena">Join Match</a>
+      </Button>
+    );
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Button asChild disabled onClick={onClick}>
+        <a href="#arena">Join Match</a>
+      </Button>
+    );
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(link);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('Input and Textarea preserve DOM element and focus across error toggling and respect aria-invalid="false"', () => {
+    const { rerender } = render(
+      <div>
+        <Label htmlFor="room-code">Room Code</Label>
+        <Input id="room-code" aria-invalid="false" />
+        <Label htmlFor="notes">Notes</Label>
+        <Textarea id="notes" aria-invalid="false" />
+      </div>
+    );
+
+    const inputEl = screen.getByLabelText('Room Code');
+    const textareaEl = screen.getByLabelText('Notes');
+
+    expect(inputEl).toHaveAttribute('aria-invalid', 'false');
+    expect(inputEl.className).not.toContain('border-danger');
+    expect(textareaEl).toHaveAttribute('aria-invalid', 'false');
+    expect(textareaEl.className).not.toContain('border-danger');
+
+    inputEl.focus();
+    expect(document.activeElement).toBe(inputEl);
+
+    rerender(
+      <div>
+        <Label htmlFor="room-code">Room Code</Label>
+        <Input id="room-code" error="Invalid room code" />
+        <Label htmlFor="notes">Notes</Label>
+        <Textarea id="notes" error="Notes too long" />
+      </div>
+    );
+
+    expect(screen.getByLabelText('Room Code')).toBe(inputEl);
+    expect(document.activeElement).toBe(inputEl);
+    expect(inputEl).toHaveAttribute('aria-invalid', 'true');
+    expect(inputEl.className).toContain('border-danger');
+    expect(screen.getByText('Invalid room code')).toBeInTheDocument();
+
+    expect(screen.getByLabelText('Notes')).toBe(textareaEl);
+    expect(textareaEl).toHaveAttribute('aria-invalid', 'true');
+    expect(textareaEl.className).toContain('border-danger');
+    expect(screen.getByText('Notes too long')).toBeInTheDocument();
+
+    rerender(
+      <div>
+        <Label htmlFor="room-code">Room Code</Label>
+        <Input id="room-code" />
+        <Label htmlFor="notes">Notes</Label>
+        <Textarea id="notes" />
+      </div>
+    );
+
+    expect(screen.getByLabelText('Room Code')).toBe(inputEl);
+    expect(document.activeElement).toBe(inputEl);
+    expect(inputEl).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByText('Invalid room code')).not.toBeInTheDocument();
+  });
+
+  it('portaled overlay and popover contents apply z-50 stacking class', () => {
+    render(
+      <TooltipProvider>
+        <Dialog open>
+          <DialogContent data-testid="dialog-content">
+            <DialogHeader>
+              <DialogTitle>Stacking Check</DialogTitle>
+              <DialogDescription>Ensures overlays sit above sticky headers.</DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
+        <Select open defaultValue="cpp">
+          <SelectTrigger aria-label="Overlay Select">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent data-testid="select-content">
+            <SelectItem value="cpp">C++20</SelectItem>
+          </SelectContent>
+        </Select>
+        <DropdownMenu open>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost">Menu</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent data-testid="dropdown-content">
+            <DropdownMenuItem>Action</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Tooltip open>
+          <TooltipTrigger asChild>
+            <Button variant="ghost">Hint</Button>
+          </TooltipTrigger>
+          <TooltipContent data-testid="tooltip-content">Tooltip body</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+
+    expect(screen.getByTestId('dialog-content').className).toContain('z-50');
+    expect(screen.getByTestId('select-content').className).toContain('z-50');
+    expect(screen.getByTestId('dropdown-content').className).toContain('z-50');
+    expect(screen.getByTestId('tooltip-content').className).toContain('z-50');
+  });
 });

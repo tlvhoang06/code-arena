@@ -9,7 +9,7 @@ export const buttonVariants = cva(
     'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium select-none touch-manipulation',
     'transition-[transform,box-shadow,background-color,border-color,color,opacity] duration-150',
     'outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ca-bg-app)]',
-    'disabled:pointer-events-none disabled:opacity-50',
+    'disabled:pointer-events-none disabled:opacity-50 aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-50',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ].join(' '),
   {
@@ -67,12 +67,23 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const classes = cn(buttonVariants({ variant, size }), className);
 
     if (asChild) {
+      const handleSlotClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
+        if (isDisabled) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onClick?.(event);
+      };
+
       return (
         <Slot
           ref={ref}
           className={classes}
           aria-disabled={isDisabled || undefined}
           aria-busy={isLoading || undefined}
+          data-disabled={isDisabled ? '' : undefined}
+          onClick={handleSlotClick}
           {...props}
         >
           {children}
