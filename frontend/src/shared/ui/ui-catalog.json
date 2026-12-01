@@ -1,0 +1,170 @@
+{
+  "version": "1.0.0",
+  "designTokens": {
+    "surfaces": {
+      "--ca-bg-app": {
+        "dark": "#0d1015",
+        "light": "#f4f6f9",
+        "usage": "Main application canvas background"
+      },
+      "--ca-bg-subtle": {
+        "dark": "#131720",
+        "light": "#e9edf3",
+        "usage": "Header, sidebar, and toolbar background"
+      },
+      "--ca-bg-surface": {
+        "dark": "#181d27",
+        "light": "#ffffff",
+        "usage": "Card, panel, and modal surface"
+      },
+      "--ca-bg-elevated": {
+        "dark": "#202736",
+        "light": "#f8fafc",
+        "usage": "Inputs, hover states, and dropdown surfaces"
+      }
+    },
+    "borders": {
+      "--ca-border-subtle": {
+        "dark": "rgba(255,255,255,0.08)",
+        "light": "rgba(15,23,42,0.08)",
+        "usage": "Hairline dividers and subtle panel borders"
+      },
+      "--ca-border-muted": {
+        "dark": "rgba(255,255,255,0.14)",
+        "light": "rgba(15,23,42,0.14)",
+        "usage": "Standard card and input borders"
+      },
+      "--ca-border-strong": {
+        "dark": "rgba(255,255,255,0.24)",
+        "light": "rgba(15,23,42,0.24)",
+        "usage": "Active borders, resize handles, and focus outlines"
+      }
+    },
+    "text": {
+      "--ca-text-primary": {
+        "dark": "#f1f5f9",
+        "light": "#0f172a",
+        "usage": "Primary headings and body copy"
+      },
+      "--ca-text-secondary": {
+        "dark": "#cbd5e1",
+        "light": "#334155",
+        "usage": "Secondary labels and supporting text"
+      },
+      "--ca-text-muted": {
+        "dark": "#94a3b8",
+        "light": "#64748b",
+        "usage": "Captions, timestamps, and placeholders"
+      }
+    },
+    "brand": {
+      "--ca-brand": {
+        "dark": "#22c55e",
+        "light": "#16a34a",
+        "usage": "Primary brand accent and primary CTA fill"
+      },
+      "--ca-brand-hover": {
+        "dark": "#16a34a",
+        "light": "#15803d",
+        "usage": "Hover state for primary brand actions"
+      },
+      "--ca-brand-lip": {
+        "dark": "#15803d",
+        "light": "#166534",
+        "usage": "3D bottom lip shadow for tactile buttons"
+      },
+      "--ca-brand-soft": {
+        "dark": "rgba(34,197,94,0.14)",
+        "light": "rgba(22,163,74,0.12)",
+        "usage": "Subtle brand badge or active nav tint"
+      },
+      "--ca-brand-foreground": {
+        "dark": "#052e16",
+        "light": "#ffffff",
+        "usage": "Foreground text on solid brand surfaces"
+      }
+    },
+    "semantic": {
+      "--ca-success": {
+        "value": "#22c55e",
+        "usage": "AC verdicts and Easy difficulty"
+      },
+      "--ca-warning": {
+        "value": "#f59e0b",
+        "usage": "Medium difficulty, TLE verdicts, and integrity warnings"
+      },
+      "--ca-danger": {
+        "value": "#f43f5e",
+        "usage": "Hard difficulty, WA/CE/RE verdicts, and forfeit/destructive actions"
+      },
+      "--ca-info": {
+        "value": "#06b6d4",
+        "usage": "Diamond rank, informational callouts, and connection telemetry"
+      },
+      "--ca-purple": {
+        "value": "#a855f7",
+        "usage": "High-rank or contest badges only; never for page background gradients"
+      }
+    },
+    "radii": {
+      "--ca-radius-sm": {
+        "value": "4px",
+        "usage": "Badges, small tags, and compact controls"
+      },
+      "--ca-radius-md": {
+        "value": "6px",
+        "usage": "Buttons, inputs, selects, and tabs"
+      },
+      "--ca-radius-lg": {
+        "value": "8px",
+        "usage": "Cards, panels, and dialogs"
+      }
+    }
+  },
+  "forbiddenPatterns": [
+    {
+      "id": "no-os-emojis",
+      "description": "Never use OS emojis in UI chrome; use lucide-react SVG icons or registered @/shared/assets."
+    },
+    {
+      "id": "no-fixed-narrow-max-w",
+      "description": "Never lock all pages to a narrow fixed max-width (e.g., max-width: 1120px); use fluid AppShell/WorkspaceShell widths."
+    },
+    {
+      "id": "no-workspace-double-header",
+      "description": "Never wrap WorkspaceShell inside AppShell or render two stacked headers in coding/battle workspaces."
+    },
+    {
+      "id": "no-purple-ai-slop-gradients",
+      "description": "Never use purple/violet AI-slop page or card background gradients; --ca-purple is restricted to high-rank and contest badges."
+    },
+    {
+      "id": "no-soft-rounded-corners",
+      "description": "Never use rounded-2xl or rounded-3xl on standard cards, inputs, or buttons; use sharp radii (--ca-radius-sm/md/lg)."
+    },
+    {
+      "id": "no-nested-bordered-cards",
+      "description": "Never nest a translucent-bordered Card inside another Card."
+    },
+    {
+      "id": "no-badge-spam",
+      "description": "Never exceed 2 to 3 badges per card or table row."
+    },
+    {
+      "id": "no-bespoke-overlay-or-table-css",
+      "description": "Never hand-roll bespoke CSS modals, dropdowns, or tables when catalog primitives exist."
+    }
+  ],
+  "assets": {
+    "iconLibrary": "lucide-react",
+    "localAssetsPath": "@/shared/assets",
+    "conventions": {
+      "mascot": "mascot-<mood>.svg|lottie|riv",
+      "rankBadge": "rank-<tier>.svg",
+      "contestBanner": "contest-<slug>.webp|svg"
+    },
+    "registeredAssets": []
+  },
+  "layouts": [],
+  "components": []
+}
