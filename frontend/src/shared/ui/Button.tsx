@@ -16,7 +16,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         tactile:
-          'bg-brand text-brand-foreground hover:bg-brand-hover shadow-[0_4px_0_0_var(--ca-brand-lip)] active:translate-y-[3px] active:shadow-none disabled:shadow-none',
+          'bg-brand text-brand-foreground hover:bg-brand-hover shadow-[0_4px_0_0_var(--ca-brand-lip)] active:translate-y-[3px] active:shadow-none disabled:shadow-none aria-[disabled=true]:shadow-none',
         primary: 'bg-brand text-brand-foreground hover:bg-brand-hover',
         secondary:
           'bg-elevated text-ink-primary border border-border-muted hover:bg-subtle hover:border-border-strong',
@@ -67,13 +67,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const classes = cn(buttonVariants({ variant, size }), className);
 
     if (asChild) {
+      const { onClickCapture, onKeyDownCapture, tabIndex, ...slotProps } = props;
+
       const handleSlotClick: React.MouseEventHandler<HTMLButtonElement> = (event) => {
         if (isDisabled) {
           event.preventDefault();
           event.stopPropagation();
           return;
         }
+        onClickCapture?.(event);
         onClick?.(event);
+      };
+
+      const handleSlotKeyDownCapture: React.KeyboardEventHandler<HTMLButtonElement> = (event) => {
+        if (isDisabled && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onKeyDownCapture?.(event);
       };
 
       return (
@@ -83,8 +95,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           aria-disabled={isDisabled || undefined}
           aria-busy={isLoading || undefined}
           data-disabled={isDisabled ? '' : undefined}
-          onClick={handleSlotClick}
-          {...props}
+          tabIndex={isDisabled ? -1 : tabIndex}
+          onClickCapture={handleSlotClick}
+          onKeyDownCapture={handleSlotKeyDownCapture}
+          {...slotProps}
         >
           {children}
         </Slot>

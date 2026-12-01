@@ -168,7 +168,22 @@ describe('httpClient', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
 
     await expect(
+      httpClient.post('auth/login', { username: 'a', password: 'b' })
+    ).rejects.toBeInstanceOf(ApiClientError);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    await expect(
+      httpClient.post('/auth/login/', { username: 'a', password: 'b' })
+    ).rejects.toBeInstanceOf(ApiClientError);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    await expect(
       httpClient.post('/auth/register', { username: 'a', password: 'b' })
+    ).rejects.toBeInstanceOf(ApiClientError);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+
+    await expect(
+      httpClient.post('auth/register/', { username: 'a', password: 'b' })
     ).rejects.toBeInstanceOf(ApiClientError);
     expect(onUnauthorized).not.toHaveBeenCalled();
 

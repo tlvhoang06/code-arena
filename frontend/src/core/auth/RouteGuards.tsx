@@ -13,14 +13,15 @@ export interface RequireAuthProps {
  * Waits while bootstrapping and keeps mounted workspace children alive during in-place re-auth.
  */
 export function RequireAuth({ children }: RequireAuthProps) {
-  const { status, sessionExpiredInPlace } = useAuth();
+  const { status, sessionExpiredInPlace, isInWorkspace } = useAuth();
   const location = useLocation();
 
   if (status === 'loading') {
     return <LoadingState label="Đang xác thực phiên..." />;
   }
 
-  if (status === 'unauthenticated' && !sessionExpiredInPlace) {
+  const canStayInPlace = sessionExpiredInPlace && isInWorkspace;
+  if (status === 'unauthenticated' && !canStayInPlace) {
     const redirectPath = `${location.pathname}${location.search}${location.hash}`;
     return <Navigate to={`/login?redirect=${encodeURIComponent(redirectPath)}`} replace />;
   }
@@ -37,10 +38,18 @@ export interface RequireRoleProps {
  * Enforces RBAC role authorization on routes or sections, rendering a 403 ErrorState when denied.
  */
 export function RequireRole({ roles, children }: RequireRoleProps) {
-  const { status, hasRole } = useAuth();
+  const { status, sessionExpiredInPlace, isInWorkspace, hasRole } = useAuth();
+  const location = useLocation();
 
   if (status === 'loading') {
     return <LoadingState label="Đang xác thực phiên..." />;
+  }
+
+  const isAllowedSession =
+    status === 'authenticated' || (sessionExpiredInPlace && isInWorkspace);
+  if (!isAllowedSession) {
+    const redirectPath = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(redirectPath)}`} replace />;
   }
 
   if (!hasRole(roles)) {

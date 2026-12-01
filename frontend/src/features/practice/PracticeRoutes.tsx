@@ -5,21 +5,20 @@ import { AppFeatureStub, WorkspaceFeatureStub } from '@/core/router/FeatureStub'
  * Nested AppShell routes for the Practice module (`/practice/*`).
  */
 export function PracticeAppRoutes() {
+  const stubElement = (
+    <AppFeatureStub
+      title="Luyện tập (Practice Dojo)"
+      description="Kho bài tập thuật toán, bộ lọc độ khó/tag và lịch sử nộp bài."
+      owner="Nguyễn Ngọc Quang"
+      taskId="Task FE-03"
+      apiContractRef="docs/api-contract.md · §4 Practice & Submissions"
+      sectionTitle="Practice Dojo"
+    />
+  );
+
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <AppFeatureStub
-            title="Luyện tập (Practice Dojo)"
-            description="Kho bài tập thuật toán, bộ lọc độ khó/tag và lịch sử nộp bài."
-            owner="Nguyễn Ngọc Quang"
-            taskId="Task FE-03"
-            apiContractRef="docs/api-contract.md · §4 Practice & Submissions"
-            sectionTitle="Practice Dojo"
-          />
-        }
-      />
+      <Route index element={stubElement} />
       <Route
         path="bookmarks"
         element={
@@ -33,19 +32,7 @@ export function PracticeAppRoutes() {
           />
         }
       />
-      <Route
-        path="*"
-        element={
-          <AppFeatureStub
-            title="Luyện tập (Practice Dojo)"
-            description="Kho bài tập thuật toán, bộ lọc độ khó/tag và lịch sử nộp bài."
-            owner="Nguyễn Ngọc Quang"
-            taskId="Task FE-03"
-            apiContractRef="docs/api-contract.md · §4 Practice & Submissions"
-            sectionTitle="Practice Dojo"
-          />
-        }
-      />
+      <Route path="*" element={stubElement} />
     </Routes>
   );
 }

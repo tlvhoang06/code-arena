@@ -341,6 +341,33 @@ describe('shared/ui primitives', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('Button asChild disabled blocks child onClick and Enter/Space keyboard activation, sets tabIndex=-1, and tactile includes aria-[disabled=true]:shadow-none', () => {
+    const childSpy = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    const childKeyDownSpy = vi.fn();
+
+    render(
+      <Button asChild variant="tactile" disabled>
+        <a href="/target" onClick={childSpy} onKeyDown={childKeyDownSpy}>
+          Go
+        </a>
+      </Button>
+    );
+
+    const link = screen.getByText('Go').closest('a')!;
+    expect(link.className).toContain('aria-[disabled=true]:shadow-none');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+
+    const enterNotPrevented = fireEvent.keyDown(link, { key: 'Enter' });
+    const spaceNotPrevented = fireEvent.keyDown(link, { key: ' ' });
+    fireEvent.click(link);
+
+    expect(enterNotPrevented).toBe(false);
+    expect(spaceNotPrevented).toBe(false);
+    expect(childKeyDownSpy).not.toHaveBeenCalled();
+    expect(childSpy).not.toHaveBeenCalled();
+  });
+
   it('Input and Textarea preserve DOM element and focus across error toggling and respect aria-invalid="false"', () => {
     const { rerender } = render(
       <div>

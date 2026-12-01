@@ -114,32 +114,46 @@ export interface AuthProviderProps {
  * workspace in-place re-authentication state, and DEV-only mock role switching.
  */
 export function AuthProvider({ children }: AuthProviderProps) {
-  const initialTokenRef = useRef<string | null | undefined>(undefined);
-  if (initialTokenRef.current === undefined) {
-    initialTokenRef.current = readStoredToken();
-  }
-  const initialToken = initialTokenRef.current;
-
-  const [accessToken, setAccessToken] = useState<string | null>(initialToken);
+  const [accessToken, setAccessToken] = useState<string | null>(() => readStoredToken());
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [status, setStatus] = useState<AuthStatus>(
-    initialToken ? 'loading' : 'unauthenticated'
+  const [status, setStatus] = useState<AuthStatus>(() =>
+    accessToken ? 'loading' : 'unauthenticated'
   );
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
   const [sessionExpiredInPlace, setSessionExpiredInPlace] = useState(false);
   const [isDevMockSession, setIsDevMockSession] = useState(false);
   const [isInWorkspace, setIsInWorkspaceState] = useState(false);
 
-  const accessTokenRef = useRef<string | null>(initialToken);
+  const accessTokenRef = useRef<string | null>(accessToken);
+  const statusRef = useRef<AuthStatus>(status);
+  const sessionExpiredInPlaceRef = useRef(false);
   const isDevMockSessionRef = useRef(false);
   const isInWorkspaceRef = useRef(false);
   const isLoggingOutRef = useRef(false);
   const sessionVersionRef = useRef(0);
 
-  const setIsInWorkspace = useCallback((active: boolean) => {
-    isInWorkspaceRef.current = active;
-    setIsInWorkspaceState(active);
+  const updateStatus = useCallback((next: AuthStatus) => {
+    statusRef.current = next;
+    setStatus(next);
   }, []);
+
+  const updateSessionExpiredInPlace = useCallback((next: boolean) => {
+    sessionExpiredInPlaceRef.current = next;
+    setSessionExpiredInPlace(next);
+  }, []);
+
+  const setIsInWorkspace = useCallback(
+    (active: boolean) => {
+      isInWorkspaceRef.current = active;
+      setIsInWorkspaceState(active);
+
+      if (!active && statusRef.current === 'unauthenticated' && sessionExpiredInPlaceRef.current) {
+        updateSessionExpiredInPlace(false);
+        setUser(null);
+      }
+    },
+    [updateSessionExpiredInPlace]
+  );
 
   const handleUnauthorized = useCallback(() => {
     if (isDevMockSessionRef.current || isLoggingOutRef.current) {
@@ -150,46 +164,52 @@ export function AuthProvider({ children }: AuthProviderProps) {
     removeStoredToken();
     accessTokenRef.current = null;
     setAccessToken(null);
-    setStatus('unauthenticated');
+    updateStatus('unauthenticated');
 
     if (isInWorkspaceRef.current) {
-      setSessionExpiredInPlace(true);
+      updateSessionExpiredInPlace(true);
       setSessionNotice('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.');
       return;
     }
 
     setUser(null);
-    setSessionExpiredInPlace(false);
+    updateSessionExpiredInPlace(false);
     setSessionNotice('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
-  }, []);
+  }, [updateSessionExpiredInPlace, updateStatus]);
 
-  const handleAccountLocked = useCallback((message: string) => {
-    if (isDevMockSessionRef.current) {
-      return;
-    }
+  const handleAccountLocked = useCallback(
+    (message: string) => {
+      if (isDevMockSessionRef.current) {
+        return;
+      }
 
-    sessionVersionRef.current += 1;
-    removeStoredToken();
-    accessTokenRef.current = null;
-    setAccessToken(null);
-    setUser(null);
-    setStatus('unauthenticated');
-    setSessionExpiredInPlace(false);
-    setSessionNotice(message);
-  }, []);
+      sessionVersionRef.current += 1;
+      removeStoredToken();
+      accessTokenRef.current = null;
+      setAccessToken(null);
+      setUser(null);
+      updateStatus('unauthenticated');
+      updateSessionExpiredInPlace(false);
+      setSessionNotice(message);
+    },
+    [updateSessionExpiredInPlace, updateStatus]
+  );
 
-  const login = useCallback((nextToken: string, nextUser: AuthUser) => {
-    sessionVersionRef.current += 1;
-    writeStoredToken(nextToken);
-    accessTokenRef.current = nextToken;
-    isDevMockSessionRef.current = false;
-    setAccessToken(nextToken);
-    setUser(toAuthUser(nextUser));
-    setStatus('authenticated');
-    setSessionNotice(null);
-    setSessionExpiredInPlace(false);
-    setIsDevMockSession(false);
-  }, []);
+  const login = useCallback(
+    (nextToken: string, nextUser: AuthUser) => {
+      sessionVersionRef.current += 1;
+      writeStoredToken(nextToken);
+      accessTokenRef.current = nextToken;
+      isDevMockSessionRef.current = false;
+      setAccessToken(nextToken);
+      setUser(toAuthUser(nextUser));
+      updateStatus('authenticated');
+      setSessionNotice(null);
+      updateSessionExpiredInPlace(false);
+      setIsDevMockSession(false);
+    },
+    [updateSessionExpiredInPlace, updateStatus]
+  );
 
   const logout = useCallback(async () => {
     sessionVersionRef.current += 1;
@@ -211,126 +231,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isDevMockSessionRef.current = false;
     setAccessToken(null);
     setUser(null);
-    setStatus('unauthenticated');
-    setSessionExpiredInPlace(false);
+    updateStatus('unauthenticated');
+    updateSessionExpiredInPlace(false);
     setIsDevMockSession(false);
     setSessionNotice(null);
-  }, []);
+  }, [updateSessionExpiredInPlace, updateStatus]);
 
-  const refreshUser = useCallback(async () => {
-    if (isDevMockSessionRef.current) {
-      return;
-    }
+  const hydrateUser = useCallback(
+    async (token: string, isMounted?: () => boolean) => {
+      accessTokenRef.current = token;
+      const requestVersion = sessionVersionRef.current;
 
-    const token = accessTokenRef.current ?? readStoredToken();
-    if (!token) {
-      setStatus('unauthenticated');
-      setUser(null);
-      return;
-    }
-
-    accessTokenRef.current = token;
-    const requestVersion = sessionVersionRef.current;
-
-    try {
-      const response = await httpClient.get<AuthUser>('/users/me');
-      if (requestVersion !== sessionVersionRef.current || isDevMockSessionRef.current) {
-        return;
-      }
-      setAccessToken(token);
-      setUser(toAuthUser(response.data));
-      setStatus('authenticated');
-      setSessionExpiredInPlace(false);
-    } catch (err) {
-      if (requestVersion !== sessionVersionRef.current || isDevMockSessionRef.current) {
-        return;
-      }
-      if (err instanceof ApiClientError) {
-        if (err.status === 401) {
-          handleUnauthorized();
-          return;
-        }
-        if (err.status === 403 && err.message.startsWith('Account is locked')) {
-          handleAccountLocked(err.message);
-          return;
-        }
-      }
-      setStatus('unauthenticated');
-    }
-  }, [handleAccountLocked, handleUnauthorized]);
-
-  const hasRole = useCallback(
-    (roles: UserRole[]) => Boolean(user && roles.includes(user.role)),
-    [user]
-  );
-
-  const clearSessionNotice = useCallback(() => {
-    setSessionNotice(null);
-  }, []);
-
-  const setDevMockRole = useCallback((role: DevMockRole) => {
-    if (!import.meta.env.DEV) {
-      return;
-    }
-
-    sessionVersionRef.current += 1;
-    // Never touch localStorage or expose a fake Bearer token in dev mock mode.
-    accessTokenRef.current = null;
-    isDevMockSessionRef.current = true;
-    setAccessToken(null);
-    setIsDevMockSession(true);
-    setSessionExpiredInPlace(false);
-    setSessionNotice(null);
-
-    if (role === 'GUEST') {
-      setUser(null);
-      setStatus('unauthenticated');
-      return;
-    }
-
-    setUser(DEV_MOCK_USERS[role]);
-    setStatus('authenticated');
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-
-    const unregister = registerAuthHandlers({
-      getAccessToken: () => (isDevMockSessionRef.current ? null : accessTokenRef.current),
-      onUnauthorized: () => {
-        handleUnauthorized();
-      },
-      onAccountLocked: (message) => {
-        handleAccountLocked(message);
-      },
-    });
-
-    const bootToken = accessTokenRef.current;
-    if (!bootToken || isDevMockSessionRef.current) {
-      return () => {
-        mounted = false;
-        unregister();
-      };
-    }
-
-    const requestVersion = sessionVersionRef.current;
-
-    void httpClient
-      .get<AuthUser>('/users/me')
-      .then((response) => {
+      try {
+        const response = await httpClient.get<AuthUser>('/users/me');
         if (
-          !mounted ||
+          (isMounted && !isMounted()) ||
           requestVersion !== sessionVersionRef.current ||
           isDevMockSessionRef.current
         ) {
           return;
         }
+        setAccessToken(token);
         setUser(toAuthUser(response.data));
-        setStatus('authenticated');
-      })
-      .catch((err: unknown) => {
+        updateStatus('authenticated');
+        updateSessionExpiredInPlace(false);
+      } catch (err: unknown) {
         if (
-          !mounted ||
+          (isMounted && !isMounted()) ||
           requestVersion !== sessionVersionRef.current ||
           isDevMockSessionRef.current
         ) {
@@ -347,14 +274,86 @@ export function AuthProvider({ children }: AuthProviderProps) {
           }
         }
         // Keep stored token intact on network or transient errors so user can retry when backend recovers.
-        setStatus('unauthenticated');
-      });
+        updateStatus('unauthenticated');
+      }
+    },
+    [handleAccountLocked, handleUnauthorized, updateSessionExpiredInPlace, updateStatus]
+  );
+
+  const refreshUser = useCallback(async () => {
+    if (isDevMockSessionRef.current) {
+      return;
+    }
+
+    const token = accessTokenRef.current ?? readStoredToken();
+    if (!token) {
+      updateStatus('unauthenticated');
+      setUser(null);
+      return;
+    }
+
+    await hydrateUser(token);
+  }, [hydrateUser, updateStatus]);
+
+  const hasRole = useCallback(
+    (roles: UserRole[]) => Boolean(user && roles.includes(user.role)),
+    [user]
+  );
+
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice(null);
+  }, []);
+
+  const setDevMockRole = useCallback(
+    (role: DevMockRole) => {
+      if (!import.meta.env.DEV) {
+        return;
+      }
+
+      sessionVersionRef.current += 1;
+      // Never touch localStorage or expose a fake Bearer token in dev mock mode.
+      accessTokenRef.current = null;
+      isDevMockSessionRef.current = true;
+      setAccessToken(null);
+      setIsDevMockSession(true);
+      updateSessionExpiredInPlace(false);
+      setSessionNotice(null);
+
+      if (role === 'GUEST') {
+        setUser(null);
+        updateStatus('unauthenticated');
+        return;
+      }
+
+      setUser(DEV_MOCK_USERS[role]);
+      updateStatus('authenticated');
+    },
+    [updateSessionExpiredInPlace, updateStatus]
+  );
+
+  useEffect(() => {
+    let mounted = true;
+
+    const unregister = registerAuthHandlers({
+      getAccessToken: () => (isDevMockSessionRef.current ? null : accessTokenRef.current),
+      onUnauthorized: () => {
+        handleUnauthorized();
+      },
+      onAccountLocked: (message) => {
+        handleAccountLocked(message);
+      },
+    });
+
+    const bootToken = accessTokenRef.current;
+    if (bootToken && !isDevMockSessionRef.current) {
+      void hydrateUser(bootToken, () => mounted);
+    }
 
     return () => {
       mounted = false;
       unregister();
     };
-  }, [handleAccountLocked, handleUnauthorized]);
+  }, [handleAccountLocked, handleUnauthorized, hydrateUser]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

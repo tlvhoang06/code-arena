@@ -50,7 +50,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Arena', to: '/arena' },
+  { label: 'Arena', to: '/' },
   { label: 'Practice', to: '/practice' },
   { label: 'Contests', to: '/contests' },
   { label: 'Leaderboard', to: '/leaderboard' },
@@ -109,6 +109,8 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
 
   const nextThemeLabel =
     theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const chromeContainerClass =
+    WIDTH_CONTAINER_CLASSES[width === 'reading' ? 'fluid' : width];
 
   return (
     <TooltipProvider delayDuration={250}>
@@ -121,10 +123,10 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
         </a>
 
         <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-subtle/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className={cn('flex h-full items-center justify-between gap-3', chromeContainerClass)}>
             <div className="flex min-w-0 items-center gap-5">
               <Link
-                to="/arena"
+                to="/"
                 translate="no"
                 className="inline-flex shrink-0 items-center gap-2 rounded-md px-1 py-1 text-base font-bold tracking-tight text-ink-primary transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
@@ -144,6 +146,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    end={item.to === '/'}
                     className={({ isActive }) =>
                       cn(
                         'shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
@@ -162,26 +165,31 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
             <div className="flex shrink-0 items-center gap-2">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Badge
-                    data-testid="backend-status"
-                    tone={health ? 'success' : healthError ? 'danger' : 'neutral'}
-                    mono
-                    aria-live="polite"
-                    className="hidden sm:inline-flex"
+                  <button
+                    type="button"
+                    aria-label={healthText}
+                    className="hidden sm:inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
-                    {health ? (
-                      <Wifi className="size-3" aria-hidden="true" />
-                    ) : (
-                      <WifiOff className="size-3" aria-hidden="true" />
-                    )}
-                    <span>{healthText}</span>
-                  </Badge>
+                    <Badge
+                      data-testid="backend-status"
+                      tone={health ? 'success' : healthError ? 'danger' : 'neutral'}
+                      mono
+                      aria-live="polite"
+                    >
+                      {health ? (
+                        <Wifi className="size-3" aria-hidden="true" />
+                      ) : (
+                        <WifiOff className="size-3" aria-hidden="true" />
+                      )}
+                      <span>{healthText}</span>
+                    </Badge>
+                  </button>
                 </TooltipTrigger>
                 <TooltipContent>
                   {health
                     ? `Service ${health.service} v${health.version}`
                     : healthError
-                      ? 'Unable to reach /api/v1/health'
+                      ? 'Unable to reach /api/health'
                       : 'Checking backend health…'}
                 </TooltipContent>
               </Tooltip>
@@ -228,7 +236,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                     <DropdownMenuItem asChild>
                       <Link to="/profile">
                         <UserIcon className="size-4" aria-hidden="true" />
-                        Profile
+                        Hồ sơ
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -239,17 +247,22 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                       }}
                     >
                       <LogOut className="size-4" aria-hidden="true" />
-                      Sign Out
+                      Đăng xuất
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Button asChild variant="primary" size="sm">
-                  <Link to="/login">
-                    <LogIn className="size-3.5" aria-hidden="true" />
-                    Sign In
-                  </Link>
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                    <Link to="/register">Đăng ký</Link>
+                  </Button>
+                  <Button asChild variant="primary" size="sm">
+                    <Link to="/login">
+                      <LogIn className="size-3.5" aria-hidden="true" />
+                      Đăng nhập
+                    </Link>
+                  </Button>
+                </div>
               )}
             </div>
           </div>
@@ -258,9 +271,9 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
         {sessionNotice ? (
           <div
             role="alert"
-            className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-sm text-ink-primary"
+            className="border-b border-warning/30 bg-warning/10 py-2 text-sm text-ink-primary"
           >
-            <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3">
+            <div className={cn('flex items-center justify-between gap-3', chromeContainerClass)}>
               <div className="flex items-center gap-2">
                 <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
                 <span>{sessionNotice}</span>
@@ -297,8 +310,8 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
         </div>
 
         {import.meta.env.DEV ? (
-          <div className="border-t border-border-subtle bg-subtle/60 px-4 py-2">
-            <div className="mx-auto flex w-full max-w-[1600px] justify-end">
+          <div className="border-t border-border-subtle bg-subtle/60 py-2">
+            <div className={cn('flex justify-end', chromeContainerClass)}>
               <DevRoleSwitcher />
             </div>
           </div>

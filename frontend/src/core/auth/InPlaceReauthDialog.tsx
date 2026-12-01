@@ -39,6 +39,7 @@ export function InPlaceReauthDialog({ open, onOpenChange }: InPlaceReauthDialogP
       setUsername((prev) => prev || user?.username || '');
       setErrorMessage(null);
     } else {
+      setUsername(user?.username ?? '');
       setPassword('');
       setErrorMessage(null);
     }
@@ -110,6 +111,7 @@ export function InPlaceReauthDialog({ open, onOpenChange }: InPlaceReauthDialogP
               id={usernameId}
               name="username"
               autoComplete="username"
+              spellCheck={false}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               disabled={isSubmitting}

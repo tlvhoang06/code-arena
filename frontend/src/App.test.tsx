@@ -1,10 +1,11 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY } from '@/core/auth';
 import type { AuthUser, HealthResponse, UserRole } from '@/core/types/api';
+import { toast } from '@/shared/ui';
 import { AppContent } from './App';
 
 const HEALTH_OK: HealthResponse = {
@@ -254,5 +255,38 @@ describe('App routing & shell integration', () => {
       expect(screen.getAllByLabelText(`CodeArena mascot ${mood}`).length).toBeGreaterThanOrEqual(1);
     }
     expect(screen.getByRole('button', { name: /tactile/i })).toBeInTheDocument();
+  });
+
+  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and toast.info feedback on stub submit', async () => {
+    setupMockApi({ healthOnline: true });
+    const toastSpy = vi.spyOn(toast, 'info').mockImplementation(() => '');
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    const loginUsername = screen.getByLabelText('Tên đăng nhập');
+    expect(loginUsername).toHaveAttribute('spellcheck', 'false');
+    fireEvent.submit(loginUsername.closest('form')!);
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    const registerUsername = screen.getByLabelText('Tên đăng nhập');
+    const registerEmail = screen.getByLabelText('Email');
+    expect(registerUsername).toHaveAttribute('spellcheck', 'false');
+    expect(registerEmail).toHaveAttribute('type', 'email');
+    expect(registerEmail).toBeRequired();
+
+    fireEvent.submit(registerUsername.closest('form')!);
+    expect(toastSpy).toHaveBeenCalledTimes(2);
+    toastSpy.mockRestore();
   });
 });

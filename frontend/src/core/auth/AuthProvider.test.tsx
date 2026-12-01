@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpClient } from '@/core/api/httpClient';
 import type { ApiErrorResponse, AuthUser, LoginResponse, UserRole } from '@/core/types/api';
@@ -651,5 +651,131 @@ describe('AuthProvider, RouteGuards, InPlaceReauthDialog & DevRoleSwitcher', () 
 
     expect(screen.getByRole('alert')).toHaveTextContent(/403/);
     expect(screen.queryByTestId('admin-only')).not.toBeInTheDocument();
+  });
+
+  it('unmounting WorkspaceShell after 401 clears sessionExpiredInPlace and user so RequireAuth and RequireRole redirect to /login', async () => {
+    localStorage.setItem(TOKEN_KEY, 'workspace-expired-token');
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      if (config.url === '/users/me') {
+        return {
+          data: { ...MOCK_CODER, role: 'ADMIN' },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+      if (config.url === '/submissions') {
+        throw makeAxiosErrorResponse(config, 401, 'Unauthorized', {
+          timestamp: '2026-12-01T10:15:00Z',
+          status: 401,
+          error: 'Unauthorized',
+          message: 'JWT expired',
+          path: '/api/submissions',
+        });
+      }
+      throw new Error(`Unexpected request: ${config.url}`);
+    };
+
+    function WorkspaceView() {
+      const { setIsInWorkspace } = useAuth();
+      const navigate = useNavigate();
+
+      useEffect(() => {
+        setIsInWorkspace(true);
+        return () => setIsInWorkspace(false);
+      }, [setIsInWorkspace]);
+
+      return (
+        <div data-testid="workspace-active">
+          <button
+            type="button"
+            onClick={() => {
+              void httpClient.post('/submissions', { sourceCode: 'code' }).catch(() => {});
+            }}
+          >
+            Trigger Workspace 401
+          </button>
+          <button type="button" onClick={() => navigate('/practice')}>
+            Leave to Practice
+          </button>
+        </div>
+      );
+    }
+
+    function RoleProtectedProbe() {
+      const navigate = useNavigate();
+      return (
+        <div>
+          <button type="button" onClick={() => navigate('/admin')}>
+            Try Admin Route
+          </button>
+        </div>
+      );
+    }
+
+    render(
+      <MemoryRouter initialEntries={['/practice/solve/1']}>
+        <AuthProvider>
+          <AuthStatusInspector />
+          <RoleProtectedProbe />
+          <Routes>
+            <Route element={<RequireAuth />}>
+              <Route path="/practice/solve/:problemId" element={<WorkspaceView />} />
+              <Route
+                path="/practice"
+                element={<div data-testid="protected-practice">Practice</div>}
+              />
+            </Route>
+            <Route element={<RequireRole roles={['ADMIN']} />}>
+              <Route path="/admin" element={<div data-testid="protected-admin">Admin</div>} />
+            </Route>
+            <Route path="/login" element={<LoginLocationEcho />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-active')).toBeInTheDocument();
+      expect(screen.getByTestId('auth-status')).toHaveTextContent('authenticated');
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Trigger Workspace 401' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-status')).toHaveTextContent('unauthenticated');
+      expect(screen.getByTestId('auth-expired-in-place')).toHaveTextContent('true');
+    });
+    expect(screen.getByTestId('auth-username')).toHaveTextContent('coder_a');
+
+    // Leaving WorkspaceShell unmounts WorkspaceView -> setIsInWorkspace(false)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Leave to Practice' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auth-expired-in-place')).toHaveTextContent('false');
+      expect(screen.getByTestId('auth-username')).toHaveTextContent('none');
+      expect(screen.getByTestId('login-page')).toHaveTextContent(
+        `/login?redirect=${encodeURIComponent('/practice')}`
+      );
+    });
+    expect(screen.queryByTestId('protected-practice')).not.toBeInTheDocument();
+
+    // Standalone RequireRole route must also redirect to /login rather than leaking stale user/403
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try Admin Route' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('login-page')).toHaveTextContent(
+        `/login?redirect=${encodeURIComponent('/admin')}`
+      );
+    });
+    expect(screen.queryByTestId('protected-admin')).not.toBeInTheDocument();
   });
 });

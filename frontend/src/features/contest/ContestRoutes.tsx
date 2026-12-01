@@ -5,21 +5,20 @@ import { AppFeatureStub, WorkspaceFeatureStub } from '@/core/router/FeatureStub'
  * Nested AppShell routes for public/authenticated Contest browsing (`/contests/*`).
  */
 export function ContestAppRoutes() {
+  const stubElement = (
+    <AppFeatureStub
+      title="Kỳ thi lập trình (Contests)"
+      description="Danh sách kỳ thi đang diễn ra, sắp tới và đã kết thúc theo thời gian thực."
+      owner="Nguyễn Gia Hưng"
+      taskId="Task FE-06"
+      apiContractRef="docs/api-contract.md · §6 Contests"
+      sectionTitle="Contests"
+    />
+  );
+
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <AppFeatureStub
-            title="Kỳ thi lập trình (Contests)"
-            description="Danh sách kỳ thi đang diễn ra, sắp tới và đã kết thúc theo thời gian thực."
-            owner="Nguyễn Gia Hưng"
-            taskId="Task FE-06"
-            apiContractRef="docs/api-contract.md · §6 Contests"
-            sectionTitle="Contests"
-          />
-        }
-      />
+      <Route index element={stubElement} />
       <Route
         path=":contestId"
         element={
@@ -33,19 +32,7 @@ export function ContestAppRoutes() {
           />
         }
       />
-      <Route
-        path="*"
-        element={
-          <AppFeatureStub
-            title="Kỳ thi lập trình (Contests)"
-            description="Danh sách kỳ thi đang diễn ra, sắp tới và đã kết thúc theo thời gian thực."
-            owner="Nguyễn Gia Hưng"
-            taskId="Task FE-06"
-            apiContractRef="docs/api-contract.md · §6 Contests"
-            sectionTitle="Contests"
-          />
-        }
-      />
+      <Route path="*" element={stubElement} />
     </Routes>
   );
 }
@@ -54,34 +41,21 @@ export function ContestAppRoutes() {
  * Nested AppShell routes for Organizer/Admin contest management (`/contests/manage/*`).
  */
 export function ContestManageRoutes() {
+  const stubElement = (
+    <AppFeatureStub
+      title="Quản lý Contest"
+      description="Tạo kỳ thi mới, cấu hình đề thi, khung giờ và theo dõi trạng thái tổ chức."
+      owner="Nguyễn Gia Hưng"
+      taskId="Task FE-06"
+      apiContractRef="docs/api-contract.md · §6.4 Contest Manage"
+      sectionTitle="Quản lý Contest"
+    />
+  );
+
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <AppFeatureStub
-            title="Quản lý Contest"
-            description="Tạo kỳ thi mới, cấu hình đề thi, khung giờ và theo dõi trạng thái tổ chức."
-            owner="Nguyễn Gia Hưng"
-            taskId="Task FE-06"
-            apiContractRef="docs/api-contract.md · §6.4 Contest Manage"
-            sectionTitle="Quản lý Contest"
-          />
-        }
-      />
-      <Route
-        path="*"
-        element={
-          <AppFeatureStub
-            title="Quản lý Contest"
-            description="Tạo kỳ thi mới, cấu hình đề thi, khung giờ và theo dõi trạng thái tổ chức."
-            owner="Nguyễn Gia Hưng"
-            taskId="Task FE-06"
-            apiContractRef="docs/api-contract.md · §6.4 Contest Manage"
-            sectionTitle="Quản lý Contest"
-          />
-        }
-      />
+      <Route index element={stubElement} />
+      <Route path="*" element={stubElement} />
     </Routes>
   );
 }

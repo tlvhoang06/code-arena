@@ -125,7 +125,7 @@ describe('shared/layouts', () => {
     const renderForRole = async (role: UserRole) => {
       setupMockApi({ user: makeUser(role), healthOnline: true });
       const view = render(
-        <MemoryRouter initialEntries={['/arena']}>
+        <MemoryRouter initialEntries={['/']}>
           <ThemeProvider>
             <AuthProvider>
               <AppShell>
@@ -141,7 +141,9 @@ describe('shared/layouts', () => {
       });
 
       const nav = screen.getByRole('navigation', { name: /primary navigation/i });
-      expect(within(nav).getByRole('link', { name: 'Arena' })).toBeInTheDocument();
+      const arenaLink = within(nav).getByRole('link', { name: 'Arena' });
+      expect(arenaLink).toHaveAttribute('href', '/');
+      expect(arenaLink).toHaveAttribute('aria-current', 'page');
       expect(within(nav).getByRole('link', { name: 'Practice' })).toBeInTheDocument();
       expect(within(nav).getByRole('link', { name: 'Contests' })).toBeInTheDocument();
       expect(within(nav).getByRole('link', { name: 'Leaderboard' })).toBeInTheDocument();
@@ -208,6 +210,10 @@ describe('shared/layouts', () => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP');
       expect(screen.getByTestId('backend-status')).toHaveTextContent('go-judge');
     });
+
+    expect(screen.getByTestId('backend-status').closest('button')).toHaveAttribute('type', 'button');
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/register');
 
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     const themeToggle = screen.getByRole('button', { name: /switch to light theme/i });
@@ -280,6 +286,9 @@ describe('shared/layouts', () => {
     expect(fullContainer.className).not.toContain('max-w-[1600px]');
     expect(fullContainer.className).not.toContain('max-w-5xl');
     expect(fullContainer.className).not.toContain('1120px');
+    const fullHeaderInner = screen.getByRole('banner').firstElementChild as HTMLElement;
+    expect(fullHeaderInner.className).toContain('w-full');
+    expect(fullHeaderInner.className).not.toContain('max-w-[1600px]');
 
     rerender(
       <MemoryRouter>
@@ -296,6 +305,8 @@ describe('shared/layouts', () => {
     const readingContainer = screen.getByTestId('appshell-container');
     expect(readingContainer.className).toContain('max-w-5xl');
     expect(readingContainer.className).not.toContain('1120px');
+    const readingHeaderInner = screen.getByRole('banner').firstElementChild as HTMLElement;
+    expect(readingHeaderInner.className).toContain('max-w-[1600px]');
   });
 
   it('WorkspaceShell renders exactly ONE header landmark, h-dvh container, and displays in-place re-auth banner when sessionExpiredInPlace is true', async () => {

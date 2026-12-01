@@ -5,34 +5,21 @@ import { AppFeatureStub } from '@/core/router/FeatureStub';
  * Nested AppShell routes for the authenticated user's profile (`/profile/*`).
  */
 export function ProfileAppRoutes() {
+  const stubElement = (
+    <AppFeatureStub
+      title="Hồ sơ cá nhân"
+      description="Thông tin tài khoản, chỉ số ELO, biểu đồ lịch sử đấu và bài đã giải."
+      owner="Nguyễn Ngọc Quang"
+      taskId="Task FE-02"
+      apiContractRef="docs/api-contract.md · §3.4 Profile & History"
+      sectionTitle="Profile"
+    />
+  );
+
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <AppFeatureStub
-            title="Hồ sơ cá nhân"
-            description="Thông tin tài khoản, chỉ số ELO, biểu đồ lịch sử đấu và bài đã giải."
-            owner="Nguyễn Ngọc Quang"
-            taskId="Task FE-02"
-            apiContractRef="docs/api-contract.md · §3.4 Profile & History"
-            sectionTitle="Profile"
-          />
-        }
-      />
-      <Route
-        path="*"
-        element={
-          <AppFeatureStub
-            title="Hồ sơ cá nhân"
-            description="Thông tin tài khoản, chỉ số ELO, biểu đồ lịch sử đấu và bài đã giải."
-            owner="Nguyễn Ngọc Quang"
-            taskId="Task FE-02"
-            apiContractRef="docs/api-contract.md · §3.4 Profile & History"
-            sectionTitle="Profile"
-          />
-        }
-      />
+      <Route index element={stubElement} />
+      <Route path="*" element={stubElement} />
     </Routes>
   );
 }

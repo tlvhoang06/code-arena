@@ -60,10 +60,8 @@ function isPublicAuthEndpoint(url?: string): boolean {
   if (!url) {
     return false;
   }
-  const cleanPath = url.split(/[?#]/)[0];
-  return (
-    cleanPath.endsWith('/auth/login') || cleanPath.endsWith('/auth/register')
-  );
+  const cleanPath = url.split(/[?#]/)[0].replace(/\/+$/, '');
+  return /(?:^|\/)auth\/(?:login|register)$/.test(cleanPath);
 }
 
 function readStringField(

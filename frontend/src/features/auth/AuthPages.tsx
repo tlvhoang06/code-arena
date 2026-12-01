@@ -13,6 +13,7 @@ import {
   Input,
   Label,
   MascotSlot,
+  toast,
 } from '@/shared/ui';
 
 function resolveSafeRedirect(rawRedirect: string | null): string {
@@ -75,11 +76,18 @@ export function LoginPage() {
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
+                toast.info('Luồng đăng nhập JWT sẽ được hoàn thiện trong Task FE-02.');
               }}
             >
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="login-username">Tên đăng nhập</Label>
-                <Input id="login-username" name="username" placeholder="coder_handle" autoComplete="username" />
+                <Input
+                  id="login-username"
+                  name="username"
+                  placeholder="coder_handle"
+                  autoComplete="username"
+                  spellCheck={false}
+                />
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -160,11 +168,30 @@ export function RegisterPage() {
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
+                toast.info('Luồng đăng ký tài khoản sẽ được hoàn thiện trong Task FE-02.');
               }}
             >
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="register-username">Tên đăng nhập</Label>
-                <Input id="register-username" name="username" placeholder="coder_handle" autoComplete="username" />
+                <Input
+                  id="register-username"
+                  name="username"
+                  placeholder="coder_handle"
+                  autoComplete="username"
+                  spellCheck={false}
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="register-email">Email</Label>
+                <Input
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  placeholder="coder@example.com"
+                  autoComplete="email"
+                  required
+                />
               </div>
 
               <div className="flex flex-col gap-1.5">
