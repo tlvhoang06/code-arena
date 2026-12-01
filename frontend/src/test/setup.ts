@@ -22,6 +22,10 @@ if (typeof window.ResizeObserver === 'undefined') {
   window.ResizeObserver = ResizeObserverStub;
 }
 
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = window.ResizeObserver;
+}
+
 if (typeof window.matchMedia !== 'function') {
   window.matchMedia = (query: string): MediaQueryList => ({
     matches: false,
@@ -33,5 +37,9 @@ if (typeof window.matchMedia !== 'function') {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   });
+}
+
+if (typeof globalThis.matchMedia !== 'function') {
+  globalThis.matchMedia = window.matchMedia;
 }
 

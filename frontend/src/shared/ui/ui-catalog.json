@@ -165,7 +165,64 @@
     },
     "registeredAssets": []
   },
-  "layouts": [],
+  "layouts": [
+    {
+      "name": "AppShell",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/AppShell",
+      "exports": ["AppShell"],
+      "variants": {
+        "width": ["fluid", "full", "reading"]
+      },
+      "props": ["width", "aside", "children"],
+      "usage": "Primary sticky-header browsing shell with role-aware navigation, backend health badge, Dark/Light toggle, user menu, and fluid container widths."
+    },
+    {
+      "name": "WorkspaceShell",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/WorkspaceShell",
+      "exports": ["WorkspaceShell"],
+      "variants": {},
+      "props": ["leftSlot", "centerSlot", "rightSlot", "bannerSlot", "children"],
+      "usage": "Full-viewport (100dvh) single-header coding and battle workspace shell with automatic in-place 401 re-auth banner and dialog."
+    },
+    {
+      "name": "ResizableSplitLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/ResizableSplitLayout",
+      "exports": ["ResizableSplitLayout"],
+      "variants": {
+        "orientation": ["horizontal", "vertical"]
+      },
+      "props": [
+        "orientation",
+        "primary",
+        "secondary",
+        "defaultPrimarySize",
+        "minPrimarySize",
+        "collapsiblePrimary"
+      ],
+      "usage": "Two-pane resizable split view powered by react-resizable-panels v4 Group, Panel, and Separator."
+    },
+    {
+      "name": "PageHeader",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/PageHeader",
+      "exports": ["PageHeader"],
+      "variants": {},
+      "props": ["title", "description", "breadcrumbs", "actions"],
+      "usage": "Consistent page header with optional breadcrumbs, balanced h1 title, supporting description, and action buttons."
+    },
+    {
+      "name": "DataListLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/DataListLayout",
+      "exports": ["DataListLayout"],
+      "variants": {},
+      "props": ["header", "toolbar", "content", "footer"],
+      "usage": "Vertical slot layout composing header, filter toolbar, table/card content, and pagination footer."
+    }
+  ],
   "components": [
     {
       "name": "Button",

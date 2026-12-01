@@ -1,0 +1,309 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import {
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Moon,
+  ShieldAlert,
+  Sun,
+  Swords,
+  User as UserIcon,
+  Wifi,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { fetchHealth } from '@/core/api/httpClient';
+import { DevRoleSwitcher, useAuth } from '@/core/auth';
+import { useTheme } from '@/core/theme/ThemeProvider';
+import type { HealthResponse, UserRole } from '@/core/types/api';
+import { cn } from '@/shared/lib/cn';
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/shared/ui';
+
+export type AppShellWidth = 'fluid' | 'full' | 'reading';
+
+export interface AppShellProps {
+  /** Container width mode for browsing/management pages. Defaults to `'fluid'`. */
+  width?: AppShellWidth;
+  /** Optional contextual sidebar rendered beside the main content area. */
+  aside?: ReactNode;
+  /** Optional page content; falls back to `<Outlet />` when omitted. */
+  children?: ReactNode;
+}
+
+interface NavItem {
+  label: string;
+  to: string;
+  roles?: UserRole[];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { label: 'Arena', to: '/arena' },
+  { label: 'Practice', to: '/practice' },
+  { label: 'Contests', to: '/contests' },
+  { label: 'Leaderboard', to: '/leaderboard' },
+  { label: 'Quản lý Contest', to: '/organizer/contests', roles: ['ORGANIZER', 'ADMIN'] },
+  { label: 'Setter', to: '/setter', roles: ['SETTER', 'ADMIN'] },
+  { label: 'Admin', to: '/admin', roles: ['ADMIN'] },
+];
+
+const WIDTH_CONTAINER_CLASSES: Record<AppShellWidth, string> = {
+  fluid: 'mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8',
+  full: 'w-full px-4 sm:px-6',
+  reading: 'mx-auto w-full max-w-5xl px-4 sm:px-6',
+};
+
+/**
+ * Primary application shell for browsing, lobby, leaderboard, and management views.
+ * Renders a sticky `h-14` top bar with role-aware links, API health indicator,
+ * Dark/Light theme switcher, and fluid container width variants.
+ */
+export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
+  const { user, status, hasRole, logout, sessionNotice, clearSessionNotice } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthError, setHealthError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchHealth()
+      .then((data) => {
+        if (active) {
+          setHealth(data);
+          setHealthError(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setHealth(null);
+          setHealthError(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.roles || hasRole(item.roles)
+  );
+
+  const healthText = health
+    ? `API ${health.status} · Sandbox: ${health.sandbox}`
+    : healthError
+      ? 'Backend chưa kết nối (Offline)'
+      : 'Đang kiểm tra API…';
+
+  const nextThemeLabel =
+    theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+
+  return (
+    <TooltipProvider delayDuration={250}>
+      <div className="min-h-dvh flex flex-col bg-app text-ink-primary">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-ink-primary focus:ring-2 focus:ring-brand"
+        >
+          Skip to main content
+        </a>
+
+        <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-subtle/95 backdrop-blur-sm">
+          <div className="mx-auto flex h-full w-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-5">
+              <Link
+                to="/arena"
+                translate="no"
+                className="inline-flex shrink-0 items-center gap-2 rounded-md px-1 py-1 text-base font-bold tracking-tight text-ink-primary transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span className="inline-flex size-7 items-center justify-center rounded-md border border-brand/30 bg-brand-soft text-brand">
+                  <Swords className="size-4" aria-hidden="true" />
+                </span>
+                <span>
+                  Code<span className="text-brand">Arena</span>
+                </span>
+              </Link>
+
+              <nav
+                aria-label="Primary navigation"
+                className="flex min-w-0 items-center gap-1 overflow-x-auto"
+              >
+                {visibleNavItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cn(
+                        'shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                        isActive
+                          ? 'bg-brand-soft text-brand'
+                          : 'text-ink-secondary hover:bg-elevated hover:text-ink-primary'
+                      )
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    data-testid="backend-status"
+                    tone={health ? 'success' : healthError ? 'danger' : 'neutral'}
+                    mono
+                    aria-live="polite"
+                    className="hidden sm:inline-flex"
+                  >
+                    {health ? (
+                      <Wifi className="size-3" aria-hidden="true" />
+                    ) : (
+                      <WifiOff className="size-3" aria-hidden="true" />
+                    )}
+                    <span>{healthText}</span>
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {health
+                    ? `Service ${health.service} v${health.version}`
+                    : healthError
+                      ? 'Unable to reach /api/v1/health'
+                      : 'Checking backend health…'}
+                </TooltipContent>
+              </Tooltip>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={nextThemeLabel}
+                onClick={toggleTheme}
+              >
+                {theme === 'dark' ? (
+                  <Sun className="size-4" aria-hidden="true" />
+                ) : (
+                  <Moon className="size-4" aria-hidden="true" />
+                )}
+              </Button>
+
+              {status === 'authenticated' && user ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                    >
+                      <UserIcon className="size-3.5 text-brand" aria-hidden="true" />
+                      <span className="max-w-32 truncate">{user.displayName}</span>
+                      <Badge tone="brand" mono className="hidden md:inline-flex">
+                        {user.eloRating}
+                      </Badge>
+                      <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <div className="px-2.5 py-1.5 text-xs text-ink-muted">
+                      <p className="font-medium text-ink-primary">{user.username}</p>
+                      <p className="ca-tabular">
+                        {user.rankTitle} · {user.role}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to="/profile">
+                        <UserIcon className="size-4" aria-hidden="true" />
+                        Profile
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      tone="danger"
+                      onSelect={() => {
+                        void logout();
+                      }}
+                    >
+                      <LogOut className="size-4" aria-hidden="true" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button asChild variant="primary" size="sm">
+                  <Link to="/login">
+                    <LogIn className="size-3.5" aria-hidden="true" />
+                    Sign In
+                  </Link>
+                </Button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {sessionNotice ? (
+          <div
+            role="alert"
+            className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-sm text-ink-primary"
+          >
+            <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden="true" />
+                <span>{sessionNotice}</span>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Dismiss session notice"
+                onClick={clearSessionNotice}
+              >
+                <X className="size-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        <div
+          data-testid="appshell-container"
+          className={cn('flex-1 py-6', WIDTH_CONTAINER_CLASSES[width])}
+        >
+          {aside ? (
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+              <main id="main-content" className="min-w-0 flex-1">
+                {children ?? <Outlet />}
+              </main>
+              <aside className="w-full shrink-0 lg:w-72 xl:w-80">{aside}</aside>
+            </div>
+          ) : (
+            <main id="main-content" className="min-w-0">
+              {children ?? <Outlet />}
+            </main>
+          )}
+        </div>
+
+        {import.meta.env.DEV ? (
+          <div className="border-t border-border-subtle bg-subtle/60 px-4 py-2">
+            <div className="mx-auto flex w-full max-w-[1600px] justify-end">
+              <DevRoleSwitcher />
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </TooltipProvider>
+  );
+}
