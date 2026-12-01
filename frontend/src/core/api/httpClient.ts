@@ -2,6 +2,8 @@ import axios, { type AxiosError } from 'axios';
 import { env } from '@/core/env';
 import type { ApiErrorResponse, HealthResponse } from '@/core/types/api';
 
+export type { HealthResponse };
+
 export interface ApiClientErrorOptions {
   status: number;
   error: string;

@@ -9,7 +9,7 @@
       },
       "--ca-bg-subtle": {
         "dark": "#131720",
-        "light": "#e9edf3",
+        "light": "#eef2f6",
         "usage": "Header, sidebar, and toolbar background"
       },
       "--ca-bg-surface": {
