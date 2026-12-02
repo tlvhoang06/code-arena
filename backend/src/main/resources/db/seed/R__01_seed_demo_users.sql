@@ -22,7 +22,7 @@ SELECT 'organizer_1', 'organizer_1@codearena.dev', '$2a$10$FnjujvX7ncXNGeFM0NsDs
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'organizer_1');
 
 INSERT INTO users (username, email, password_hash, display_name, role, elo_rating, rank_title, wins_count, losses_count, draws_count, is_locked, locked_reason)
-SELECT 'admin_1', 'admin_1@codearena.dev', '$2a$10$FnjujvX7ncXNGeFM0NsDsOPANXTb5mjQBfkFeMtx8zz0hvT9vkPAC', 'System Admin', 'ADMIN', 1500, 'Specialist', 12, 4, 0, FALSE, NULL
+SELECT 'admin_1', 'admin_1@codearena.dev', '$2a$10$FnjujvX7ncXNGeFM0NsDsOPANXTb5mjQBfkFeMtx8zz0hvT9vkPAC', 'System Admin', 'ADMIN', 1500, 'Pupil', 12, 4, 0, FALSE, NULL
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username = 'admin_1');
 
 INSERT INTO users (username, email, password_hash, display_name, role, elo_rating, rank_title, wins_count, losses_count, draws_count, is_locked, locked_reason)

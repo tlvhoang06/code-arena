@@ -8,7 +8,7 @@ INSERT INTO test_cases (problem_id, order_index, input_data, expected_output, is
 SELECT p.id, 2, '-10 25', '15', FALSE, 30 FROM problems p
 WHERE p.slug = 'sum-two-numbers' AND NOT EXISTS (SELECT 1 FROM test_cases tc WHERE tc.problem_id = p.id AND tc.order_index = 2);
 INSERT INTO test_cases (problem_id, order_index, input_data, expected_output, is_sample, points)
-SELECT p.id, 3, '1000000000 1000000000', '2000000000', FALSE, 30 FROM problems p
+SELECT p.id, 3, '2000000000 2000000000', '4000000000', FALSE, 30 FROM problems p
 WHERE p.slug = 'sum-two-numbers' AND NOT EXISTS (SELECT 1 FROM test_cases tc WHERE tc.problem_id = p.id AND tc.order_index = 3);
 INSERT INTO test_cases (problem_id, order_index, input_data, expected_output, is_sample, points)
 SELECT p.id, 4, '0 0', '0', FALSE, 30 FROM problems p

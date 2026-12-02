@@ -40,7 +40,7 @@ class FlywayMigrationTest {
 
         Flyway flyway = Flyway.configure()
                 .dataSource(dataSource)
-                .locations("classpath:db/migration")
+                .locations("classpath:db/migration", "classpath:db/seed")
                 .load();
 
         var result = flyway.migrate();
@@ -108,8 +108,9 @@ class FlywayMigrationTest {
         assertThat(lockedCount).isGreaterThanOrEqualTo(1);
 
         BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(10);
-        List<String> hashes = jdbc.queryForList("SELECT password_hash FROM users", String.class);
-        assertThat(hashes).isNotEmpty().allSatisfy(hash ->
+        List<String> hashes = jdbc.queryForList(
+                "SELECT password_hash FROM users WHERE email LIKE '%@codearena.dev'", String.class);
+        assertThat(hashes).hasSize(7).allSatisfy(hash ->
                 assertThat(encoder.matches("CodeArena123", hash)).isTrue()
         );
 
