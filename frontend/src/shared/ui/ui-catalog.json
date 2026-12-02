@@ -1,0 +1,420 @@
+{
+  "version": "1.0.0",
+  "designTokens": {
+    "surfaces": {
+      "--ca-bg-app": {
+        "dark": "#0d1015",
+        "light": "#f4f6f9",
+        "usage": "Main application canvas background"
+      },
+      "--ca-bg-subtle": {
+        "dark": "#131720",
+        "light": "#eef2f6",
+        "usage": "Header, sidebar, and toolbar background"
+      },
+      "--ca-bg-surface": {
+        "dark": "#181d27",
+        "light": "#ffffff",
+        "usage": "Card, panel, and modal surface"
+      },
+      "--ca-bg-elevated": {
+        "dark": "#202736",
+        "light": "#f8fafc",
+        "usage": "Inputs, hover states, and dropdown surfaces"
+      }
+    },
+    "borders": {
+      "--ca-border-subtle": {
+        "dark": "rgba(255,255,255,0.08)",
+        "light": "rgba(15,23,42,0.08)",
+        "usage": "Hairline dividers and subtle panel borders"
+      },
+      "--ca-border-muted": {
+        "dark": "rgba(255,255,255,0.14)",
+        "light": "rgba(15,23,42,0.14)",
+        "usage": "Standard card and input borders"
+      },
+      "--ca-border-strong": {
+        "dark": "rgba(255,255,255,0.24)",
+        "light": "rgba(15,23,42,0.24)",
+        "usage": "Active borders, resize handles, and focus outlines"
+      }
+    },
+    "text": {
+      "--ca-text-primary": {
+        "dark": "#f1f5f9",
+        "light": "#0f172a",
+        "usage": "Primary headings and body copy"
+      },
+      "--ca-text-secondary": {
+        "dark": "#cbd5e1",
+        "light": "#334155",
+        "usage": "Secondary labels and supporting text"
+      },
+      "--ca-text-muted": {
+        "dark": "#94a3b8",
+        "light": "#64748b",
+        "usage": "Captions, timestamps, and placeholders"
+      }
+    },
+    "brand": {
+      "--ca-brand": {
+        "dark": "#22c55e",
+        "light": "#16a34a",
+        "usage": "Primary brand accent and primary CTA fill"
+      },
+      "--ca-brand-hover": {
+        "dark": "#16a34a",
+        "light": "#15803d",
+        "usage": "Hover state for primary brand actions"
+      },
+      "--ca-brand-lip": {
+        "dark": "#15803d",
+        "light": "#166534",
+        "usage": "3D bottom lip shadow for tactile buttons"
+      },
+      "--ca-brand-soft": {
+        "dark": "rgba(34,197,94,0.14)",
+        "light": "rgba(22,163,74,0.12)",
+        "usage": "Subtle brand badge or active nav tint"
+      },
+      "--ca-brand-foreground": {
+        "dark": "#052e16",
+        "light": "#ffffff",
+        "usage": "Foreground text on solid brand surfaces"
+      }
+    },
+    "semantic": {
+      "--ca-success": {
+        "value": "#22c55e",
+        "usage": "AC verdicts and Easy difficulty"
+      },
+      "--ca-warning": {
+        "value": "#f59e0b",
+        "usage": "Medium difficulty, TLE verdicts, and integrity warnings"
+      },
+      "--ca-danger": {
+        "value": "#f43f5e",
+        "usage": "Hard difficulty, WA/CE/RE verdicts, and forfeit/destructive actions"
+      },
+      "--ca-info": {
+        "value": "#06b6d4",
+        "usage": "Diamond rank, informational callouts, and connection telemetry"
+      },
+      "--ca-purple": {
+        "value": "#a855f7",
+        "usage": "High-rank or contest badges only; never for page background gradients"
+      }
+    },
+    "radii": {
+      "--ca-radius-sm": {
+        "value": "4px",
+        "usage": "Badges, small tags, and compact controls"
+      },
+      "--ca-radius-md": {
+        "value": "6px",
+        "usage": "Buttons, inputs, selects, and tabs"
+      },
+      "--ca-radius-lg": {
+        "value": "8px",
+        "usage": "Cards, panels, and dialogs"
+      }
+    }
+  },
+  "forbiddenPatterns": [
+    {
+      "id": "no-os-emojis",
+      "description": "Never use OS emojis in UI chrome; use lucide-react SVG icons or registered @/shared/assets."
+    },
+    {
+      "id": "no-fixed-narrow-max-w",
+      "description": "Never lock all pages to a narrow fixed max-width (e.g., max-width: 1120px); use fluid AppShell/WorkspaceShell widths."
+    },
+    {
+      "id": "no-workspace-double-header",
+      "description": "Never wrap WorkspaceShell inside AppShell or render two stacked headers in coding/battle workspaces."
+    },
+    {
+      "id": "no-purple-ai-slop-gradients",
+      "description": "Never use purple/violet AI-slop page or card background gradients; --ca-purple is restricted to high-rank and contest badges."
+    },
+    {
+      "id": "no-soft-rounded-corners",
+      "description": "Never use rounded-2xl or rounded-3xl on standard cards, inputs, or buttons; use sharp radii (--ca-radius-sm/md/lg)."
+    },
+    {
+      "id": "no-nested-bordered-cards",
+      "description": "Never nest a translucent-bordered Card inside another Card."
+    },
+    {
+      "id": "no-badge-spam",
+      "description": "Never exceed 2 to 3 badges per card or table row."
+    },
+    {
+      "id": "no-bespoke-overlay-or-table-css",
+      "description": "Never hand-roll bespoke CSS modals, dropdowns, or tables when catalog primitives exist."
+    }
+  ],
+  "assets": {
+    "iconLibrary": "lucide-react",
+    "localAssetsPath": "@/shared/assets",
+    "conventions": {
+      "brand": "brand-<name>.svg",
+      "mascot": "mascot-<mood>.svg|lottie|riv",
+      "rankBadge": "rank-<tier>.svg",
+      "contestBanner": "contest-<slug>.webp|svg"
+    },
+    "registeredAssets": [
+      {
+        "name": "brand-logo",
+        "category": "brand",
+        "importPath": "@/shared/assets/brand-logo.svg",
+        "exportName": "brandLogoUrl",
+        "usage": "CodeArena geometric emblem SVG for headers, auth screens, and brand surfaces."
+      }
+    ]
+  },
+  "layouts": [
+    {
+      "name": "AppShell",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/AppShell",
+      "exports": ["AppShell"],
+      "variants": {
+        "width": ["fluid", "full", "reading"]
+      },
+      "props": ["width", "aside", "children"],
+      "usage": "Primary sticky-header browsing shell with role-aware navigation, backend health badge, Dark/Light toggle, user menu, and fluid container widths."
+    },
+    {
+      "name": "WorkspaceShell",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/WorkspaceShell",
+      "exports": ["WorkspaceShell"],
+      "variants": {},
+      "props": ["leftSlot", "centerSlot", "rightSlot", "bannerSlot", "children"],
+      "usage": "Full-viewport (100dvh) single-header coding and battle workspace shell with automatic in-place 401 re-auth banner and dialog."
+    },
+    {
+      "name": "ResizableSplitLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/ResizableSplitLayout",
+      "exports": ["ResizableSplitLayout"],
+      "variants": {
+        "orientation": ["horizontal", "vertical"]
+      },
+      "props": [
+        "orientation",
+        "primary",
+        "secondary",
+        "defaultPrimarySize",
+        "minPrimarySize",
+        "collapsiblePrimary"
+      ],
+      "usage": "Two-pane resizable split view powered by react-resizable-panels v4 Group, Panel, and Separator."
+    },
+    {
+      "name": "PageHeader",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/PageHeader",
+      "exports": ["PageHeader"],
+      "variants": {},
+      "props": ["title", "description", "breadcrumbs", "actions"],
+      "usage": "Consistent page header with optional breadcrumbs, balanced h1 title, supporting description, and action buttons."
+    },
+    {
+      "name": "DataListLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/DataListLayout",
+      "exports": ["DataListLayout"],
+      "variants": {},
+      "props": ["header", "toolbar", "content", "footer"],
+      "usage": "Vertical slot layout composing header, filter toolbar, table/card content, and pagination footer."
+    }
+  ],
+  "components": [
+    {
+      "name": "Button",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Button",
+      "exports": ["Button", "buttonVariants"],
+      "variants": {
+        "variant": ["tactile", "primary", "secondary", "outline", "ghost", "danger"],
+        "size": ["sm", "md", "lg", "icon"]
+      },
+      "props": ["isLoading", "asChild", "disabled", "type"],
+      "usage": "Primary interactive action button. Reserve tactile 3D variant for primary hero/match CTAs; use primary/secondary/outline/ghost/danger for standard actions."
+    },
+    {
+      "name": "Card",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Card",
+      "exports": ["Card", "CardHeader", "CardTitle", "CardDescription", "CardContent", "CardFooter"],
+      "variants": {},
+      "props": ["className"],
+      "usage": "Elevated surface container with --ca-radius-lg. Never nest a translucent-bordered Card inside another Card."
+    },
+    {
+      "name": "Badge",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Badge",
+      "exports": ["Badge", "badgeVariants"],
+      "variants": {
+        "tone": ["neutral", "brand", "success", "warning", "danger", "info", "purple"],
+        "mono": [true, false]
+      },
+      "props": ["tone", "mono"],
+      "usage": "Compact status, verdict, difficulty, or rank indicator. Keep density to at most 2-3 badges per card or table row."
+    },
+    {
+      "name": "Table",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Table",
+      "exports": ["Table", "TableHeader", "TableBody", "TableRow", "TableHead", "TableCell"],
+      "variants": {},
+      "props": ["className"],
+      "usage": "Semantic data table wrapped in an overflow-x-auto surface container for problem lists, submissions, and leaderboards."
+    },
+    {
+      "name": "Input",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Input",
+      "exports": ["Input"],
+      "variants": {},
+      "props": ["error", "type", "disabled", "aria-invalid"],
+      "usage": "Single-line text input with --ca-brand focus-visible ring and accessible inline error alert."
+    },
+    {
+      "name": "Textarea",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Textarea",
+      "exports": ["Textarea"],
+      "variants": {},
+      "props": ["error", "disabled", "aria-invalid"],
+      "usage": "Multi-line text input with --ca-brand focus-visible ring and accessible inline error alert."
+    },
+    {
+      "name": "Label",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Label",
+      "exports": ["Label"],
+      "variants": {},
+      "props": ["htmlFor"],
+      "usage": "Accessible form label bound to Input, Textarea, or Select controls via htmlFor."
+    },
+    {
+      "name": "Select",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Select",
+      "exports": ["Select", "SelectGroup", "SelectValue", "SelectTrigger", "SelectContent", "SelectItem"],
+      "variants": {},
+      "props": ["value", "defaultValue", "onValueChange", "disabled"],
+      "usage": "Accessible Radix Select dropdown for predefined options (e.g., compiler language or filters)."
+    },
+    {
+      "name": "Dialog",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Dialog",
+      "exports": [
+        "Dialog",
+        "DialogTrigger",
+        "DialogPortal",
+        "DialogClose",
+        "DialogContent",
+        "DialogHeader",
+        "DialogFooter",
+        "DialogTitle",
+        "DialogDescription"
+      ],
+      "variants": {},
+      "props": ["open", "defaultOpen", "onOpenChange"],
+      "usage": "Modal dialog with focus trap, overscroll containment, thin dark scrollbar, and required DialogTitle."
+    },
+    {
+      "name": "Tabs",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Tabs",
+      "exports": ["Tabs", "TabsList", "TabsTrigger", "TabsContent"],
+      "variants": {},
+      "props": ["value", "defaultValue", "onValueChange"],
+      "usage": "Accessible Radix Tabs for switching workspace panes (e.g., Statement, Submissions, Editorial)."
+    },
+    {
+      "name": "DropdownMenu",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/DropdownMenu",
+      "exports": [
+        "DropdownMenu",
+        "DropdownMenuTrigger",
+        "DropdownMenuGroup",
+        "DropdownMenuContent",
+        "DropdownMenuItem",
+        "DropdownMenuSeparator"
+      ],
+      "variants": {
+        "itemTone": ["default", "danger"]
+      },
+      "props": ["open", "defaultOpen", "onOpenChange"],
+      "usage": "Accessible Radix contextual menu for user profile actions and row menus."
+    },
+    {
+      "name": "Tooltip",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Tooltip",
+      "exports": ["TooltipProvider", "Tooltip", "TooltipTrigger", "TooltipContent"],
+      "variants": {},
+      "props": ["delayDuration", "sideOffset"],
+      "usage": "Contextual hover/focus hint wrapped inside TooltipProvider."
+    },
+    {
+      "name": "Toaster",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/Toaster",
+      "exports": ["Toaster", "toast"],
+      "variants": {},
+      "props": ["position", "toastOptions"],
+      "usage": "Global Sonner notification host synced automatically to ThemeProvider's active dark/light mode."
+    },
+    {
+      "name": "MascotSlot",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/MascotSlot",
+      "exports": ["MascotSlot"],
+      "variants": {
+        "mood": ["idle", "waiting", "celebrate", "error", "empty"],
+        "size": ["sm", "md", "lg"]
+      },
+      "props": ["mood", "size", "asset"],
+      "usage": "Token-styled SVG mascot placeholder supporting 5 moods and custom @/shared/assets overrides."
+    },
+    {
+      "name": "LoadingState",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/LoadingState",
+      "exports": ["LoadingState"],
+      "variants": {
+        "variant": ["spinner", "skeleton"]
+      },
+      "props": ["label", "variant", "rows"],
+      "usage": "DoD-required loading feedback with aria-live polite announcements in spinner or skeleton mode."
+    },
+    {
+      "name": "EmptyState",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/EmptyState",
+      "exports": ["EmptyState"],
+      "variants": {},
+      "props": ["title", "description", "action", "mascot"],
+      "usage": "DoD-required empty view combining MascotSlot, descriptive copy, and an optional CTA action."
+    },
+    {
+      "name": "ErrorState",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ErrorState",
+      "exports": ["ErrorState"],
+      "variants": {},
+      "props": ["title", "message", "onRetry", "mascot"],
+      "usage": "DoD-required error recovery panel with MascotSlot, failure message, and optional retry handler."
+    }
+  ]
+}

@@ -1,24 +1,106 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import App from './App';
+import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { httpClient } from '@/core/api/httpClient';
+import { ACCESS_TOKEN_STORAGE_KEY } from '@/core/auth';
+import type { AuthUser, HealthResponse, UserRole } from '@/core/types/api';
+import { toast } from '@/shared/ui';
+import { AppContent } from './App';
 
-describe('App shell', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+const HEALTH_OK: HealthResponse = {
+  status: 'UP',
+  service: 'codearena-backend',
+  sandbox: 'go-judge',
+  version: '0.1.0',
+};
+
+function makeUser(role: UserRole): AuthUser {
+  return {
+    id: 42,
+    username: `${role.toLowerCase()}_tester`,
+    displayName: `${role} Tester`,
+    role,
+    eloRating: 1540,
+    rankTitle: 'Specialist',
+  };
+}
+
+function setupMockApi(options: { user?: AuthUser | null; healthOnline?: boolean }) {
+  const { user = null, healthOnline = true } = options;
+
+  if (user) {
+    localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'valid-jwt-token');
+  } else {
+    localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+  }
+
+  httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    const url = config.url ?? '';
+
+    if (url.endsWith('/health')) {
+      if (!healthOnline) {
+        throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
+      }
+      return {
+        data: HEALTH_OK,
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      };
+    }
+
+    if (url.endsWith('/users/me') && user) {
+      return {
+        data: user,
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      };
+    }
+
+    return {
+      data: {},
+      status: 200,
+      statusText: 'OK',
+      headers: new AxiosHeaders(),
+      config,
+    };
+  };
+}
+
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <output data-testid="location-probe">
+      {`${location.pathname}${location.search}`}
+    </output>
+  );
+}
+
+describe('App routing & shell integration', () => {
+  const originalAdapter = httpClient.defaults.adapter;
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.setAttribute('data-theme', 'dark');
   });
 
-  it('renders CodeArena branding and all four core modes', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        status: 'UP',
-        service: 'codearena-backend',
-        sandbox: 'go-judge',
-        version: '0.1.0',
-      }),
-    } as Response);
+  afterEach(() => {
+    httpClient.defaults.adapter = originalAdapter;
+    localStorage.clear();
+  });
 
-    render(<App />);
+  it('renders CodeArena branding, all four core modes (with <= 3 click links for NFR-08), and online API status via httpClient', async () => {
+    setupMockApi({ healthOnline: true });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppContent />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CodeArena');
     expect(screen.getByText('Luyện tập (Practice Dojo)')).toBeInTheDocument();
@@ -26,15 +108,26 @@ describe('App shell', () => {
     expect(screen.getByText('Phòng riêng (Private Room)')).toBeInTheDocument();
     expect(screen.getByText('Contest & Leaderboard')).toBeInTheDocument();
 
+    const links = screen.getAllByRole('link');
+    const hrefs = links.map((link) => link.getAttribute('href'));
+    expect(hrefs).toContain('/practice');
+    expect(hrefs).toContain('/matches/1');
+    expect(hrefs).toContain('/rooms');
+    expect(hrefs).toContain('/contests');
+
     await waitFor(() => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP · Sandbox: go-judge');
     });
   });
 
-  it('shows offline badge gracefully when backend is unreachable', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network error'));
+  it('shows graceful offline badge when backend health check fails', async () => {
+    setupMockApi({ healthOnline: false });
 
-    render(<App />);
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <AppContent />
+      </MemoryRouter>
+    );
 
     await waitFor(() => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent(
@@ -42,5 +135,158 @@ describe('App shell', () => {
       );
     });
   });
-});
 
+  it('redirects unauthenticated user from /practice and /contests to /login?redirect=...', async () => {
+    setupMockApi({ user: null });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/practice']}>
+        <AppContent />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/login?redirect=%2Fpractice'
+      );
+    });
+    expect(screen.getByRole('heading', { name: /đăng nhập/i })).toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/contests']}>
+        <AppContent />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/login?redirect=%2Fcontests'
+      );
+    });
+  });
+
+  it('renders PracticeAppRoutes nested sub-routes (e.g. /practice/bookmarks) inside AppShell without colliding with /practice/solve/:problemId', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    render(
+      <MemoryRouter initialEntries={['/practice/bookmarks']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('appshell-container')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('workspace-shell')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bookmark|luyện tập/i);
+  });
+
+  it('renders single-header WorkspaceShell with zero double headers on /practice/solve/1 and /matches/1 when authenticated', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/practice/solve/1']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('appshell-container')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('header')).toHaveLength(1);
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/matches/1']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('appshell-container')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('header')).toHaveLength(1);
+  });
+
+  it('blocks non-ADMIN from /admin and non-ORGANIZER from /contests/manage with 403 ErrorState', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('403 — Không có quyền truy cập');
+    });
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/contests/manage']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('403 — Không có quyền truy cập');
+    });
+  });
+
+  it('renders /dev/ui-kit in dev mode showcasing primitives and MascotSlot moods', async () => {
+    setupMockApi({ healthOnline: true });
+
+    render(
+      <MemoryRouter initialEntries={['/dev/ui-kit']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: /CodeArena UI Kit/i })
+    ).toBeInTheDocument();
+
+    for (const mood of ['idle', 'waiting', 'celebrate', 'error', 'empty'] as const) {
+      expect(screen.getAllByLabelText(`CodeArena mascot ${mood}`).length).toBeGreaterThanOrEqual(1);
+    }
+    expect(screen.getByRole('button', { name: /tactile/i })).toBeInTheDocument();
+  });
+
+  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and toast.info feedback on stub submit', async () => {
+    setupMockApi({ healthOnline: true });
+    const toastSpy = vi.spyOn(toast, 'info').mockImplementation(() => '');
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    const loginUsername = screen.getByLabelText('Tên đăng nhập');
+    expect(loginUsername).toHaveAttribute('spellcheck', 'false');
+    fireEvent.submit(loginUsername.closest('form')!);
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    const registerUsername = screen.getByLabelText('Tên đăng nhập');
+    const registerEmail = screen.getByLabelText('Email');
+    expect(registerUsername).toHaveAttribute('spellcheck', 'false');
+    expect(registerEmail).toHaveAttribute('type', 'email');
+    expect(registerEmail).toBeRequired();
+
+    fireEvent.submit(registerUsername.closest('form')!);
+    expect(toastSpy).toHaveBeenCalledTimes(2);
+    toastSpy.mockRestore();
+  });
+});
