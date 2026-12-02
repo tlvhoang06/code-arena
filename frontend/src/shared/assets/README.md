@@ -6,6 +6,7 @@ Static brand, mascot, rank badge, and contest artwork assets owned by the fronte
 
 | Category | Pattern | Allowed Formats | Notes |
 | :--- | :--- | :--- | :--- |
+| **Brand** | `brand-<name>.svg` | `.svg` | Brand marks and emblems (e.g., `brand-logo.svg`). |
 | **Mascot** | `mascot-<mood>.<ext>` | `.svg`, `.lottie`, `.riv` | `<mood>` must match `MascotSlot` moods: `idle`, `waiting`, `celebrate`, `error`, `empty`. |
 | **Rank Badges** | `rank-<tier>.svg` | `.svg` | `<tier>` in kebab-case (e.g., `rank-bronze.svg`, `rank-diamond.svg`). |
 | **Contest Banners** | `contest-<slug>.<ext>` | `.webp`, `.svg` | `<slug>` in lowercase kebab-case matching contest identifier or theme. |

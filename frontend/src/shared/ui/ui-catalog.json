@@ -159,11 +159,20 @@
     "iconLibrary": "lucide-react",
     "localAssetsPath": "@/shared/assets",
     "conventions": {
+      "brand": "brand-<name>.svg",
       "mascot": "mascot-<mood>.svg|lottie|riv",
       "rankBadge": "rank-<tier>.svg",
       "contestBanner": "contest-<slug>.webp|svg"
     },
-    "registeredAssets": []
+    "registeredAssets": [
+      {
+        "name": "brand-logo",
+        "category": "brand",
+        "importPath": "@/shared/assets/brand-logo.svg",
+        "exportName": "brandLogoUrl",
+        "usage": "CodeArena geometric emblem SVG for headers, auth screens, and brand surfaces."
+      }
+    ]
   },
   "layouts": [
     {

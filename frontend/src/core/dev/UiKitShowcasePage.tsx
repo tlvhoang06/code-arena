@@ -10,7 +10,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useTheme } from '@/core/theme/ThemeProvider';
+import { brandLogoUrl } from '@/shared/assets';
 import { PageHeader } from '@/shared/layouts';
+import uiCatalog from '@/shared/ui/ui-catalog.json';
 import {
   Badge,
   Button,
@@ -329,6 +331,46 @@ export default function UiKitShowcasePage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Registered UI Assets (@/shared/assets)</CardTitle>
+              <CardDescription>
+                Cơ sở dữ liệu UI assets trong ui-catalog.json — thả file mới vào shared/assets/ và intake để hiển thị tại đây.
+              </CardDescription>
+            </div>
+            <Badge tone="brand" mono>
+              {uiCatalog.assets.registeredAssets.length} registered
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex items-center gap-4 rounded-md border border-border-subtle bg-subtle p-4">
+            <img
+              src={brandLogoUrl}
+              alt="CodeArena brand logo"
+              className="size-12 shrink-0 rounded-md border border-border-muted bg-app p-1"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-semibold text-ink-primary">brand-logo</span>
+                <Badge tone="success" mono>brand</Badge>
+              </div>
+              <p className="mt-1 truncate font-mono text-xs text-ink-muted">
+                @/shared/assets/brand-logo.svg
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-center gap-1.5 rounded-md border border-border-subtle bg-subtle p-4 text-xs text-ink-secondary">
+            <span className="font-semibold text-ink-primary">Quy ước đặt tên drop-in</span>
+            <span className="font-mono text-ink-muted">mascot-&lt;mood&gt;.svg|lottie|riv</span>
+            <span className="font-mono text-ink-muted">rank-&lt;tier&gt;.svg · contest-&lt;slug&gt;.webp</span>
+          </div>
+        </CardContent>
+      </Card>
 
       <section aria-label="Data table preview" className="flex flex-col gap-2">
         <h2 className="text-base font-semibold text-ink-primary">Table Primitive</h2>
