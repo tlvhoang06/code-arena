@@ -1,0 +1,38 @@
+{
+  "cmd": [
+    {
+      "args": [
+        "/usr/bin/java",
+        "-XX:+UseSerialGC",
+        "-Xmx192m",
+        "-jar",
+        "Main.jar"
+      ],
+      "env": [
+        "PATH=/usr/bin:/bin"
+      ],
+      "files": [
+        {
+          "content": "2000000000 2000000000\n"
+        },
+        {
+          "name": "stdout",
+          "max": 65536
+        },
+        {
+          "name": "stderr",
+          "max": 65536
+        }
+      ],
+      "cpuLimit": 3000000000,
+      "clockLimit": 5000000000,
+      "memoryLimit": 268435456,
+      "procLimit": 128,
+      "copyIn": {
+        "Main.jar": {
+          "fileId": "FILE_ID"
+        }
+      }
+    }
+  ]
+}
