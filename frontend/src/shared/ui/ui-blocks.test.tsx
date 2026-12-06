@@ -8,6 +8,7 @@ import {
   MatchmakingRadar,
   RollingNumber,
   RoomCodeInput,
+  ShapeTrailBackdrop,
   type RoomCodeStatus,
 } from './index';
 
@@ -131,5 +132,28 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
     expect(screen.getByText('00:32')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'coder_b (ELO 1445)' }));
     expect(onSelect).toHaveBeenCalledWith('c1');
+  });
+
+  it('ShapeTrailBackdrop renders children and canvas cleanly with pointer/click events and interactive toggle', () => {
+    const { container, rerender } = render(
+      <ShapeTrailBackdrop data-testid="shape-trail">
+        <span>Hero Layer</span>
+      </ShapeTrailBackdrop>
+    );
+
+    expect(screen.getByText('Hero Layer')).toBeInTheDocument();
+    expect(container.querySelector('canvas')).toBeInTheDocument();
+
+    const backdrop = screen.getByTestId('shape-trail');
+    fireEvent.pointerMove(backdrop, { clientX: 50, clientY: 50 });
+    fireEvent.click(backdrop, { clientX: 50, clientY: 50 });
+    fireEvent.pointerLeave(backdrop);
+
+    rerender(
+      <ShapeTrailBackdrop interactive={false} data-testid="shape-trail">
+        <span>Static Hero</span>
+      </ShapeTrailBackdrop>
+    );
+    expect(screen.getByText('Static Hero')).toBeInTheDocument();
   });
 });

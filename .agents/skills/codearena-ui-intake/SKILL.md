@@ -19,6 +19,7 @@ Standardized 5-step intake pipeline for onboarding Figma designs, community comp
    - Export the asset from `frontend/src/shared/assets/index.ts`, register its entry in `assets.registeredAssets` inside `frontend/src/shared/ui/ui-catalog.json` (so `ui-catalog.test.ts` checks disk integrity), and wire/preview it in `UiKitShowcasePage.tsx` (`/dev/ui-kit`) or `MascotSlot.tsx` when applicable.
 3. **External UI Snippets / Prototypes (`21st.dev`, `Magic UI`, `React Bits`, `CodeArena_Clean.html`):** Extract only the requested component or layout block, strip inline hex colors/gradients/emojis, and adapt it to CodeArena's tokens.
 4. **Screenshot / Verbal Spec:** Clarify placement (`shared/ui/`, `shared/layouts/`, or feature-specific), compose with existing primitives first, and only add shared primitives when reusable across screens.
+5. **Markdown UI Blueprints (`*.md` specs, e.g. `docs/personal/blueprints/*.md`):** Read the full visual, geometric, physics, and lifecycle spec from the `.md` file; strip any external image URLs, external webfonts, or heavy runtime animation libs (e.g. GSAP) in favor of pure CSS transitions or native `requestAnimationFrame`; map palettes/fonts to CodeArena `--ca-*` tokens (`Inter` / `JetBrains Mono`); wrap as a reusable fluid React block (`children` slot + configurable props); and follow `ux-math-ergonomics` placement constraints (never mount 60fps cursor canvases inside active `WorkspaceShell` coding/battle views).
 
 ## Mandatory 5-Step Intake Pipeline
 

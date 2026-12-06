@@ -52,6 +52,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  ShapeTrailBackdrop,
   Table,
   TableBody,
   TableCell,
@@ -106,6 +107,7 @@ export default function UiKitShowcasePage() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [radarScanning, setRadarScanning] = useState(true);
   const [matchedId, setMatchedId] = useState<string | null>(null);
+  const [shapeTrailInteractive, setShapeTrailInteractive] = useState(true);
 
   useEffect(() => {
     if (!timerRunning || timerSeconds <= 0) return;
@@ -422,16 +424,44 @@ export default function UiKitShowcasePage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-ink-primary">
-              Arena Interactive Blocks (Lucian MIT Wave 1)
+              Arena Interactive Blocks (Lucian MIT + Markdown Blueprints)
             </h2>
             <p className="text-xs text-ink-muted">
-              6 khối tương tác đã chuyển sang React + --ca-* tokens (Zero External Network).
+              7 khối tương tác đã chuyển sang React + --ca-* tokens (Zero External Network).
             </p>
           </div>
           <Badge tone="brand" mono>
-            6 blocks ready
+            7 blocks ready
           </Badge>
         </div>
+
+        <ShapeTrailBackdrop
+          interactive={shapeTrailInteractive}
+          className="min-h-[220px] p-6"
+        >
+          <div className="flex min-h-[172px] flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-prose space-y-2">
+              <Badge tone="info" mono>
+                SHAPE-TRAIL.MD BLUEPRINT
+              </Badge>
+              <h3 className="text-lg font-bold text-ink-primary">
+                ShapeTrailBackdrop — Geometric Hero Canvas
+              </h3>
+              <p className="text-sm text-ink-secondary">
+                Di chuột để vẽ 10 hình đa giác morph 48 đỉnh theo bảng màu CodeArena; click để tạo sóng lan tỏa. Chỉ dùng cho Landing/Auth.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => setShapeTrailInteractive((v) => !v)}
+            >
+              {shapeTrailInteractive ? 'Pause Canvas' : 'Enable Canvas'}
+            </Button>
+          </div>
+        </ShapeTrailBackdrop>
 
         <GridBeamBackdrop className="p-6">
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">

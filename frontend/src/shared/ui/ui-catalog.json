@@ -509,6 +509,25 @@
         "action"
       ],
       "usage": "Interactive matchmaking radar showing expanding ELO search tolerance and opponent lock-on signals."
+    },
+    {
+      "name": "ShapeTrailBackdrop",
+      "tier": "block",
+      "source": "Markdown Blueprint (shape-trail.md)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ShapeTrailBackdrop",
+      "exports": ["ShapeTrailBackdrop"],
+      "variants": {},
+      "props": [
+        "maxShapes",
+        "minSize",
+        "maxSize",
+        "shapeOpacity",
+        "interactive",
+        "children",
+        "className"
+      ],
+      "usage": "Interactive 48-vertex geometric canvas hero backdrop for Landing/Auth screens only; never mount inside WorkspaceShell coding or battle views."
     }
   ]
 }
