@@ -36,6 +36,7 @@ Normalize the candidate against CodeArena's engineering and design standards:
 - **Token Replacement (`--ca-*`):** Strip every hardcoded hex/rgb color, arbitrary shadow, or soft `rounded-2xl`/`rounded-3xl` radius. Map all surfaces, borders, text, brand, semantic colors, and sharp radii (`--ca-radius-sm/md/lg`) to CodeArena's `--ca-*` tokens and `cn()` from `@/shared/lib/cn`.
 - **Icons & Assets:** Replace OS emojis or ad-hoc icon packs with `lucide-react` or `@/shared/assets`.
 - **Accessibility & Motion:** Verify keyboard navigation, focus-visible rings, ARIA roles/labels, and `prefers-reduced-motion: reduce` support.
+- **Zero External Network & Supply-Chain Hygiene:** Strip every external `http://`/`https://` URL, CDN `<link>`/`@import`, tracking pixel, `<script>`, or `fetch()` call from incoming snippets/SVGs. Keep every asset and component 100% self-contained locally (verified by `ui-catalog.test.ts`). Preserve required one-line MIT attribution comments (e.g., Lucian UX/UI Prompt `#ID`) when porting MIT snippets.
 - **Dependency Hygiene:** Reject heavy or redundant third-party runtime dependencies when existing `lucide-react`, Radix primitives, `class-variance-authority`, `clsx`, `tailwind-merge`, or CSS can do the job cleanly.
 
 ### Step 3: Place Normalized Artifact & Add Vitest Coverage
@@ -45,7 +46,7 @@ Normalize the candidate against CodeArena's engineering and design standards:
 
 ### Step 4: Register in `ui-catalog.json`, Preview in `/dev/ui-kit` & Verify
 - Update `frontend/src/shared/ui/ui-catalog.json`:
-  - `components` for `shared/ui/*.tsx`
+  - `components` for `shared/ui/*.tsx` (optionally tag `"tier": "primitive"` or `"tier": "block"` and `"source"` for ported blocks)
   - `layouts` for `shared/layouts/*.tsx`
   - `assets.registeredAssets` for `shared/assets/*`
 - Add or confirm a live preview in `frontend/src/core/dev/UiKitShowcasePage.tsx` (`/dev/ui-kit`) when appropriate so non-coders can inspect Dark/Light mode immediately.

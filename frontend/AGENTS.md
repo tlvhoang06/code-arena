@@ -12,8 +12,8 @@ All AI agents working in `frontend/` must follow this 3-tier priority order stri
 2. **Tier 2 (Catalog Expansion Pipeline):** `.agents/skills/codearena-ui-intake/SKILL.md`
    - Use this 5-step audit/normalize/test/register flow whenever onboarding external snippets (`21st.dev`, `Magic UI`, `React Bits`), Figma MCP outputs, approved new primitives, or local mascot/badge assets into `shared/ui/` or `shared/assets/`.
 
-3. **Tier 3 (Baseline UX & Component Craft):** `.agents/skills/web-design-guidelines/SKILL.md` + `.agents/skills/shadcn/SKILL.md`
-   - Apply accessibility, keyboard focus, fluid layout, and clean Radix + Tailwind v4 composition rules whenever composing pages or normalizing intake components.
+3. **Tier 3 (Baseline UX, Math & Component Craft):** `.agents/skills/ux-math-ergonomics/SKILL.md` + `.agents/skills/web-design-guidelines/SKILL.md` + `.agents/skills/shadcn/SKILL.md`
+   - Apply quantitative UX ergonomics (Fitts, Hick, 4/8pt Proximity, Concentric Radius, `60ch` measure, 60-30-10 contrast, Doherty 400ms), accessibility, keyboard focus, and clean Radix + Tailwind v4 composition rules whenever composing pages or normalizing intake components.
 
 ## Forbidden Anti-Patterns (Anti-AI-Slop)
 
@@ -23,6 +23,7 @@ All AI agents working in `frontend/` must follow this 3-tier priority order stri
 - Never nest `WorkspaceShell` inside `AppShell` (no double headers).
 - Never use purple AI-slop background gradients, soft `rounded-2xl`/`rounded-3xl` radii, nested translucent-bordered `Card` inside `Card`, or >2–3 badges per card/row.
 - Never omit `LoadingState`, `EmptyState`, or `ErrorState`, and respect `prefers-reduced-motion`.
+- Never embed external URLs (`http://`/`https://`), `<script>`, or `fetch()` calls inside `shared/ui/` or `shared/assets/`.
 
 ## Contracts & Ownership
 
