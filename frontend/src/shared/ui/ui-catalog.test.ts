@@ -99,4 +99,56 @@ describe('ui-catalog.json 2-way integrity', () => {
       catalog.designTokens.surfaces['--ca-bg-subtle'].light.toLowerCase()
     );
   });
+
+  it('zero-network guard: shared/ui, shared/assets, and ui-blocks.css contain no external URLs, scripts, or network calls', () => {
+    const collectFiles = (dir: string, exts: Set<string>): string[] => {
+      if (!fs.existsSync(dir)) return [];
+      const results: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          results.push(...collectFiles(full, exts));
+        } else if (
+          entry.isFile() &&
+          exts.has(path.extname(entry.name)) &&
+          !entry.name.includes('.test.')
+        ) {
+          results.push(full);
+        }
+      }
+      return results;
+    };
+
+    const scanTargets = [
+      ...collectFiles(path.join(SRC_ROOT, 'shared/ui'), new Set(['.ts', '.tsx', '.css'])),
+      ...collectFiles(path.join(SRC_ROOT, 'shared/assets'), new Set(['.ts', '.tsx', '.svg', '.css'])),
+      path.join(SRC_ROOT, 'shared/styles/ui-blocks.css'),
+    ].filter((filePath) => fs.existsSync(filePath));
+
+    expect(scanTargets.length).toBeGreaterThan(0);
+
+    const forbiddenPatterns: Array<{ label: string; regex: RegExp }> = [
+      { label: 'external URL', regex: /https?:\/\//i },
+      { label: 'fetch()', regex: /\bfetch\s*\(/ },
+      { label: 'XMLHttpRequest', regex: /\bXMLHttpRequest\b/ },
+      { label: 'WebSocket', regex: /\bnew\s+WebSocket\b/ },
+      { label: 'axios', regex: /\baxios\b/ },
+      { label: '<script> tag', regex: /<script\b/i },
+    ];
+
+    for (const filePath of scanTargets) {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const stripped = raw
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replaceAll('http://www.w3.org/2000/svg', '');
+
+      for (const { label, regex } of forbiddenPatterns) {
+        expect(
+          regex.test(stripped),
+          `Zero-network guard violated (${label}) in ${path.relative(SRC_ROOT, filePath)}`
+        ).toBe(false);
+      }
+    }
+  });
 });

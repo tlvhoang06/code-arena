@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  FlipCountdownTimer,
+  GridBeamBackdrop,
+  JudgeProgressBar,
+  MatchmakingRadar,
+  RollingNumber,
+  RoomCodeInput,
+  type RoomCodeStatus,
+} from './index';
+
+describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
+  it('GridBeamBackdrop renders children and handles pointer events safely without canvas context', () => {
+    const { container } = render(
+      <GridBeamBackdrop data-testid="grid-backdrop">
+        <span>Arena Hero Content</span>
+      </GridBeamBackdrop>
+    );
+
+    expect(screen.getByText('Arena Hero Content')).toBeInTheDocument();
+    const wrapper = screen.getByTestId('grid-backdrop');
+    fireEvent.pointerMove(wrapper, { clientX: 80, clientY: 60 });
+    expect(wrapper.style.getPropertyValue('--mx')).not.toBe('');
+    fireEvent.pointerLeave(wrapper);
+    expect(wrapper.style.getPropertyValue('--mx')).toBe('-240px');
+    expect(container.querySelector('canvas')).toBeInTheDocument();
+  });
+
+  it('RoomCodeInput normalizes alphanumeric input, supports 6-char paste onComplete, and marks aria-invalid on error', async () => {
+    const onComplete = vi.fn();
+
+    function Harness({ status = 'idle' }: { status?: RoomCodeStatus }) {
+      const [code, setCode] = useState('');
+      return (
+        <RoomCodeInput
+          value={code}
+          onChange={setCode}
+          onComplete={onComplete}
+          status={status}
+          message={status === 'error' ? 'Invalid room code' : undefined}
+        />
+      );
+    }
+
+    const { rerender } = render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'Room code' }) as HTMLInputElement;
+
+    fireEvent.paste(input, {
+      clipboardData: {
+        getData: () => 'ab-12!cd',
+      },
+    });
+
+    expect(input.value).toBe('AB12CD');
+    expect(onComplete).toHaveBeenCalledWith('AB12CD');
+
+    rerender(<Harness status="error" />);
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent('Invalid room code');
+  });
+
+  it('JudgeProgressBar switches from indeterminate QUEUED to determinate RUNNING/COMPLETED with steps', () => {
+    const { rerender } = render(<JudgeProgressBar status="QUEUED" total={10} />);
+    const bar = screen.getByRole('progressbar');
+    expect(bar).not.toHaveAttribute('aria-valuenow');
+    expect(screen.getByText('Queued')).toBeInTheDocument();
+
+    rerender(
+      <JudgeProgressBar
+        status="RUNNING"
+        passed={4}
+        total={10}
+        steps={[{ id: '1', label: 'Compile C++17', time: '00:01', state: 'done' }]}
+      />
+    );
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+    expect(screen.getByText('4/10 test cases')).toBeInTheDocument();
+    expect(screen.getByText('Compile C++17')).toBeInTheDocument();
+
+    rerender(
+      <JudgeProgressBar status="COMPLETED" verdict="ACCEPTED" passed={10} total={10} />
+    );
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByText('ACCEPTED')).toBeInTheDocument();
+  });
+
+  it('RollingNumber renders formatted numeric value and signed delta indicator', () => {
+    const { rerender } = render(
+      <RollingNumber value={1420} delta={16} deltaLabel="1v1 Ranked" />
+    );
+    expect(screen.getByRole('img', { name: '1,420' })).toBeInTheDocument();
+    expect(screen.getByText('+16')).toBeInTheDocument();
+    expect(screen.getByText('1v1 Ranked')).toBeInTheDocument();
+
+    rerender(<RollingNumber value={1406} delta={-14} />);
+    expect(screen.getByRole('img', { name: '1,406' })).toBeInTheDocument();
+    expect(screen.getByText('-14')).toBeInTheDocument();
+  });
+
+  it('FlipCountdownTimer formats MM:SS and HH:MM:SS, clamps negative values, and shifts color thresholds', () => {
+    const { rerender } = render(
+      <FlipCountdownTimer remainingSeconds={300} totalSeconds={600} showProgress />
+    );
+    expect(screen.getByRole('timer')).toHaveAttribute('aria-label', 'Time remaining: 05:00');
+
+    rerender(<FlipCountdownTimer remainingSeconds={3905} />);
+    expect(screen.getByRole('timer')).toHaveAttribute('aria-label', 'Time remaining: 01:05:05');
+
+    rerender(<FlipCountdownTimer remainingSeconds={-12} />);
+    expect(screen.getByRole('timer')).toHaveAttribute('aria-label', 'Time remaining: 00:00');
+  });
+
+  it('MatchmakingRadar renders ELO tolerance, status text, and triggers candidate selection', () => {
+    const onSelect = vi.fn();
+
+    render(
+      <MatchmakingRadar
+        eloRating={1420}
+        tolerance={150}
+        elapsedSeconds={32}
+        candidates={[
+          { id: 'c1', label: 'coder_b', elo: 1445, angleDeg: 45, distanceRatio: 0.6, state: 'detected' },
+        ]}
+        onCandidateSelect={onSelect}
+      />
+    );
+
+    expect(screen.getByText('ELO 1420 ±150')).toBeInTheDocument();
+    expect(screen.getByText('00:32')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'coder_b (ELO 1445)' }));
+    expect(onSelect).toHaveBeenCalledWith('c1');
+  });
+});

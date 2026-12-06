@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Bell,
   ChevronDown,
@@ -37,10 +37,16 @@ import {
   DropdownMenuTrigger,
   EmptyState,
   ErrorState,
+  FlipCountdownTimer,
+  GridBeamBackdrop,
   Input,
+  JudgeProgressBar,
   Label,
   LoadingState,
   MascotSlot,
+  MatchmakingRadar,
+  RollingNumber,
+  RoomCodeInput,
   Select,
   SelectContent,
   SelectItem,
@@ -61,7 +67,9 @@ import {
   TooltipContent,
   TooltipTrigger,
   toast,
+  type JudgeProgressStatus,
   type MascotMood,
+  type RoomCodeStatus,
 } from '@/shared/ui';
 
 const MASCOT_MOODS: MascotMood[] = ['idle', 'waiting', 'celebrate', 'error', 'empty'];
@@ -88,6 +96,44 @@ export default function UiKitShowcasePage() {
   const [language, setLanguage] = useState('cpp');
   const [activeTab, setActiveTab] = useState('statement');
   const [dialogOpen, setDialogOpen] = useState(false);
+
+  const [demoElo, setDemoElo] = useState(1420);
+  const [demoDelta, setDemoDelta] = useState(16);
+  const [roomCode, setRoomCode] = useState('');
+  const [roomStatus, setRoomStatus] = useState<RoomCodeStatus>('idle');
+  const [judgeStage, setJudgeStage] = useState<0 | 1 | 2 | 3>(1);
+  const [timerSeconds, setTimerSeconds] = useState(15);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [radarScanning, setRadarScanning] = useState(true);
+  const [matchedId, setMatchedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!timerRunning || timerSeconds <= 0) return;
+    const id = window.setInterval(() => {
+      setTimerSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [timerRunning, timerSeconds]);
+
+  const judgeConfigs: ReadonlyArray<{
+    status: JudgeProgressStatus;
+    verdict?: string;
+    passed: number;
+    total: number;
+  }> = [
+    { status: 'QUEUED', passed: 0, total: 10 },
+    { status: 'RUNNING', passed: 4, total: 10 },
+    { status: 'COMPLETED', verdict: 'ACCEPTED', passed: 10, total: 10 },
+    { status: 'COMPLETED', verdict: 'WRONG_ANSWER', passed: 6, total: 10 },
+  ];
+  const currentJudge = judgeConfigs[judgeStage];
+
+  const handleRoomComplete = (code: string) => {
+    setRoomStatus('checking');
+    window.setTimeout(() => {
+      setRoomStatus(code === 'CODE99' ? 'valid' : 'error');
+    }, 500);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -371,6 +417,210 @@ export default function UiKitShowcasePage() {
           </div>
         </CardContent>
       </Card>
+
+      <section aria-label="Arena interactive blocks" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-ink-primary">
+              Arena Interactive Blocks (Lucian MIT Wave 1)
+            </h2>
+            <p className="text-xs text-ink-muted">
+              6 khối tương tác đã chuyển sang React + --ca-* tokens (Zero External Network).
+            </p>
+          </div>
+          <Badge tone="brand" mono>
+            6 blocks ready
+          </Badge>
+        </div>
+
+        <GridBeamBackdrop className="p-6">
+          <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-1.5">
+              <Badge tone="brand" mono>
+                #226 GRID BEAM + #098 ODOMETER
+              </Badge>
+              <h3 className="text-lg font-bold text-ink-primary">
+                Competitive ELO Rating Live Meter
+              </h3>
+              <RollingNumber
+                value={demoElo}
+                delta={demoDelta}
+                deltaLabel="vs last match"
+                size="lg"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="tactile"
+                size="sm"
+                onClick={() => {
+                  setDemoElo((v) => v + 16);
+                  setDemoDelta(16);
+                }}
+              >
+                Win (+16 ELO)
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setDemoElo((v) => Math.max(400, v - 14));
+                  setDemoDelta(-14);
+                }}
+              >
+                Loss (-14 ELO)
+              </Button>
+            </div>
+          </div>
+        </GridBeamBackdrop>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>RoomCodeInput (#026)</CardTitle>
+              <CardDescription>
+                Nhập <span className="font-mono text-ink-primary">CODE99</span> để hợp lệ; mã khác sẽ lắc báo lỗi.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <RoomCodeInput
+                value={roomCode}
+                onChange={(val) => {
+                  setRoomCode(val);
+                  if (roomStatus !== 'idle') setRoomStatus('idle');
+                }}
+                onComplete={handleRoomComplete}
+                status={roomStatus}
+                message={
+                  roomStatus === 'valid'
+                    ? 'Room verified — ready to join'
+                    : roomStatus === 'error'
+                      ? 'Room code does not match (try CODE99)'
+                      : roomStatus === 'checking'
+                        ? 'Checking room code...'
+                        : 'Paste or type 6 alphanumeric characters'
+                }
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>FlipCountdownTimer (#100)</CardTitle>
+              <CardDescription>
+                Đếm ngược lật số; tự chuyển cam ≤60s và đỏ ≤10s.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <FlipCountdownTimer
+                remainingSeconds={timerSeconds}
+                totalSeconds={60}
+                running={timerRunning}
+                showProgress
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setTimerRunning((v) => !v)}
+                >
+                  {timerRunning ? 'Pause' : 'Start'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setTimerSeconds((v) => Math.max(0, v - 5))}
+                >
+                  -5s
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setTimerSeconds(15);
+                  }}
+                >
+                  Reset 15s
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <JudgeProgressBar
+            status={currentJudge.status}
+            verdict={currentJudge.verdict}
+            passed={currentJudge.passed}
+            total={currentJudge.total}
+            subtitle="CPP17 · Two Sum (#083)"
+            steps={[
+              { id: 's1', label: 'Compile binary in go-judge', time: '00:01', state: 'done' },
+              {
+                id: 's2',
+                label: 'Run hidden test batch',
+                time: '00:02',
+                state:
+                  currentJudge.status === 'QUEUED'
+                    ? 'running'
+                    : currentJudge.verdict === 'WRONG_ANSWER'
+                      ? 'error'
+                      : 'done',
+              },
+            ]}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setJudgeStage((s) => ((s + 1) % 4) as 0 | 1 | 2 | 3)}
+              >
+                Cycle State
+              </Button>
+            }
+          />
+
+          <MatchmakingRadar
+            scanning={radarScanning}
+            eloRating={demoElo}
+            tolerance={100}
+            elapsedSeconds={24}
+            candidates={[
+              {
+                id: 'c1',
+                label: 'coder_b',
+                elo: 1435,
+                angleDeg: 45,
+                distanceRatio: 0.58,
+                state: matchedId === 'c1' ? 'matched' : 'detected',
+              },
+              {
+                id: 'c2',
+                label: 'pro_coder',
+                elo: 1510,
+                angleDeg: 215,
+                distanceRatio: 0.72,
+                state: matchedId === 'c2' ? 'connecting' : 'detected',
+              },
+            ]}
+            onCandidateSelect={(id) => setMatchedId((prev) => (prev === id ? null : id))}
+            action={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setRadarScanning((v) => !v)}
+              >
+                {radarScanning ? 'Stop Scan' : 'Start Scan'}
+              </Button>
+            }
+          />
+        </div>
+      </section>
 
       <section aria-label="Data table preview" className="flex flex-col gap-2">
         <h2 className="text-base font-semibold text-ink-primary">Table Primitive</h2>

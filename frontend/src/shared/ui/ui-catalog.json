@@ -409,12 +409,106 @@
     },
     {
       "name": "ErrorState",
+      "tier": "primitive",
       "importPath": "@/shared/ui",
       "directImportPath": "@/shared/ui/ErrorState",
       "exports": ["ErrorState"],
       "variants": {},
       "props": ["title", "message", "onRetry", "mascot"],
       "usage": "DoD-required error recovery panel with MascotSlot, failure message, and optional retry handler."
+    },
+    {
+      "name": "GridBeamBackdrop",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #226 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/GridBeamBackdrop",
+      "exports": ["GridBeamBackdrop"],
+      "variants": {},
+      "props": ["cellSize", "showBeams", "showSpotlight", "children", "className"],
+      "usage": "Fluid grid backdrop with pointer emerald spotlight and orthogonal canvas light beams for Arena hero cards."
+    },
+    {
+      "name": "RoomCodeInput",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #026 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RoomCodeInput",
+      "exports": ["RoomCodeInput"],
+      "variants": {
+        "mode": ["alphanumeric", "numeric"],
+        "status": ["idle", "checking", "valid", "error"]
+      },
+      "props": ["value", "onChange", "onComplete", "length", "mode", "status", "message", "disabled", "ariaLabel"],
+      "usage": "6-character segmented code input with paste support, wave checking animation, and error shake for Private Room codes."
+    },
+    {
+      "name": "JudgeProgressBar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #083 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/JudgeProgressBar",
+      "exports": ["JudgeProgressBar"],
+      "variants": {
+        "status": ["QUEUED", "RUNNING", "COMPLETED", "SYSTEM_ERROR"]
+      },
+      "props": ["status", "verdict", "passed", "total", "title", "subtitle", "metaText", "steps", "action"],
+      "usage": "go-judge submission progress card morphing smoothly from indeterminate queue bars to determinate test-case execution."
+    },
+    {
+      "name": "RollingNumber",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #098 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RollingNumber",
+      "exports": ["RollingNumber"],
+      "variants": {
+        "size": ["sm", "md", "lg"]
+      },
+      "props": ["value", "prefix", "suffix", "delta", "deltaLabel", "size", "ariaLabel"],
+      "usage": "Odometer-style numeric display with individual rolling digit columns and signed ELO delta indicator."
+    },
+    {
+      "name": "FlipCountdownTimer",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #100 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/FlipCountdownTimer",
+      "exports": ["FlipCountdownTimer"],
+      "variants": {
+        "size": ["sm", "md"]
+      },
+      "props": [
+        "remainingSeconds",
+        "totalSeconds",
+        "urgentThresholdSeconds",
+        "criticalThresholdSeconds",
+        "label",
+        "size",
+        "running",
+        "showProgress"
+      ],
+      "usage": "Split-flap countdown timer with urgent/critical thresholds and optional remaining-ratio bar for 1v1 matches and contests."
+    },
+    {
+      "name": "MatchmakingRadar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #186 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/MatchmakingRadar",
+      "exports": ["MatchmakingRadar"],
+      "variants": {},
+      "props": [
+        "scanning",
+        "eloRating",
+        "tolerance",
+        "elapsedSeconds",
+        "statusText",
+        "candidates",
+        "onCandidateSelect",
+        "action"
+      ],
+      "usage": "Interactive matchmaking radar showing expanding ELO search tolerance and opponent lock-on signals."
     }
   ]
 }

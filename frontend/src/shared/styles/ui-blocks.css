@@ -1,0 +1,287 @@
+/* Scoped motion and geometric helpers for CodeArena interactive UI blocks.
+ * All colors derive strictly from --ca-* tokens in theme.css (Zero External Network).
+ */
+
+/* --- GridBeamBackdrop (#226) --- */
+.ca-grid-base {
+  background-image:
+    linear-gradient(var(--ca-border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ca-border-subtle) 1px, transparent 1px);
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(80% 78% at 50% 45%, #000, transparent);
+  mask-image: radial-gradient(80% 78% at 50% 45%, #000, transparent);
+}
+
+.ca-grid-spotlight {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ca-brand) 45%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ca-brand) 45%, transparent) 1px, transparent 1px);
+  background-position: -1px -1px;
+  -webkit-mask-image: radial-gradient(110px 110px at var(--mx, -240px) var(--my, -240px), #000, transparent);
+  mask-image: radial-gradient(110px 110px at var(--mx, -240px) var(--my, -240px), #000, transparent);
+  transition: opacity 240ms ease-out;
+}
+
+/* --- RoomCodeInput (#026) --- */
+@keyframes ca-otp-in {
+  from {
+    transform: translateY(65%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes ca-otp-wave {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ca-otp-shake {
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes ca-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ca-otp-digit {
+  display: inline-block;
+  animation: ca-otp-in 260ms cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.ca-otp-caret::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 26%;
+  bottom: 26%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ca-brand);
+  animation: ca-caret-blink 1s steps(1) infinite;
+}
+
+.ca-otp-checking {
+  animation: ca-otp-wave 480ms cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.ca-otp-shake {
+  animation: ca-otp-shake 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --- JudgeProgressBar (#083) --- */
+@keyframes ca-queue-a {
+  0% {
+    left: -35%;
+    right: 100%;
+  }
+  60%,
+  100% {
+    left: 100%;
+    right: -90%;
+  }
+}
+
+@keyframes ca-queue-b {
+  0% {
+    left: -200%;
+    right: 100%;
+  }
+  60%,
+  100% {
+    left: 107%;
+    right: -8%;
+  }
+}
+
+@keyframes ca-log-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ca-status-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.ca-queue-seg-a {
+  animation: ca-queue-a 1.6s cubic-bezier(0.65, 0.05, 0.35, 1) infinite;
+}
+
+.ca-queue-seg-b {
+  animation: ca-queue-b 1.6s cubic-bezier(0.25, 0.6, 0.4, 1) 0.55s infinite;
+}
+
+.ca-log-item {
+  animation: ca-log-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ca-status-pulse {
+  animation: ca-status-pulse 1.2s ease-in-out infinite;
+}
+
+/* --- RollingNumber (#098) --- */
+.ca-odometer-mask {
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+
+.ca-odometer-col {
+  transform: translateY(calc(var(--ca-digit, 0) * -1em));
+  transition: transform 650ms cubic-bezier(0.3, 1.2, 0.5, 1);
+  transition-delay: calc(var(--ca-col-index, 0) * 35ms);
+}
+
+/* --- FlipCountdownTimer (#100) --- */
+@keyframes ca-flip-top-key {
+  0% {
+    transform: perspective(280px) rotateX(0deg);
+  }
+  100% {
+    transform: perspective(280px) rotateX(-90deg);
+  }
+}
+
+@keyframes ca-flip-bottom-key {
+  0% {
+    transform: perspective(280px) rotateX(90deg);
+  }
+  100% {
+    transform: perspective(280px) rotateX(0deg);
+  }
+}
+
+@keyframes ca-timer-shake {
+  20% {
+    transform: translateX(-5px) rotate(-1deg);
+  }
+  45% {
+    transform: translateX(4px) rotate(1deg);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes ca-colon-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.ca-flip-top-anim {
+  transform-origin: 50% 100%;
+  animation: ca-flip-top-key 220ms cubic-bezier(0.55, 0, 0.9, 0.6) forwards;
+}
+
+.ca-flip-bottom-anim {
+  transform-origin: 50% 0%;
+  animation: ca-flip-bottom-key 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 180ms both;
+}
+
+.ca-timer-shake {
+  animation: ca-timer-shake 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ca-colon-blink {
+  animation: ca-colon-blink 1s steps(1) infinite;
+}
+
+/* --- MatchmakingRadar (#186) --- */
+@keyframes ca-radar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ca-radar-wave {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.25);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes ca-radar-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes ca-radar-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.ca-radar-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 260deg,
+    color-mix(in srgb, var(--ca-brand) 34%, transparent) 354deg,
+    var(--ca-brand) 359deg,
+    transparent 360deg
+  );
+  animation: ca-radar-spin 1.8s linear infinite;
+}
+
+.ca-radar-wave {
+  animation: ca-radar-wave 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+.ca-radar-wave-delayed {
+  animation: ca-radar-wave 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) 0.9s infinite;
+}
+
+.ca-radar-ping::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid var(--ca-brand);
+  animation: ca-radar-ping 900ms ease-out;
+}
+
+.ca-radar-flow {
+  stroke-dasharray: 4 8;
+  animation: ca-radar-flow 0.6s linear infinite;
+}
