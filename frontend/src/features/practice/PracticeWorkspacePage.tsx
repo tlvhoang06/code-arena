@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiClientError } from '@/core/api/httpClient';
 import type {
   ProblemDetail,
-  SubmissionDetail,
   SubmissionLanguage,
   SubmissionStatus,
   SubmissionVerdict,
@@ -33,7 +32,7 @@ import { MonacoCodeEditor, validateSourceCode } from './MonacoCodeEditor';
 import { createSubmission, getProblemDetail, parsePositiveProblemId } from './practiceApi';
 import { SubmissionHistoryPanel } from './SubmissionHistoryPanel';
 import { getVerdictTone } from './SubmissionSourceDialog';
-import { watchSubmission } from './submissionRealtime';
+import { watchSubmission, type SubmissionRealtimeUpdate } from './submissionRealtime';
 
 interface ActiveJudgeState {
   submissionId: number;
@@ -81,6 +80,11 @@ export function PracticeWorkspacePage() {
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   const watchCleanupRef = useRef<(() => void) | null>(null);
+  const isMountedRef = useRef(true);
+  const activeProblemIdRef = useRef<number | null>(parsedId);
+  const submitSeqRef = useRef(0);
+
+  activeProblemIdRef.current = parsedId;
 
   const stopWatching = useCallback(() => {
     if (watchCleanupRef.current) {
@@ -90,7 +94,10 @@ export function PracticeWorkspacePage() {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
+      submitSeqRef.current += 1;
       stopWatching();
     };
   }, [stopWatching]);
@@ -100,15 +107,23 @@ export function PracticeWorkspacePage() {
     setLoadError(null);
     try {
       const detail = await getProblemDetail(id);
+      if (!isMountedRef.current || activeProblemIdRef.current !== id) {
+        return;
+      }
       setProblem(detail);
     } catch (err) {
+      if (!isMountedRef.current || activeProblemIdRef.current !== id) {
+        return;
+      }
       setLoadError(
         err instanceof ApiClientError
           ? err.message
           : 'Không thể tải nội dung bài toán.'
       );
     } finally {
-      setLoading(false);
+      if (isMountedRef.current && activeProblemIdRef.current === id) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -176,19 +191,38 @@ export function PracticeWorkspacePage() {
     toast.info(message);
   };
 
-  const applySubmissionUpdate = useCallback((detail: SubmissionDetail) => {
-    setJudgeState({
+  const applySubmissionUpdate = useCallback((detail: SubmissionRealtimeUpdate) => {
+    if (!isMountedRef.current) {
+      return;
+    }
+    setJudgeState((prev) => ({
       submissionId: detail.id,
       status: detail.status,
-      verdict: detail.verdict,
-      executionTimeMs: detail.executionTimeMs,
-      memoryUsedKb: detail.memoryUsedKb,
-      passedTestCases: detail.passedTestCases,
-      totalTestCases: detail.totalTestCases,
-      compileOutput: detail.compileOutput,
-      errorMessage: detail.errorMessage,
+      verdict: detail.verdict !== undefined ? detail.verdict : (prev?.verdict ?? null),
+      executionTimeMs:
+        detail.executionTimeMs !== undefined
+          ? detail.executionTimeMs
+          : (prev?.executionTimeMs ?? null),
+      memoryUsedKb:
+        detail.memoryUsedKb !== undefined
+          ? detail.memoryUsedKb
+          : (prev?.memoryUsedKb ?? null),
+      passedTestCases:
+        detail.passedTestCases !== undefined
+          ? detail.passedTestCases
+          : (prev?.passedTestCases ?? null),
+      totalTestCases:
+        detail.totalTestCases !== undefined
+          ? detail.totalTestCases
+          : (prev?.totalTestCases ?? null),
+      compileOutput:
+        detail.compileOutput !== undefined
+          ? detail.compileOutput
+          : (prev?.compileOutput ?? null),
+      errorMessage:
+        detail.errorMessage !== undefined ? detail.errorMessage : (prev?.errorMessage ?? null),
       timedOut: false,
-    });
+    }));
     if (detail.status === 'COMPLETED' || detail.status === 'SYSTEM_ERROR') {
       setHistoryRefreshKey((k) => k + 1);
     }
@@ -202,18 +236,29 @@ export function PracticeWorkspacePage() {
       return;
     }
 
+    const targetProblemId = parsedId;
+    const requestSeq = ++submitSeqRef.current;
+
     setValidationError(null);
     setSubmitting(true);
     stopWatching();
 
     try {
       const created = await createSubmission({
-        problemId: parsedId,
+        problemId: targetProblemId,
         language,
         sourceCode: code,
         matchId: null,
         contestId: null,
       });
+
+      if (
+        !isMountedRef.current ||
+        activeProblemIdRef.current !== targetProblemId ||
+        submitSeqRef.current !== requestSeq
+      ) {
+        return;
+      }
 
       setConsoleTab('verdict');
       setJudgeState({
@@ -232,6 +277,9 @@ export function PracticeWorkspacePage() {
       watchCleanupRef.current = watchSubmission(created.id, {
         onUpdate: applySubmissionUpdate,
         onTimeout: () => {
+          if (!isMountedRef.current || activeProblemIdRef.current !== targetProblemId) {
+            return;
+          }
           setJudgeState((prev) =>
             prev ? { ...prev, timedOut: true } : prev
           );
@@ -239,6 +287,9 @@ export function PracticeWorkspacePage() {
         },
       });
     } catch (err) {
+      if (!isMountedRef.current || activeProblemIdRef.current !== targetProblemId) {
+        return;
+      }
       const msg =
         err instanceof ApiClientError
           ? err.message
@@ -246,7 +297,9 @@ export function PracticeWorkspacePage() {
       setValidationError(msg);
       toast.error(msg);
     } finally {
-      setSubmitting(false);
+      if (isMountedRef.current && activeProblemIdRef.current === targetProblemId) {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -546,12 +599,12 @@ export function PracticeWorkspacePage() {
                     {judgeState.verdict}
                   </Badge>
                 ) : null}
-                {judgeState.executionTimeMs !== null ? (
+                {judgeState.executionTimeMs != null ? (
                   <Badge tone="info" mono>
                     {judgeState.executionTimeMs} ms
                   </Badge>
                 ) : null}
-                {judgeState.memoryUsedKb !== null ? (
+                {judgeState.memoryUsedKb != null ? (
                   <Badge tone="info" mono>
                     {judgeState.memoryUsedKb} KB
                   </Badge>

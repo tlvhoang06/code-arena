@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { RecentMatchSummary } from '@/core/types/api';
 import {
@@ -75,6 +75,10 @@ export function ProfileSummaryCard({
   actions,
 }: ProfileSummaryCardProps) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
   const totalMatches = winsCount + lossesCount + drawsCount;
   const winRate =
     totalMatches > 0 ? `${((winsCount / totalMatches) * 100).toFixed(1)}%` : '0.0%';

@@ -289,7 +289,9 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span className="ca-tabular tabular-nums">
               {isBookmarks
-                ? `Hiển thị ${visibleProblems.length} bài toán đã đánh dấu`
+                ? totalElements > 100
+                  ? `Hiển thị ${visibleProblems.length} bài toán đã đánh dấu (trong 100 bài đầu tiên)`
+                  : `Hiển thị ${visibleProblems.length} bài toán đã đánh dấu`
                 : `Tổng ${totalElements} bài toán`}
             </span>
             <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
@@ -371,12 +373,17 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                         {problem.eloDifficulty}
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {tags.map((tag) => (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {tags.slice(0, 2).map((tag) => (
                             <Badge key={tag} tone="neutral">
                               {tag}
                             </Badge>
                           ))}
+                          {tags.length > 2 ? (
+                            <span className="text-xs text-ink-muted ca-tabular tabular-nums">
+                              +{tags.length - 2}
+                            </span>
+                          ) : null}
                         </div>
                       </TableCell>
                       <TableCell className="text-right font-mono text-xs ca-tabular tabular-nums text-ink-muted">

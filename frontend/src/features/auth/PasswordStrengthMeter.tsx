@@ -101,7 +101,7 @@ export function PasswordStrengthMeter({ password }: PasswordStrengthMeterProps) 
             )}
           >
             {rule.ok ? (
-              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-success text-[#032219]">
+              <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-success text-brand-foreground">
                 <Check className="size-3 stroke-[2.5]" aria-hidden="true" />
               </span>
             ) : (

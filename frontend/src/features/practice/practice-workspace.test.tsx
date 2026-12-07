@@ -18,6 +18,9 @@ import { Toaster } from '@/shared/ui';
 const stompTracker = {
   activatedCount: 0,
   deactivatedCount: 0,
+  lastBrokerUrl: '',
+  lastCallback: null as ((frame: { body: string }) => void) | null,
+  lastOnConnect: null as (() => void) | null,
 };
 
 vi.mock('@monaco-editor/react', () => ({
@@ -52,10 +55,16 @@ vi.mock('@stomp/stompjs', () => ({
     onConnect?: () => void;
     onStompError?: () => void;
     onWebSocketError?: () => void;
+    constructor(opts?: { brokerURL?: string; onConnect?: () => void }) {
+      stompTracker.lastBrokerUrl = opts?.brokerURL ?? '';
+      this.onConnect = opts?.onConnect;
+      stompTracker.lastOnConnect = opts?.onConnect ?? null;
+    }
     activate() {
       stompTracker.activatedCount += 1;
     }
-    subscribe() {
+    subscribe(_dest: string, cb: (frame: { body: string }) => void) {
+      stompTracker.lastCallback = cb;
       return { unsubscribe: vi.fn() };
     }
     async deactivate() {
@@ -65,6 +74,10 @@ vi.mock('@stomp/stompjs', () => ({
 }));
 
 import { PracticeWorkspacePage } from './PracticeRoutes';
+import {
+  normalizeWsUrl,
+  parseSubmissionStompMessage,
+} from './submissionRealtime';
 
 const CODER_USER: AuthUser = {
   id: 7,
@@ -133,6 +146,9 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
     localStorage.setItem('codearena.auth.user', JSON.stringify(CODER_USER));
     stompTracker.activatedCount = 0;
     stompTracker.deactivatedCount = 0;
+    stompTracker.lastBrokerUrl = '';
+    stompTracker.lastCallback = null;
+    stompTracker.lastOnConnect = null;
   });
 
   afterEach(() => {
@@ -452,8 +468,9 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
     });
     expect(await screen.findByText('#702')).toBeInTheDocument();
 
-    // Click row #701 -> opens SubmissionSourceDialog
-    fireEvent.click(screen.getByText('#701').closest('tr')!);
+    // Open row #701 via keyboard Enter -> opens SubmissionSourceDialog
+    const row = screen.getByText('#701').closest('tr')!;
+    fireEvent.keyDown(row, { key: 'Enter' });
     expect(await screen.findByText(/std::cout << "0 1"/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /sao chép mã nguồn/i })).toBeInTheDocument();
   });
@@ -472,5 +489,151 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
     expect(screen.getByTestId('workspace-shell')).toBeInTheDocument();
     expect(await screen.findByRole('alert')).toHaveTextContent(/id bài toán không hợp lệ/i);
     expect(problemCalls).toBe(0);
+  });
+
+  it('normalizes wsUrl, unwraps STOMP envelope (§9.1), hydrates compileOutput on terminal error, and stops timers', async () => {
+    expect(normalizeWsUrl('http://localhost:8080/ws')).toBe('ws://localhost:8080/ws');
+    expect(normalizeWsUrl('https://arena.dev/ws')).toBe('wss://arena.dev/ws');
+
+    const parsed = parseSubmissionStompMessage(
+      JSON.stringify({
+        type: 'SUBMISSION_COMPLETED',
+        serverTime: '2026-12-07T04:30:00Z',
+        data: {
+          submissionId: 610,
+          status: 'COMPLETED',
+          verdict: 'ACCEPTED',
+          executionTimeMs: 45,
+          memoryUsedKb: 3200,
+          passedTestCases: 10,
+          totalTestCases: 10,
+        },
+      }),
+      610
+    );
+    expect(parsed).toMatchObject({
+      id: 610,
+      status: 'COMPLETED',
+      verdict: 'ACCEPTED',
+      executionTimeMs: 45,
+      memoryUsedKb: 3200,
+      passedTestCases: 10,
+      totalTestCases: 10,
+    });
+
+    let hydrateCalls = 0;
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/problems/1') {
+        return { data: SAMPLE_PROBLEM_DETAIL, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/submissions' && config.method === 'post') {
+        const created: CreateSubmissionResponse = {
+          id: 611,
+          userId: 7,
+          problemId: 1,
+          language: 'CPP17',
+          status: 'QUEUED',
+          matchId: null,
+          contestId: null,
+          submittedAt: '2026-12-07T04:30:00Z',
+        };
+        return { data: created, status: 202, statusText: 'Accepted', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/submissions/611') {
+        hydrateCalls += 1;
+        const detail: SubmissionDetail = {
+          id: 611,
+          userId: 7,
+          problemId: 1,
+          language: 'CPP17',
+          sourceCode: 'broken()',
+          status: 'COMPLETED',
+          verdict: 'COMPILATION_ERROR',
+          executionTimeMs: null,
+          memoryUsedKb: null,
+          passedTestCases: 0,
+          totalTestCases: 10,
+          compileOutput: "stomp-hydrated.cpp:1: error: 'broken' was not declared",
+          errorMessage: null,
+          matchId: null,
+          contestId: null,
+          submittedAt: '2026-12-07T04:30:00Z',
+          judgedAt: '2026-12-07T04:30:01Z',
+        };
+        return { data: detail, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    renderWorkspace('/practice/solve/1');
+    expect(await screen.findByText('Two Sum Arena')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /nộp bài/i }));
+    await waitFor(() => {
+      expect(stompTracker.activatedCount).toBe(1);
+    });
+    expect(stompTracker.lastBrokerUrl).toMatch(/^ws:\/\//);
+
+    // Connect STOMP and emit contract §9.1 SUBMISSION_COMPLETED without compileOutput
+    stompTracker.lastOnConnect?.();
+    stompTracker.lastCallback?.({
+      body: JSON.stringify({
+        type: 'SUBMISSION_COMPLETED',
+        serverTime: '2026-12-07T04:30:01Z',
+        data: {
+          submissionId: 611,
+          status: 'COMPLETED',
+          verdict: 'COMPILATION_ERROR',
+          passedTestCases: 0,
+          totalTestCases: 10,
+        },
+      }),
+    });
+
+    expect(
+      await screen.findByText(/stomp-hydrated\.cpp:1: error/i)
+    ).toBeInTheDocument();
+    expect(hydrateCalls).toBe(1);
+    expect(stompTracker.deactivatedCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it('does not leak watchSubmission timers when unmounted while POST /submissions is in-flight', async () => {
+    let resolvePost!: (val: unknown) => void;
+    const postPromise = new Promise((resolve) => {
+      resolvePost = resolve;
+    });
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/problems/1') {
+        return { data: SAMPLE_PROBLEM_DETAIL, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/submissions' && config.method === 'post') {
+        const res = await postPromise;
+        return { data: res, status: 202, statusText: 'Accepted', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    const { unmount } = renderWorkspace('/practice/solve/1');
+    expect(await screen.findByText('Two Sum Arena')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /nộp bài/i }));
+    unmount();
+
+    resolvePost({
+      id: 999,
+      userId: 7,
+      problemId: 1,
+      language: 'CPP17',
+      status: 'QUEUED',
+      matchId: null,
+      contestId: null,
+      submittedAt: '2026-12-07T04:31:00Z',
+    });
+
+    await new Promise((r) => setTimeout(r, 30));
+    expect(stompTracker.activatedCount).toBe(0);
   });
 });

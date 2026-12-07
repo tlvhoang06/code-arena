@@ -168,8 +168,17 @@ export function SubmissionHistoryPanel({
               {items.map((item) => (
                 <TableRow
                   key={item.id}
-                  className="cursor-pointer hover:bg-elevated/60"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Xem chi tiết bài nộp #${item.id}`}
+                  className="cursor-pointer hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   onClick={() => setSelectedSubmissionId(item.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedSubmissionId(item.id);
+                    }
+                  }}
                 >
                   <TableCell className="font-mono text-xs ca-tabular tabular-nums text-brand">
                     #{item.id}

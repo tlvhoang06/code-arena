@@ -326,12 +326,12 @@
 
 .u438-b[data-state='success'] {
   background: var(--ca-success);
-  color: #032219;
+  color: var(--ca-brand-foreground);
 }
 
 .u438-b[data-state='error'] {
   background: var(--ca-danger);
-  color: #fffefe;
+  color: white;
   box-shadow: none;
 }
 
