@@ -1,38 +1,16 @@
 import { Route, Routes, useParams } from 'react-router-dom';
-import { AppFeatureStub, WorkspaceFeatureStub } from '@/core/router/FeatureStub';
+import { WorkspaceFeatureStub } from '@/core/router/FeatureStub';
+import { PracticeListPage } from './PracticeListPage';
 
 /**
  * Nested AppShell routes for the Practice module (`/practice/*`).
  */
 export function PracticeAppRoutes() {
-  const stubElement = (
-    <AppFeatureStub
-      title="Luyện tập (Practice Dojo)"
-      description="Kho bài tập thuật toán, bộ lọc độ khó/tag và lịch sử nộp bài."
-      owner="Nguyễn Ngọc Quang"
-      taskId="Task FE-03"
-      apiContractRef="docs/api-contract.md · §4 Practice & Submissions"
-      sectionTitle="Practice Dojo"
-    />
-  );
-
   return (
     <Routes>
-      <Route index element={stubElement} />
-      <Route
-        path="bookmarks"
-        element={
-          <AppFeatureStub
-            title="Practice Bookmarks"
-            description="Danh sách bài tập đánh dấu luyện tập lại."
-            owner="Nguyễn Ngọc Quang"
-            taskId="Task FE-03"
-            apiContractRef="docs/api-contract.md · §4 Practice & Submissions"
-            sectionTitle="Bookmarks"
-          />
-        }
-      />
-      <Route path="*" element={stubElement} />
+      <Route index element={<PracticeListPage mode="all" />} />
+      <Route path="bookmarks" element={<PracticeListPage mode="bookmarks" />} />
+      <Route path="*" element={<PracticeListPage mode="all" />} />
     </Routes>
   );
 }
