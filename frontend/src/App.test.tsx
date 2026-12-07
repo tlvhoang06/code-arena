@@ -1,11 +1,10 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY } from '@/core/auth';
 import type { AuthUser, HealthResponse, UserRole } from '@/core/types/api';
-import { toast } from '@/shared/ui';
 import { AppContent } from './App';
 
 const HEALTH_OK: HealthResponse = {
@@ -257,9 +256,8 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('button', { name: /tactile/i })).toBeInTheDocument();
   });
 
-  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and toast.info feedback on stub submit', async () => {
+  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and client validation on empty submit', async () => {
     setupMockApi({ healthOnline: true });
-    const toastSpy = vi.spyOn(toast, 'info').mockImplementation(() => '');
 
     const { unmount } = render(
       <MemoryRouter initialEntries={['/login']}>
@@ -270,7 +268,7 @@ describe('App routing & shell integration', () => {
     const loginUsername = screen.getByLabelText('Tên đăng nhập');
     expect(loginUsername).toHaveAttribute('spellcheck', 'false');
     fireEvent.submit(loginUsername.closest('form')!);
-    expect(toastSpy).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/đầy đủ tên đăng nhập/i);
     unmount();
 
     render(
@@ -286,7 +284,6 @@ describe('App routing & shell integration', () => {
     expect(registerEmail).toBeRequired();
 
     fireEvent.submit(registerUsername.closest('form')!);
-    expect(toastSpy).toHaveBeenCalledTimes(2);
-    toastSpy.mockRestore();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tên đăng nhập phải từ 3/i);
   });
 });

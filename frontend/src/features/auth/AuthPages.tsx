@@ -1,39 +1,161 @@
-import { ArrowLeft, LogIn, Swords, UserPlus } from 'lucide-react';
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, Swords } from 'lucide-react';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiClientError } from '@/core/api/httpClient';
 import { DevRoleSwitcher, useAuth } from '@/core/auth';
+import { cn } from '@/shared/lib/cn';
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
   MascotSlot,
+  MorphSubmitButton,
   toast,
+  type MorphSubmitState,
 } from '@/shared/ui';
+import { loginWithPassword, registerAccount, resolveSafeRedirect } from './authApi';
+import { PasswordStrengthMeter, evaluatePasswordStrength } from './PasswordStrengthMeter';
 
-function resolveSafeRedirect(rawRedirect: string | null): string {
-  if (!rawRedirect || !rawRedirect.startsWith('/') || rawRedirect.startsWith('//')) {
-    return '/';
-  }
-  return rawRedirect;
+function AnimatedEyeIcon({ visible }: { visible: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <g className="lid">
+        <path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z" />
+        <circle cx="10" cy="10" r="2.4" />
+      </g>
+      <g className="lash" aria-hidden={visible}>
+        <path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6" />
+      </g>
+    </svg>
+  );
+}
+
+interface FloatingFieldProps {
+  id: string;
+  name: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: 'text' | 'email' | 'password';
+  autoComplete?: string;
+  spellCheck?: boolean;
+  required?: boolean;
+  hasError?: boolean;
+  shakeKey?: number;
+  disabled?: boolean;
+  endAdornment?: React.ReactNode;
+}
+
+function FloatingField({
+  id,
+  name,
+  label,
+  value,
+  onChange,
+  type = 'text',
+  autoComplete,
+  spellCheck,
+  required,
+  hasError,
+  shakeKey = 0,
+  disabled,
+  endAdornment,
+}: FloatingFieldProps) {
+  return (
+    <div
+      key={hasError ? `err-${shakeKey}` : 'normal'}
+      className={cn(
+        'u403-f',
+        value.length > 0 && 'is-up',
+        hasError && 'is-err is-shake'
+      )}
+    >
+      <input
+        id={id}
+        name={name}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        autoComplete={autoComplete}
+        spellCheck={spellCheck}
+        required={required}
+        disabled={disabled}
+        aria-invalid={hasError ? 'true' : undefined}
+        className={cn('u403-in', endAdornment && 'pr-12')}
+      />
+      <label htmlFor={id} className="u403-lbl">
+        {label}
+      </label>
+      {endAdornment}
+    </div>
+  );
 }
 
 /**
- * Public login page shell ready for JWT authentication wiring in Task FE-02.
+ * Public login page wired to `POST /api/auth/login` with JWT persistence and Lucian #403/#438 interactions.
  */
 export function LoginPage() {
-  const { status } = useAuth();
+  const { status, login } = useAuth();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectTarget = resolveSafeRedirect(searchParams.get('redirect'));
+
+  const usernameId = useId();
+  const passwordId = useId();
+
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
+  const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
 
   if (status === 'authenticated') {
     return <Navigate to={redirectTarget} replace />;
   }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmedUsername = username.trim();
+
+    if (!trimmedUsername || !password) {
+      setErrorMessage('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+      setShakeCount((c) => c + 1);
+      setSubmitState('error');
+      return;
+    }
+
+    setSubmitState('loading');
+    setErrorMessage(null);
+
+    try {
+      const response = await loginWithPassword({
+        username: trimmedUsername,
+        password,
+      });
+      setSubmitState('success');
+      login(response.accessToken, response.user);
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      setSubmitState('error');
+      setShakeCount((c) => c + 1);
+      if (err instanceof ApiClientError) {
+        if (err.isNetworkError) {
+          setErrorMessage('Không thể kết nối máy chủ Backend. Vui lòng kiểm tra kết nối.');
+        } else {
+          setErrorMessage(err.message);
+        }
+      } else {
+        setErrorMessage('Đăng nhập thất bại. Vui lòng thử lại.');
+      }
+    }
+  };
+
+  const isBusy = submitState === 'loading' || submitState === 'success';
 
   return (
     <main className="min-h-dvh bg-app text-ink-primary flex flex-col items-center justify-center px-4 py-8">
@@ -63,48 +185,82 @@ export function LoginPage() {
                     <h1 className="text-xl font-bold tracking-tight">Đăng nhập CodeArena</h1>
                   </CardTitle>
                   <CardDescription>
-                    Phụ trách: Nguyễn Ngọc Quang · Task FE-02 · docs/api-contract.md
+                    Đăng nhập bằng tài khoản CodeArena để luyện tập và thi đấu
                   </CardDescription>
                 </div>
               </div>
-              <MascotSlot mood="idle" size="sm" />
+              <MascotSlot mood={errorMessage ? 'error' : 'idle'} size="sm" />
             </div>
           </CardHeader>
 
           <CardContent>
             <form
+              noValidate
               className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                toast.info('Luồng đăng nhập JWT sẽ được hoàn thiện trong Task FE-02.');
-              }}
+              onSubmit={(e) => void handleSubmit(e)}
             >
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="login-username">Tên đăng nhập</Label>
-                <Input
-                  id="login-username"
-                  name="username"
-                  placeholder="coder_handle"
-                  autoComplete="username"
-                  spellCheck={false}
-                />
-              </div>
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
+                >
+                  {errorMessage}
+                </div>
+              ) : null}
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="login-password">Mật khẩu</Label>
-                <Input
-                  id="login-password"
-                  name="password"
-                  type="password"
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                />
-              </div>
+              <FloatingField
+                id={usernameId}
+                name="username"
+                label="Tên đăng nhập"
+                value={username}
+                onChange={(val) => {
+                  setUsername(val);
+                  if (submitState === 'error') setSubmitState('idle');
+                }}
+                autoComplete="username"
+                spellCheck={false}
+                required
+                hasError={Boolean(errorMessage)}
+                shakeKey={shakeCount}
+                disabled={isBusy}
+              />
 
-              <Button type="submit" variant="tactile" className="w-full">
-                <LogIn aria-hidden="true" />
-                Đăng nhập
-              </Button>
+              <FloatingField
+                id={passwordId}
+                name="password"
+                label="Mật khẩu"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(val) => {
+                  setPassword(val);
+                  if (submitState === 'error') setSubmitState('idle');
+                }}
+                autoComplete="current-password"
+                required
+                hasError={Boolean(errorMessage)}
+                shakeKey={shakeCount}
+                disabled={isBusy}
+                endAdornment={
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
+                    aria-pressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="u403-eye absolute right-2 top-2 grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-elevated hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <AnimatedEyeIcon visible={showPassword} />
+                  </button>
+                }
+              />
+
+              <MorphSubmitButton
+                state={submitState}
+                idleLabel="Đăng nhập"
+                loadingLabel="Đang xác thực JWT..."
+                successLabel="Đăng nhập thành công"
+                errorLabel="Thử đăng nhập lại"
+                className="w-full"
+              />
             </form>
           </CardContent>
 
@@ -123,14 +279,109 @@ export function LoginPage() {
 }
 
 /**
- * Public registration page shell ready for JWT registration wiring in Task FE-02.
+ * Public registration page wired to `POST /api/auth/register` + auto-login and Lucian #404 strength bar.
  */
 export function RegisterPage() {
-  const { status } = useAuth();
+  const { status, login } = useAuth();
+  const navigate = useNavigate();
+
+  const usernameId = useId();
+  const emailId = useId();
+  const displayNameId = useId();
+  const passwordId = useId();
+
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [shakeCount, setShakeCount] = useState(0);
+  const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
+  const didRegisterRef = useRef(false);
 
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />;
+    return <Navigate to={didRegisterRef.current ? '/practice' : '/'} replace />;
   }
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim();
+    const trimmedDisplay = displayName.trim();
+    const pwEval = evaluatePasswordStrength(password);
+
+    if (trimmedUsername.length < 3 || trimmedUsername.length > 50) {
+      setErrorMessage('Tên đăng nhập phải từ 3 đến 50 ký tự.');
+      setShakeCount((c) => c + 1);
+      setSubmitState('error');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) || trimmedEmail.length > 255) {
+      setErrorMessage('Email không hợp lệ hoặc vượt quá 255 ký tự.');
+      setShakeCount((c) => c + 1);
+      setSubmitState('error');
+      return;
+    }
+
+    if (trimmedDisplay.length < 1 || trimmedDisplay.length > 100) {
+      setErrorMessage('Tên hiển thị bắt buộc và tối đa 100 ký tự.');
+      setShakeCount((c) => c + 1);
+      setSubmitState('error');
+      return;
+    }
+
+    if (!pwEval.isValidForContract) {
+      setErrorMessage('Mật khẩu phải có ít nhất 8 ký tự và chứa ít nhất 1 chữ số.');
+      setShakeCount((c) => c + 1);
+      setSubmitState('error');
+      return;
+    }
+
+    setSubmitState('loading');
+    setErrorMessage(null);
+
+    try {
+      await registerAccount({
+        username: trimmedUsername,
+        email: trimmedEmail,
+        displayName: trimmedDisplay,
+        password,
+      });
+    } catch (err) {
+      setSubmitState('error');
+      setShakeCount((c) => c + 1);
+      if (err instanceof ApiClientError) {
+        if (err.isNetworkError) {
+          setErrorMessage('Không thể kết nối máy chủ Backend. Vui lòng thử lại.');
+        } else {
+          setErrorMessage(err.message);
+        }
+      } else {
+        setErrorMessage('Đăng ký thất bại. Vui lòng kiểm tra lại thông tin.');
+      }
+      return;
+    }
+
+    try {
+      const loginResponse = await loginWithPassword({
+        username: trimmedUsername,
+        password,
+      });
+      setSubmitState('success');
+      didRegisterRef.current = true;
+      login(loginResponse.accessToken, loginResponse.user);
+      toast.success('Đăng ký thành công! Chào mừng đến với CodeArena.');
+      navigate('/practice', { replace: true });
+    } catch {
+      setSubmitState('success');
+      toast.info('Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.');
+      navigate('/login', { replace: true });
+    }
+  };
+
+  const isBusy = submitState === 'loading' || submitState === 'success';
 
   return (
     <main className="min-h-dvh bg-app text-ink-primary flex flex-col items-center justify-center px-4 py-8">
@@ -156,64 +407,116 @@ export function RegisterPage() {
                   <h1 className="text-xl font-bold tracking-tight">Đăng ký tài khoản</h1>
                 </CardTitle>
                 <CardDescription>
-                  Phụ trách: Nguyễn Ngọc Quang · Task FE-02 · docs/api-contract.md
+                  Tạo tài khoản CODER (khởi điểm 1200 ELO · Newbie)
                 </CardDescription>
               </div>
-              <MascotSlot mood="celebrate" size="sm" />
+              <MascotSlot mood={errorMessage ? 'error' : 'celebrate'} size="sm" />
             </div>
           </CardHeader>
 
           <CardContent>
             <form
+              noValidate
               className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                toast.info('Luồng đăng ký tài khoản sẽ được hoàn thiện trong Task FE-02.');
-              }}
+              onSubmit={(e) => void handleSubmit(e)}
             >
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="register-username">Tên đăng nhập</Label>
-                <Input
-                  id="register-username"
-                  name="username"
-                  placeholder="coder_handle"
-                  autoComplete="username"
-                  spellCheck={false}
-                />
-              </div>
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
+                >
+                  {errorMessage}
+                </div>
+              ) : null}
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="register-email">Email</Label>
-                <Input
-                  id="register-email"
-                  name="email"
-                  type="email"
-                  placeholder="coder@example.com"
-                  autoComplete="email"
-                  required
-                />
-              </div>
+              <FloatingField
+                id={usernameId}
+                name="username"
+                label="Tên đăng nhập"
+                value={username}
+                onChange={(val) => {
+                  setUsername(val);
+                  if (submitState === 'error') setSubmitState('idle');
+                }}
+                autoComplete="username"
+                spellCheck={false}
+                required
+                hasError={Boolean(errorMessage)}
+                shakeKey={shakeCount}
+                disabled={isBusy}
+              />
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="register-display-name">Tên hiển thị</Label>
-                <Input id="register-display-name" name="displayName" placeholder="Nguyen Van A" />
-              </div>
+              <FloatingField
+                id={emailId}
+                name="email"
+                label="Email"
+                type="email"
+                value={email}
+                onChange={(val) => {
+                  setEmail(val);
+                  if (submitState === 'error') setSubmitState('idle');
+                }}
+                autoComplete="email"
+                required
+                hasError={Boolean(errorMessage)}
+                shakeKey={shakeCount}
+                disabled={isBusy}
+              />
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="register-password">Mật khẩu</Label>
-                <Input
-                  id="register-password"
+              <FloatingField
+                id={displayNameId}
+                name="displayName"
+                label="Tên hiển thị"
+                value={displayName}
+                onChange={(val) => {
+                  setDisplayName(val);
+                  if (submitState === 'error') setSubmitState('idle');
+                }}
+                required
+                hasError={Boolean(errorMessage)}
+                shakeKey={shakeCount}
+                disabled={isBusy}
+              />
+
+              <div className="flex flex-col gap-3">
+                <FloatingField
+                  id={passwordId}
                   name="password"
-                  type="password"
-                  placeholder="••••••••"
+                  label="Mật khẩu"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(val) => {
+                    setPassword(val);
+                    if (submitState === 'error') setSubmitState('idle');
+                  }}
                   autoComplete="new-password"
+                  required
+                  hasError={Boolean(errorMessage)}
+                  shakeKey={shakeCount}
+                  disabled={isBusy}
+                  endAdornment={
+                    <button
+                      type="button"
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="u403-eye absolute right-2 top-2 grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-elevated hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      <AnimatedEyeIcon visible={showPassword} />
+                    </button>
+                  }
                 />
+                <PasswordStrengthMeter password={password} />
               </div>
 
-              <Button type="submit" variant="tactile" className="w-full">
-                <UserPlus aria-hidden="true" />
-                Tạo tài khoản
-              </Button>
+              <MorphSubmitButton
+                state={submitState}
+                idleLabel="Tạo tài khoản"
+                loadingLabel="Đang tạo tài khoản..."
+                successLabel="Đăng ký thành công"
+                errorLabel="Thử đăng ký lại"
+                className="w-full"
+              />
             </form>
           </CardContent>
 
