@@ -39,8 +39,8 @@ const DIFFICULTY_TONE: Record<ProblemDifficulty, 'success' | 'warning' | 'danger
 const SELECT_CLASS =
   'h-9 w-full rounded-md border border-border-muted bg-surface px-3 text-sm text-ink-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-50';
 
-function splitTags(rawTags: string): string[] {
-  return rawTags
+function splitTags(rawTags: string | undefined | null): string[] {
+  return (rawTags ?? '')
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean);
