@@ -285,3 +285,295 @@
   stroke-dasharray: 4 8;
   animation: ca-radar-flow 0.6s linear infinite;
 }
+
+/* MorphSubmitButton (#438) mapped strictly to CodeArena --ca-* tokens */
+.u438-b {
+  position: relative;
+  min-width: 46px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--ca-brand);
+  color: var(--ca-brand-foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 0 0 var(--ca-brand-lip);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.28s ease,
+    box-shadow 0.24s ease,
+    transform 0.24s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.u438-b:hover:not(:disabled) {
+  background: var(--ca-brand-hover);
+  transform: translateY(-1px);
+}
+
+.u438-b:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.u438-b[data-state='loading'],
+.u438-b[data-state='success'] {
+  width: 44px !important;
+  cursor: default;
+  box-shadow: none;
+}
+
+.u438-b[data-state='success'] {
+  background: var(--ca-success);
+  color: #032219;
+}
+
+.u438-b[data-state='error'] {
+  background: var(--ca-danger);
+  color: #fffefe;
+  box-shadow: none;
+}
+
+.u438-l {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+.u438-b[data-state='loading'] .u438-l,
+.u438-b[data-state='success'] .u438-l {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.u438-sp,
+.u438-ck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.34, 1.45, 0.64, 1);
+  pointer-events: none;
+}
+
+.u438-sp {
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  animation: u438-spin 0.75s linear infinite;
+}
+
+@keyframes u438-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.u438-b[data-state='loading'] .u438-sp {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.u438-ck {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u438-ck path {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  transition: stroke-dashoffset 0.34s ease 0.08s;
+}
+
+.u438-b[data-state='success'] .u438-ck {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.u438-b[data-state='success'] .u438-ck path {
+  stroke-dashoffset: 0;
+}
+
+.u438-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--ca-success);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.u438-b[data-state='success'] .u438-ring {
+  animation: u438-ring 0.65s ease-out;
+}
+
+@keyframes u438-ring {
+  0% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* Auth floating field (#403) & password meter (#404) mapped to --ca-* tokens */
+.u403-f {
+  position: relative;
+  height: 52px;
+  border-radius: 10px;
+  background: var(--ca-bg-surface);
+  box-shadow: inset 0 0 0 1px var(--ca-border-muted);
+  transition: box-shadow 0.2s ease;
+}
+
+.u403-f:hover {
+  box-shadow: inset 0 0 0 1px var(--ca-border-strong);
+}
+
+.u403-f:focus-within {
+  box-shadow:
+    inset 0 0 0 1.5px var(--ca-brand),
+    0 0 0 3px var(--ca-brand-soft);
+}
+
+.u403-f.is-err {
+  box-shadow: inset 0 0 0 1.5px var(--ca-danger);
+}
+
+.u403-f.is-shake {
+  animation: u403-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes u403-shake {
+  15% {
+    transform: translateX(-6px);
+  }
+  35% {
+    transform: translateX(5px);
+  }
+  55% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+.u403-lbl {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  font-size: 14px;
+  color: var(--ca-text-muted);
+  transform-origin: left top;
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1),
+    color 0.2s ease;
+  pointer-events: none;
+}
+
+.u403-f.is-up .u403-lbl,
+.u403-f:focus-within .u403-lbl {
+  transform: translateY(-10px) scale(0.76);
+  color: var(--ca-text-secondary);
+}
+
+.u403-f:focus-within .u403-lbl {
+  color: var(--ca-brand);
+}
+
+.u403-f.is-err .u403-lbl {
+  color: var(--ca-danger);
+}
+
+.u403-in {
+  width: 100%;
+  height: 100%;
+  padding: 20px 14px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  outline: none;
+  font-size: 15px;
+  color: var(--ca-text-primary);
+}
+
+.u403-eye svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.u403-eye .lid {
+  transform-origin: 10px 10px;
+  transform: scaleY(0.15);
+  transition: transform 0.35s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.u403-eye .lash {
+  opacity: 1;
+  transition: opacity 0.2s ease, transform 0.3s ease;
+  transform-origin: 10px 10px;
+}
+
+.u403-eye[aria-pressed='true'] .lid {
+  transform: none;
+}
+
+.u403-eye[aria-pressed='true'] .lash {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+.u404-bars i {
+  position: relative;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--ca-bg-elevated);
+  overflow: hidden;
+}
+
+.u404-bars i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ca-border-strong);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.36s cubic-bezier(0.34, 1.45, 0.64, 1), background-color 0.25s ease;
+}
+
+.u404-bars i.is-on::after {
+  transform: scaleX(1);
+}
+
+.u404-meter[data-lv='1'] .u404-bars i.is-on::after {
+  background: var(--ca-danger);
+}
+
+.u404-meter[data-lv='2'] .u404-bars i.is-on::after {
+  background: var(--ca-warning);
+}
+
+.u404-meter[data-lv='3'] .u404-bars i.is-on::after,
+.u404-meter[data-lv='4'] .u404-bars i.is-on::after {
+  background: var(--ca-success);
+}

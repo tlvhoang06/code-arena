@@ -528,6 +528,29 @@
         "className"
       ],
       "usage": "Interactive 48-vertex geometric canvas hero backdrop for Landing/Auth screens only; never mount inside WorkspaceShell coding or battle views."
+    },
+    {
+      "name": "MorphSubmitButton",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #438 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/MorphSubmitButton",
+      "exports": [
+        "MorphSubmitButton",
+        "MorphSubmitState",
+        "MorphSubmitButtonProps"
+      ],
+      "variants": {
+        "state": ["idle", "loading", "success", "error"]
+      },
+      "props": [
+        "state",
+        "idleLabel",
+        "loadingLabel",
+        "successLabel",
+        "errorLabel"
+      ],
+      "usage": "Morphing action button transitioning between pill CTA, loading spinner, completion checkmark, and error retry state for Auth and Practice Submit flows."
     }
   ]
 }

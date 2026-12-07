@@ -6,6 +6,7 @@ import {
   GridBeamBackdrop,
   JudgeProgressBar,
   MatchmakingRadar,
+  MorphSubmitButton,
   RollingNumber,
   RoomCodeInput,
   ShapeTrailBackdrop,
@@ -155,5 +156,67 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
       </ShapeTrailBackdrop>
     );
     expect(screen.getByText('Static Hero')).toBeInTheDocument();
+  });
+
+  it('MorphSubmitButton transitions cleanly across idle, loading, success, and error states with screen-reader status', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(
+      <MorphSubmitButton
+        state="idle"
+        idleLabel="Đăng nhập"
+        loadingLabel="Đang xử lý"
+        successLabel="Thành công"
+        errorLabel="Thử lại"
+        onClick={onClick}
+      />
+    );
+
+    const btn = screen.getByRole('button', { name: 'Đăng nhập' });
+    expect(btn).toBeEnabled();
+    expect(btn).toHaveAttribute('data-state', 'idle');
+    fireEvent.click(btn);
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MorphSubmitButton
+        state="loading"
+        idleLabel="Đăng nhập"
+        loadingLabel="Đang xử lý"
+        successLabel="Thành công"
+        errorLabel="Thử lại"
+      />
+    );
+    const busyBtn = screen.getByRole('button');
+    expect(busyBtn).toBeDisabled();
+    expect(busyBtn).toHaveAttribute('aria-busy', 'true');
+    expect(busyBtn).toHaveAttribute('data-state', 'loading');
+    expect(screen.getByRole('status')).toHaveTextContent('Đang xử lý');
+
+    rerender(
+      <MorphSubmitButton
+        state="success"
+        idleLabel="Đăng nhập"
+        loadingLabel="Đang xử lý"
+        successLabel="Thành công"
+        errorLabel="Thử lại"
+      />
+    );
+    const okBtn = screen.getByRole('button');
+    expect(okBtn).toBeDisabled();
+    expect(okBtn).toHaveAttribute('data-state', 'success');
+    expect(screen.getByRole('status')).toHaveTextContent('Thành công');
+
+    rerender(
+      <MorphSubmitButton
+        state="error"
+        idleLabel="Đăng nhập"
+        loadingLabel="Đang xử lý"
+        successLabel="Thành công"
+        errorLabel="Thử lại"
+      />
+    );
+    const errBtn = screen.getByRole('button', { name: 'Thử lại' });
+    expect(errBtn).toBeEnabled();
+    expect(errBtn).toHaveAttribute('data-state', 'error');
   });
 });

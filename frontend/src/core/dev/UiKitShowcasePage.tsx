@@ -45,6 +45,7 @@ import {
   LoadingState,
   MascotSlot,
   MatchmakingRadar,
+  MorphSubmitButton,
   RollingNumber,
   RoomCodeInput,
   Select,
@@ -703,6 +704,27 @@ export default function UiKitShowcasePage() {
             ))}
           </TableBody>
         </Table>
+      </section>
+
+      <section aria-label="Morphing submit button showcase" className="flex flex-wrap items-center gap-4">
+        <MorphSubmitButton
+          type="button"
+          state="idle"
+          idleLabel="Nộp bài"
+          onClick={() => toast.info('MorphSubmitButton ready')}
+        />
+        <MorphSubmitButton
+          type="button"
+          state="loading"
+          idleLabel="Nộp bài"
+          loadingLabel="Đang nộp..."
+        />
+        <MorphSubmitButton
+          type="button"
+          state="success"
+          idleLabel="Nộp bài"
+          successLabel="Đã nộp"
+        />
       </section>
 
       <section aria-label="DoD required states" className="grid grid-cols-1 gap-4 lg:grid-cols-3">

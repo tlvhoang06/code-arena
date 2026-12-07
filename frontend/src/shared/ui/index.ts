@@ -85,3 +85,8 @@ export {
   ShapeTrailBackdrop,
   type ShapeTrailBackdropProps,
 } from './ShapeTrailBackdrop';
+export {
+  MorphSubmitButton,
+  type MorphSubmitButtonProps,
+  type MorphSubmitState,
+} from './MorphSubmitButton';
