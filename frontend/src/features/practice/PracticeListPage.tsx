@@ -200,6 +200,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                 />
                 <Input
                   id={keywordId}
+                  name="keyword"
                   value={keywordInput}
                   onChange={(e) => {
                     setKeywordInput(e.target.value);
@@ -215,6 +216,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
               <Label htmlFor={difficultyId}>Độ khó</Label>
               <select
                 id={difficultyId}
+                name="difficulty"
                 value={difficulty}
                 onChange={(e) => {
                   setDifficulty(e.target.value as 'ALL' | ProblemDifficulty);
@@ -233,6 +235,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
               <Label htmlFor={minEloId}>ELO tối thiểu</Label>
               <Input
                 id={minEloId}
+                name="minElo"
                 type="number"
                 min={0}
                 step={50}
@@ -249,6 +252,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
               <Label htmlFor={maxEloId}>ELO tối đa</Label>
               <Input
                 id={maxEloId}
+                name="maxElo"
                 type="number"
                 min={0}
                 step={50}
@@ -265,6 +269,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
               <Label htmlFor={sortId}>Sắp xếp</Label>
               <select
                 id={sortId}
+                name="sort"
                 value={sort}
                 onChange={(e) => {
                   setSort(e.target.value as ProblemSortOption);

@@ -16,9 +16,11 @@ function readDevMockFlag(): boolean {
     const params = new URLSearchParams(window.location.search);
     const param = params.get('mock');
     if (param === '1' || param === 'true') {
+      window.sessionStorage.setItem(DEV_MOCK_STORAGE_KEY, '1');
       return true;
     }
     if (param === '0' || param === 'false') {
+      window.sessionStorage.removeItem(DEV_MOCK_STORAGE_KEY);
       return false;
     }
     return window.sessionStorage.getItem(DEV_MOCK_STORAGE_KEY) === '1';

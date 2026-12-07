@@ -79,6 +79,8 @@ export function initDevMockApi(): void {
     return;
   }
   installed = true;
+  // Sync any ?mock=1 query parameter into sessionStorage immediately on bootstrap
+  isDevMockApiEnabled();
 
   const baseAdapter = httpClient.defaults.adapter as AxiosAdapter;
   let meProfile: UserProfile = { ...INITIAL_MOCK_ME_PROFILE };

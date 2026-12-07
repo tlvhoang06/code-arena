@@ -429,6 +429,7 @@ export function PracticeWorkspacePage() {
           </label>
           <select
             id={languageSelectId}
+            name="language"
             aria-label="Ngôn ngữ"
             value={language}
             onChange={(e) => handleLanguageChange(e.target.value as SubmissionLanguage)}

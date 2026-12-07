@@ -81,34 +81,42 @@ export function watchSubmission(
     token = null;
   }
 
-  try {
-    const client = new Client({
-      brokerURL: env.wsUrl,
-      reconnectDelay: 0,
-      connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
-      onConnect: () => {
-        if (disposed) return;
-        client.subscribe(`/topic/submission/${submissionId}`, (message) => {
-          if (disposed || !message.body) return;
-          try {
-            const payload = JSON.parse(message.body) as SubmissionDetail;
-            handleDetail(payload);
-          } catch {
-            // Ignore malformed STOMP frames; polling remains active
-          }
-        });
-      },
-      onStompError: () => {
-        // Fallback polling stays active
-      },
-      onWebSocketError: () => {
-        // Fallback polling stays active
-      },
-    });
-    stompClient = client;
-    client.activate();
-  } catch {
-    // WebSocket unsupported in test/restricted environments; polling handles updates
+  const mockApiActive =
+    import.meta.env.DEV &&
+    import.meta.env.MODE !== 'test' &&
+    typeof window !== 'undefined' &&
+    window.sessionStorage.getItem('codearena_dev_mock_api') === '1';
+
+  if (!mockApiActive) {
+    try {
+      const client = new Client({
+        brokerURL: env.wsUrl,
+        reconnectDelay: 0,
+        connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
+        onConnect: () => {
+          if (disposed) return;
+          client.subscribe(`/topic/submission/${submissionId}`, (message) => {
+            if (disposed || !message.body) return;
+            try {
+              const payload = JSON.parse(message.body) as SubmissionDetail;
+              handleDetail(payload);
+            } catch {
+              // Ignore malformed STOMP frames; polling remains active
+            }
+          });
+        },
+        onStompError: () => {
+          // Fallback polling stays active
+        },
+        onWebSocketError: () => {
+          // Fallback polling stays active
+        },
+      });
+      stompClient = client;
+      client.activate();
+    } catch {
+      // WebSocket unsupported in test/restricted environments; polling handles updates
+    }
   }
 
   pollTimer = window.setInterval(() => {
