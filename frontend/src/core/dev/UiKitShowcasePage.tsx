@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@/core/theme/ThemeProvider';
 import { brandLogoUrl } from '@/shared/assets';
-import { PageHeader } from '@/shared/layouts';
+import { MagazineLayout, PageHeader } from '@/shared/layouts';
 import uiCatalog from '@/shared/ui/ui-catalog.json';
 import {
   Badge,
@@ -753,6 +753,18 @@ export default function UiKitShowcasePage() {
           title="Không thể tải dữ liệu"
           message="Kết nối tới máy chủ tạm gián đoạn. Vui lòng thử lại."
           onRetry={() => toast.info('Retrying request...')}
+        />
+      </section>
+
+      <section aria-label="Full-width MagazineLayout showcase" className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold text-ink-primary">MagazineLayout (Full-Width Bento)</h2>
+        <MagazineLayout
+          navSlot={<span className="text-xs font-medium text-ink-secondary">NAV Rail</span>}
+          leftRail={<span className="text-xs text-ink-muted">LEFT Rail</span>}
+          featuredSlot={<span className="text-sm font-semibold text-ink-primary">MAIN Featured (3fr)</span>}
+          gridSlot={<span className="text-xs text-ink-secondary">MAIN 2×2 Grid (2fr)</span>}
+          rightRail={<span className="text-xs text-ink-muted">RIGHT Rail</span>}
+          footerSlot={<span>FOOTER Bar</span>}
         />
       </section>
     </div>

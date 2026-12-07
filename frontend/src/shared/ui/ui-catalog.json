@@ -230,6 +230,23 @@
       "variants": {},
       "props": ["header", "toolbar", "content", "footer"],
       "usage": "Vertical slot layout composing header, filter toolbar, table/card content, and pagination footer."
+    },
+    {
+      "name": "MagazineLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/MagazineLayout",
+      "exports": ["MagazineLayout"],
+      "variants": {},
+      "props": [
+        "headerSlot",
+        "navSlot",
+        "leftRail",
+        "featuredSlot",
+        "gridSlot",
+        "rightRail",
+        "footerSlot"
+      ],
+      "usage": "Full-width 4-breakpoint @container editorial bento grid (nav + left rail | 3fr featured + 2fr grid | right rail | footer) normalized from magazine/ with --ca-* tokens."
     }
   ],
   "components": [

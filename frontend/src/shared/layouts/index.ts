@@ -20,3 +20,7 @@ export {
   DataListLayout,
   type DataListLayoutProps,
 } from './DataListLayout';
+export {
+  MagazineLayout,
+  type MagazineLayoutProps,
+} from './MagazineLayout';

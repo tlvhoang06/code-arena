@@ -56,8 +56,8 @@ export function AppRoutes() {
         />
       </Route>
 
-      {/* Browsing and management routes hosted inside AppShell */}
-      <Route element={<AppShell />}>
+      {/* Browsing and management routes hosted inside full-width AppShell */}
+      <Route element={<AppShell width="full" />}>
         <Route path="/" element={<ArenaLandingPage />} />
         <Route path="/arena" element={<ArenaLandingPage />} />
 

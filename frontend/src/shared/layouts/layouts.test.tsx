@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui';
 import {
   AppShell,
   DataListLayout,
+  MagazineLayout,
   PageHeader,
   ResizableSplitLayout,
   WorkspaceShell,
@@ -496,5 +497,35 @@ describe('shared/layouts', () => {
     expect(screen.getByTestId('list-toolbar')).toBeInTheDocument();
     expect(screen.getByTestId('list-content')).toBeInTheDocument();
     expect(screen.getByTestId('list-footer')).toBeInTheDocument();
+  });
+
+  it('MagazineLayout renders full-width @container bento regions without 72rem clamp or nested main landmarks', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MagazineLayout
+          navSlot={<div data-testid="mag-nav">Quick Nav</div>}
+          leftRail={<div data-testid="mag-left">Session Card</div>}
+          featuredSlot={<div data-testid="mag-featured">Featured Arena</div>}
+          gridSlot={<div data-testid="mag-grid">2x2 Modes</div>}
+          rightRail={<div data-testid="mag-right">Arena Specs</div>}
+          footerSlot={<div data-testid="mag-footer">Footer Strip</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const grid = screen.getByTestId('magazine-layout');
+    expect(grid.className).toContain('w-full');
+    expect(grid.className).not.toContain('max-w-[72rem]');
+    expect(screen.getByTestId('mag-nav')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-left')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-featured')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-right')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-footer')).toBeInTheDocument();
+    expect(container.querySelectorAll('main')).toHaveLength(0);
+    expect(container.querySelectorAll('header')).toHaveLength(0);
+    expect(container.querySelector('nav')).not.toBeNull();
+    expect(container.querySelectorAll('aside')).toHaveLength(2);
+    expect(container.querySelector('footer')).not.toBeNull();
   });
 });
