@@ -107,27 +107,26 @@ describe('App routing & shell integration', () => {
     localStorage.clear();
   });
 
-  it('renders CodeArena branding, all four core modes (with <= 3 click links for NFR-08), and online API status via httpClient', async () => {
+  it('renders single AppShell header, 10-section Growlio Hero on guest /, core navigation links, and online API status via httpClient', async () => {
     setupMockApi({ healthOnline: true });
 
-    render(
+    const { container } = render(
       <MemoryRouter initialEntries={['/']}>
         <AppContent />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CodeArena');
-    expect(screen.getByText('Luyện tập (Practice Dojo)')).toBeInTheDocument();
-    expect(screen.getByText('Đấu trường Solo Ranked 1vs1')).toBeInTheDocument();
-    expect(screen.getByText('Phòng riêng (Private Room)')).toBeInTheDocument();
-    expect(screen.getByText('Contest & Leaderboard')).toBeInTheDocument();
+    expect(container.querySelectorAll('header')).toHaveLength(1);
+    expect(screen.getByTestId('arena-hero-page')).toBeInTheDocument();
+    const h1Headings = screen.getAllByRole('heading', { level: 1 });
+    expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
 
     const links = screen.getAllByRole('link');
     const hrefs = links.map((link) => link.getAttribute('href'));
     expect(hrefs).toContain('/practice');
     expect(hrefs).toContain('/matches/1');
-    expect(hrefs).toContain('/rooms');
     expect(hrefs).toContain('/contests');
+    expect(hrefs).toContain('/leaderboard');
 
     await waitFor(() => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP · Sandbox: go-judge');

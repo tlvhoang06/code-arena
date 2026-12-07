@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -32,6 +34,7 @@ function renderWithProviders(ui: React.ReactElement, initialEntry = '/') {
             <Route path="/contests" element={<div>Contests Route</div>} />
             <Route path="/leaderboard" element={<div>Leaderboard Route</div>} />
             <Route path="/arena" element={<div>Arena Dashboard Route</div>} />
+            <Route path="/register" element={<div>Register Route</div>} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>
@@ -39,7 +42,7 @@ function renderWithProviders(ui: React.ReactElement, initialEntry = '/') {
   );
 }
 
-describe('ArenaLandingPage (Guest Hero vs Authenticated Magazine Dashboard)', () => {
+describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magazine Dashboard)', () => {
   const originalAdapter = httpClient.defaults.adapter;
 
   beforeEach(() => {
@@ -51,7 +54,7 @@ describe('ArenaLandingPage (Guest Hero vs Authenticated Magazine Dashboard)', ()
     localStorage.clear();
   });
 
-  it('renders 6-section ArenaHeroPage on / for unauthenticated visitors and supports interactive FAQ + RoomCode', () => {
+  it('renders 10-section ArenaHeroPage on / for guests with zero duplicate <header>, interactive FAQ, and zero external media elements', () => {
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => ({
       data: {},
       status: 200,
@@ -60,20 +63,34 @@ describe('ArenaLandingPage (Guest Hero vs Authenticated Magazine Dashboard)', ()
       config,
     });
 
-    renderWithProviders(<ArenaLandingPage />);
+    const { container } = renderWithProviders(<ArenaLandingPage />);
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/CodeArena/i);
+    expect(screen.getByTestId('arena-hero-page')).toBeInTheDocument();
     expect(screen.queryByTestId('magazine-layout')).not.toBeInTheDocument();
-    expect(screen.getByText('Luyện tập (Practice Dojo)')).toBeInTheDocument();
-    expect(screen.getByText('Đấu trường Solo Ranked 1vs1')).toBeInTheDocument();
-    expect(screen.getByText('Phòng riêng (Private Room)')).toBeInTheDocument();
-    expect(screen.getByText('Contest & Leaderboard')).toBeInTheDocument();
 
-    // Interactive FAQ switch
-    fireEvent.click(
-      screen.getByRole('button', { name: /Phòng riêng \(Private Room\) có bị cày ELO gian lận không/i })
+    const h1Headings = screen.getAllByRole('heading', { level: 1 });
+    expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
+    expect(screen.getByText('About us')).toBeInTheDocument();
+    expect(screen.getByText('Our Services')).toBeInTheDocument();
+    expect(screen.getAllByText('Velora').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Why Choose Us')).toBeInTheDocument();
+    expect(screen.getByText('Our Process')).toBeInTheDocument();
+    expect(screen.getByText('Pricing')).toBeInTheDocument();
+    expect(screen.getByText('Testimonials')).toBeInTheDocument();
+    expect(screen.getByText('FAQ')).toBeInTheDocument();
+    expect(h1Headings[h1Headings.length - 1]).toHaveTextContent(/Don’t Hesitate to Reach Out/i);
+
+    // AppShell provides the sole <header>; HeaderGrowlio must not emit a second one.
+    expect(container.querySelectorAll('header')).toHaveLength(0);
+
+    const faqQuestion = screen.getByText('Which social platforms do you work with?');
+    fireEvent.click(faqQuestion);
+    expect(container.querySelector('.answer-text')).toHaveTextContent(
+      /Instagram, TikTok, LinkedIn, Facebook, X \(Twitter\), and Pinterest/i
     );
-    expect(screen.getByText(/mặc định ở chế độ Unranked/i)).toBeInTheDocument();
+
+    expect(container.querySelectorAll('img')).toHaveLength(0);
+    expect(container.querySelectorAll('video')).toHaveLength(0);
   });
 
   it('switches / to full-width MagazineLayout Dashboard for authenticated users and keeps /hero accessible', async () => {
@@ -102,14 +119,44 @@ describe('ArenaLandingPage (Guest Hero vs Authenticated Magazine Dashboard)', ()
     await waitFor(() => {
       expect(screen.getByLabelText('ELO 1520')).toBeInTheDocument();
     });
-    expect(screen.getAllByRole('link', { name: /trang giới thiệu/i }).length).toBeGreaterThanOrEqual(1);
+    const heroLinks = screen.getAllByRole('link', { name: /trang giới thiệu/i });
+    expect(heroLinks.length).toBeGreaterThanOrEqual(1);
+    expect(heroLinks[0]).toHaveAttribute('href', '/hero');
     first.unmount();
 
-    // Visiting /hero directly while authenticated renders Hero + link back to /arena
+    // Visiting /hero directly while authenticated renders the 10-section ArenaHeroPage
     renderWithProviders(<ArenaHeroPage />, '/hero');
-    expect(await screen.findByRole('link', { name: /mở dashboard arena/i })).toHaveAttribute(
-      'href',
-      '/arena'
-    );
+    expect(await screen.findByTestId('arena-hero-page')).toBeInTheDocument();
+  });
+
+  it('zero-network and Tensor color guard: growlio sources contain zero external URLs and zero legacy Growlio cream/teal hexes', () => {
+    const growlioDir = path.resolve(__dirname, 'growlio');
+    const files = fs
+      .readdirSync(growlioDir)
+      .filter((name) => name.endsWith('.ts') || name.endsWith('.tsx'));
+
+    expect(files.length).toBeGreaterThanOrEqual(10);
+
+    for (const file of files) {
+      const raw = fs.readFileSync(path.join(growlioDir, file), 'utf8');
+      const stripped = raw
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/^\s*\/\/.*$/gm, '')
+        .replaceAll('http://www.w3.org/2000/svg', '');
+
+      expect(stripped, `External http(s) URL found in growlio/${file}`).not.toMatch(/https?:\/\//i);
+      expect(stripped, `cdn.jiro.build found in growlio/${file}`).not.toContain('cdn.jiro.build');
+      expect(stripped, `unsplash.com found in growlio/${file}`).not.toContain('unsplash.com');
+      expect(stripped, `fonts.googleapis.com found in growlio/${file}`).not.toContain(
+        'fonts.googleapis.com'
+      );
+
+      for (const legacyHex of ['#FAFBDC', '#FBFBDC', '#034F46', '#024F46', '#024E47', '#109C75']) {
+        expect(
+          stripped.toUpperCase(),
+          `Legacy Growlio hex ${legacyHex} found in growlio/${file}`
+        ).not.toContain(legacyHex);
+      }
+    }
   });
 });
