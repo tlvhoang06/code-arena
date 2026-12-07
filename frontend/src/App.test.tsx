@@ -1,7 +1,22 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+vi.mock('@monaco-editor/react', () => ({
+  default: ({ value }: { value?: string }) => (
+    <textarea aria-label="Code editor" readOnly value={value ?? ''} />
+  ),
+  loader: { config: vi.fn() },
+}));
+
+vi.mock('monaco-editor', () => ({
+  default: {},
+}));
+
+vi.mock('monaco-editor/editor/editor.worker?worker', () => ({
+  default: class MockMonacoWorker {},
+}));
 import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY } from '@/core/auth';
 import type { AuthUser, HealthResponse, UserRole } from '@/core/types/api';
