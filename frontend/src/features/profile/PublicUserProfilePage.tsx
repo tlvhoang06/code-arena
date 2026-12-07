@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { ApiClientError } from '@/core/api/httpClient';
+import type { PublicUserProfile } from '@/core/types/api';
+import { PageHeader } from '@/shared/layouts';
+import { Button, ErrorState, LoadingState } from '@/shared/ui';
+import { getPublicProfile, parsePositiveUserId } from './profileApi';
+import { MatchHistorySection, ProfileSummaryCard } from './ProfileShared';
+
+/**
+ * Read-only public profile page (`/users/:userId`) wired to `GET /api/users/{id}/profile`.
+ */
+export function PublicUserProfilePage() {
+  const { userId } = useParams<{ userId: string }>();
+  const parsedId = parsePositiveUserId(userId);
+
+  const [profile, setProfile] = useState<PublicUserProfile | null>(null);
+  const [loading, setLoading] = useState(parsedId !== null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    parsedId === null ? 'ID người dùng không hợp lệ.' : null
+  );
+
+  const loadPublicProfile = useCallback(async (id: number) => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const data = await getPublicProfile(id);
+      setProfile(data);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Không thể tải hồ sơ người dùng.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (parsedId === null) {
+      setLoading(false);
+      setProfile(null);
+      setErrorMessage('ID người dùng không hợp lệ.');
+      return;
+    }
+    void loadPublicProfile(parsedId);
+  }, [parsedId, loadPublicProfile]);
+
+  const headerAction = (
+    <Button asChild variant="outline" size="sm">
+      <Link to="/">
+        <ArrowLeft aria-hidden="true" data-icon="inline-start" />
+        Về Arena
+      </Link>
+    </Button>
+  );
+
+  if (parsedId === null || errorMessage) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title="Hồ sơ người chơi"
+          breadcrumbs={[
+            { label: 'Arena', to: '/' },
+            { label: userId ? `#${userId}` : 'Hồ sơ' },
+          ]}
+          actions={headerAction}
+        />
+        <ErrorState
+          title="Không thể hiển thị hồ sơ"
+          message={errorMessage ?? 'Không tìm thấy người dùng.'}
+          onRetry={parsedId !== null ? () => void loadPublicProfile(parsedId) : undefined}
+        />
+      </div>
+    );
+  }
+
+  if (loading || !profile) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title="Hồ sơ người chơi"
+          breadcrumbs={[{ label: 'Arena', to: '/' }, { label: `#${parsedId}` }]}
+          actions={headerAction}
+        />
+        <LoadingState variant="skeleton" rows={4} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={`Hồ sơ · ${profile.displayName}`}
+        description="Thông tin xếp hạng ELO công khai và lịch sử các trận đấu gần nhất."
+        breadcrumbs={[
+          { label: 'Arena', to: '/' },
+          { label: `@${profile.username}` },
+        ]}
+        actions={headerAction}
+      />
+
+      <ProfileSummaryCard
+        displayName={profile.displayName}
+        username={profile.username}
+        avatarUrl={profile.avatarUrl}
+        eloRating={profile.eloRating}
+        rankTitle={profile.rankTitle}
+        winsCount={profile.winsCount}
+        lossesCount={profile.lossesCount}
+        drawsCount={profile.drawsCount}
+        createdAt={profile.createdAt}
+        eloDelta={profile.recentMatches[0]?.eloDelta ?? undefined}
+      />
+
+      <MatchHistorySection matches={profile.recentMatches} />
+    </div>
+  );
+}
