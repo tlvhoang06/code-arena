@@ -65,7 +65,6 @@ export function AppRoutes() {
       <Route element={<AppShell width="full" />}>
         <Route path="/" element={<ArenaLandingPage />} />
         <Route path="/hero" element={<ArenaHeroPage />} />
-        <Route path="/arena" element={<ArenaDashboardPage />} />
 
         {import.meta.env.DEV && UiKitShowcasePage ? (
           <Route
@@ -79,6 +78,7 @@ export function AppRoutes() {
         ) : null}
 
         <Route element={<RequireAuth />}>
+          <Route path="/arena" element={<ArenaDashboardPage />} />
           <Route path="/practice/*" element={<PracticeAppRoutes />} />
           <Route path="/contests/*" element={<ContestAppRoutes />} />
           <Route path="/leaderboard/*" element={<LeaderboardAppRoutes />} />

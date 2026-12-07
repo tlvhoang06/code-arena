@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { Bookmark, ChevronLeft, ChevronRight, Code2, RotateCcw, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Bookmark, ChevronLeft, ChevronRight, Code2, RotateCcw, Search, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ApiClientError } from '@/core/api/httpClient';
 import type { ProblemDifficulty, ProblemSummary } from '@/core/types/api';
 import { PageHeader } from '@/shared/layouts';
@@ -21,7 +21,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  toast,
 } from '@/shared/ui';
+import { hasActiveDraftForProblem } from './languageTemplates';
 import {
   PROBLEM_SORT_OPTIONS,
   listProblems,
@@ -55,6 +57,7 @@ export interface PracticeListPageProps {
  */
 export function PracticeListPage({ mode }: PracticeListPageProps) {
   const isBookmarks = mode === 'bookmarks';
+  const navigate = useNavigate();
 
   const keywordId = useId();
   const difficultyId = useId();
@@ -133,13 +136,30 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
     return problems.filter((item) => bookmarkSet.has(item.id));
   }, [isBookmarks, problems, bookmarkSet]);
 
-  const toggleBookmark = (problemId: number) => {
-    setBookmarks((prev) => {
-      const exists = prev.includes(problemId);
-      const next = exists ? prev.filter((id) => id !== problemId) : [...prev, problemId];
-      writeBookmarkedProblemIds(next);
-      return next;
-    });
+  const toggleBookmark = (problem: ProblemSummary) => {
+    const exists = bookmarks.includes(problem.id);
+    const next = exists
+      ? bookmarks.filter((id) => id !== problem.id)
+      : [...bookmarks, problem.id];
+    setBookmarks(next);
+    writeBookmarkedProblemIds(next);
+
+    if (exists && isBookmarks) {
+      toast.info(`Đã bỏ bookmark "${problem.title}"`, {
+        duration: 4000,
+        action: {
+          label: 'Hoàn tác',
+          onClick: () => {
+            setBookmarks((curr) => {
+              if (curr.includes(problem.id)) return curr;
+              const restored = [...curr, problem.id];
+              writeBookmarkedProblemIds(restored);
+              return restored;
+            });
+          },
+        },
+      });
+    }
   };
 
   const resetFilters = () => {
@@ -151,6 +171,77 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
     setSort('id,asc');
     setPage(0);
   };
+
+  const activeFilterChips = [
+    ...(keywordInput.trim() !== ''
+      ? [
+          {
+            key: 'keyword',
+            label: `Từ khóa: "${keywordInput.trim()}"`,
+            clearLabel: 'Xóa bộ lọc từ khóa',
+            onRemove: () => {
+              setKeywordInput('');
+              setDebouncedKeyword('');
+              setPage(0);
+            },
+          },
+        ]
+      : []),
+    ...(difficulty !== 'ALL'
+      ? [
+          {
+            key: 'difficulty',
+            label: `Độ khó: ${difficulty}`,
+            clearLabel: 'Xóa bộ lọc độ khó',
+            onRemove: () => {
+              setDifficulty('ALL');
+              setPage(0);
+            },
+          },
+        ]
+      : []),
+    ...(minEloInput.trim() !== ''
+      ? [
+          {
+            key: 'minElo',
+            label: `ELO >= ${minEloInput.trim()}`,
+            clearLabel: 'Xóa bộ lọc ELO tối thiểu',
+            onRemove: () => {
+              setMinEloInput('');
+              setPage(0);
+            },
+          },
+        ]
+      : []),
+    ...(maxEloInput.trim() !== ''
+      ? [
+          {
+            key: 'maxElo',
+            label: `ELO <= ${maxEloInput.trim()}`,
+            clearLabel: 'Xóa bộ lọc ELO tối đa',
+            onRemove: () => {
+              setMaxEloInput('');
+              setPage(0);
+            },
+          },
+        ]
+      : []),
+    ...(sort !== 'id,asc'
+      ? [
+          {
+            key: 'sort',
+            label: `Sắp xếp: ${PROBLEM_SORT_OPTIONS.find((opt) => opt.value === sort)?.label ?? sort}`,
+            clearLabel: 'Xóa sắp xếp tùy chỉnh',
+            onRemove: () => {
+              setSort('id,asc');
+              setPage(0);
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const hasActiveFilters = activeFilterChips.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -294,11 +385,37 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                   : `Hiển thị ${visibleProblems.length} bài toán đã đánh dấu`
                 : `Tổng ${totalElements} bài toán`}
             </span>
-            <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
-              <RotateCcw aria-hidden="true" data-icon="inline-start" />
-              Đặt lại bộ lọc
-            </Button>
+            {hasActiveFilters ? (
+              <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
+                <RotateCcw aria-hidden="true" data-icon="inline-start" />
+                Đặt lại bộ lọc
+              </Button>
+            ) : null}
           </div>
+
+          {hasActiveFilters ? (
+            <div
+              data-testid="active-filter-chips"
+              className="mt-2.5 flex flex-wrap items-center gap-1.5"
+            >
+              {activeFilterChips.map((chip) => (
+                <span
+                  key={chip.key}
+                  className="inline-flex items-center gap-1 rounded-sm border border-brand/30 bg-brand-soft px-2 py-0.5 text-xs font-medium text-ink-primary"
+                >
+                  <span>{chip.label}</span>
+                  <button
+                    type="button"
+                    aria-label={chip.clearLabel}
+                    onClick={chip.onRemove}
+                    className="inline-flex size-4 items-center justify-center rounded-sm text-ink-muted hover:bg-elevated hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <X className="size-3" aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -350,19 +467,33 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
               <TableBody>
                 {visibleProblems.map((problem) => {
                   const isBookmarked = bookmarkSet.has(problem.id);
+                  const hasDraft = hasActiveDraftForProblem(problem.id);
                   const tags = splitTags(problem.tags);
+                  const maxVisibleTags = hasDraft ? 1 : 2;
                   return (
-                    <TableRow key={problem.id}>
+                    <TableRow
+                      key={problem.id}
+                      onClick={(event) => {
+                        if ((event.target as HTMLElement).closest('a, button')) return;
+                        navigate(`/practice/solve/${problem.id}`);
+                      }}
+                      className="cursor-pointer transition-colors hover:bg-elevated/50"
+                    >
                       <TableCell className="font-mono text-xs ca-tabular tabular-nums text-ink-muted">
                         #{problem.id}
                       </TableCell>
                       <TableCell>
-                        <Link
-                          to={`/practice/solve/${problem.id}`}
-                          className="font-semibold text-ink-primary hover:text-brand hover:underline"
-                        >
-                          {problem.title}
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/practice/solve/${problem.id}`}
+                            className="font-semibold text-ink-primary hover:text-brand hover:underline"
+                          >
+                            {problem.title}
+                          </Link>
+                          {hasDraft ? (
+                            <Badge tone="info">Đang viết dở</Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge tone={DIFFICULTY_TONE[problem.difficulty]}>
@@ -374,14 +505,14 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1">
-                          {tags.slice(0, 2).map((tag) => (
+                          {tags.slice(0, maxVisibleTags).map((tag) => (
                             <Badge key={tag} tone="neutral">
                               {tag}
                             </Badge>
                           ))}
-                          {tags.length > 2 ? (
+                          {tags.length > maxVisibleTags ? (
                             <span className="text-xs text-ink-muted ca-tabular tabular-nums">
-                              +{tags.length - 2}
+                              +{tags.length - maxVisibleTags}
                             </span>
                           ) : null}
                         </div>
@@ -401,7 +532,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                                 : `Đánh dấu bài #${problem.id}`
                             }
                             aria-pressed={isBookmarked}
-                            onClick={() => toggleBookmark(problem.id)}
+                            onClick={() => toggleBookmark(problem)}
                           >
                             <Bookmark
                               className={cn(
@@ -429,6 +560,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
           <div className="flex flex-col gap-3 sm:hidden">
             {visibleProblems.map((problem) => {
               const isBookmarked = bookmarkSet.has(problem.id);
+              const hasDraft = hasActiveDraftForProblem(problem.id);
               const tags = splitTags(problem.tags);
               return (
                 <Card key={`mobile-${problem.id}`}>
@@ -445,14 +577,17 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                           {problem.title}
                         </Link>
                       </div>
-                      <Badge tone={DIFFICULTY_TONE[problem.difficulty]}>
-                        {problem.difficulty}
-                      </Badge>
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        {hasDraft ? <Badge tone="info">Đang viết dở</Badge> : null}
+                        <Badge tone={DIFFICULTY_TONE[problem.difficulty]}>
+                          {problem.difficulty}
+                        </Badge>
+                      </div>
                     </div>
 
                     {tags.length > 0 ? (
                       <div className="flex flex-wrap gap-1">
-                        {tags.map((tag) => (
+                        {tags.slice(0, hasDraft ? 1 : 2).map((tag) => (
                           <Badge key={tag} tone="neutral">
                             {tag}
                           </Badge>
@@ -475,7 +610,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                               : `Đánh dấu bài #${problem.id}`
                           }
                           aria-pressed={isBookmarked}
-                          onClick={() => toggleBookmark(problem.id)}
+                          onClick={() => toggleBookmark(problem)}
                         >
                           <Bookmark
                             className={cn(

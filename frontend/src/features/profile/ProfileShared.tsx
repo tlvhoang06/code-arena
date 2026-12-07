@@ -33,7 +33,7 @@ export function formatShortDateTime(iso: string): string {
   });
 }
 
-function getInitials(displayName: string, username: string): string {
+export function getInitials(displayName: string, username: string): string {
   const source = displayName.trim() || username.trim() || '?';
   const parts = source.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {

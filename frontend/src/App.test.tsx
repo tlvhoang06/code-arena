@@ -107,10 +107,10 @@ describe('App routing & shell integration', () => {
     localStorage.clear();
   });
 
-  it('renders single AppShell header, 10-section Growlio Hero on guest /, core navigation links, and online API status via httpClient', async () => {
+  it('renders single Adaptive AppShell header on guest /, 10-section Growlio Hero with section anchors, hides online backend-status for guests, and shows offline warning when unreachable', async () => {
     setupMockApi({ healthOnline: true });
 
-    const { container } = render(
+    const { container, unmount } = render(
       <MemoryRouter initialEntries={['/']}>
         <AppContent />
       </MemoryRouter>
@@ -121,21 +121,23 @@ describe('App routing & shell integration', () => {
     const h1Headings = screen.getAllByRole('heading', { level: 1 });
     expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
 
-    const links = screen.getAllByRole('link');
-    const hrefs = links.map((link) => link.getAttribute('href'));
-    expect(hrefs).toContain('/practice');
-    expect(hrefs).toContain('/matches/1');
-    expect(hrefs).toContain('/contests');
-    expect(hrefs).toContain('/leaderboard');
+    const header = container.querySelector('header')!;
+    const headerHrefs = Array.from(header.querySelectorAll('a')).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(headerHrefs).toContain('#about');
+    expect(headerHrefs).toContain('#services');
+    expect(headerHrefs).toContain('#process');
+    expect(headerHrefs).toContain('#faq');
+    expect(headerHrefs).toContain('/login');
+    expect(headerHrefs).toContain('/register');
+    expect(headerHrefs).not.toContain('/practice');
+    expect(headerHrefs).not.toContain('/contests');
+    expect(headerHrefs).not.toContain('/leaderboard');
+    expect(screen.queryByTestId('backend-status')).not.toBeInTheDocument();
+    unmount();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP · Sandbox: go-judge');
-    });
-  });
-
-  it('shows graceful offline badge when backend health check fails', async () => {
     setupMockApi({ healthOnline: false });
-
     render(
       <MemoryRouter initialEntries={['/']}>
         <AppContent />
@@ -167,7 +169,7 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('heading', { name: /đăng nhập/i })).toBeInTheDocument();
     unmount();
 
-    render(
+    const contestView = render(
       <MemoryRouter initialEntries={['/contests']}>
         <AppContent />
         <LocationProbe />
@@ -177,6 +179,20 @@ describe('App routing & shell integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveTextContent(
         '/login?redirect=%2Fcontests'
+      );
+    });
+    contestView.unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/arena']}>
+        <AppContent />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/login?redirect=%2Farena'
       );
     });
   });
@@ -249,6 +265,29 @@ describe('App routing & shell integration', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('403 — Không có quyền truy cập');
     });
+  });
+
+  it('renders unified ArenaPreview across preview routes (/rooms, /contests, /leaderboard, /matches/:id) with zero dead-end links', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    for (const route of ['/rooms', '/contests', '/leaderboard', '/matches/1'] as const) {
+      const view = render(
+        <MemoryRouter initialEntries={[route]}>
+          <AppContent />
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByTestId('arena-preview')).toBeInTheDocument();
+      expect(screen.getAllByText('Đang hoàn thiện').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByLabelText(/CodeArena mascot waiting/i)).toBeInTheDocument();
+      expect(screen.getAllByTestId('arena-preview-wireframe').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByRole('link', { name: /về practice dojo/i })).toHaveAttribute(
+        'href',
+        '/practice'
+      );
+      expect(screen.getAllByRole('link', { name: /về dashboard/i })[0]).toHaveAttribute('href', '/');
+      view.unmount();
+    }
   });
 
   it('renders /dev/ui-kit in dev mode showcasing primitives and MascotSlot moods', async () => {

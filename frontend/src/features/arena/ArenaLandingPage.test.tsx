@@ -8,6 +8,7 @@ import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY, AuthProvider } from '@/core/auth';
 import { ThemeProvider } from '@/core/theme/ThemeProvider';
 import type { AuthUser, PageResponse, ProblemSummary } from '@/core/types/api';
+import { getLanguageConfig } from '@/features/practice/languageTemplates';
 import { ArenaHeroPage } from './ArenaHeroPage';
 import { ArenaLandingPage } from './ArenaLandingPage';
 
@@ -82,6 +83,10 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     // AppShell provides the sole <header>; HeaderGrowlio must not emit a second one.
     expect(container.querySelectorAll('header')).toHaveLength(0);
+    expect(container.querySelector('#about')).toBeInTheDocument();
+    expect(container.querySelector('#services')).toBeInTheDocument();
+    expect(container.querySelector('#process')).toBeInTheDocument();
+    expect(container.querySelector('#faq')).toBeInTheDocument();
 
     const faqQuestion = screen.getByText('Which social platforms do you work with?');
     fireEvent.click(faqQuestion);
@@ -119,6 +124,12 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     await waitFor(() => {
       expect(screen.getByLabelText('ELO 1520')).toBeInTheDocument();
     });
+    // P0-3: No duplicate navSlot or technical boilerplate; starter-only drafts do not trigger Continue CTA
+    expect(screen.queryByText('Điều hướng nhanh')).not.toBeInTheDocument();
+    expect(screen.queryByText(/65,536 bytes UTF-8/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /luyện tập ngay/i })).toHaveAttribute('href', '/practice');
+    expect(screen.getByText('Đang mở')).toBeInTheDocument();
+    expect(screen.getAllByText('Đang hoàn thiện').length).toBe(3);
     const heroLinks = screen.getAllByRole('link', { name: /trang giới thiệu/i });
     expect(heroLinks.length).toBeGreaterThanOrEqual(1);
     expect(heroLinks[0]).toHaveAttribute('href', '/hero');
@@ -127,6 +138,45 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     // Visiting /hero directly while authenticated renders the 10-section ArenaHeroPage
     renderWithProviders(<ArenaHeroPage />, '/hero');
     expect(await screen.findByTestId('arena-hero-page')).toBeInTheDocument();
+  });
+
+  it('Dashboard Spotlight ignores starter-only drafts and prioritizes active local drafts (P0-3)', async () => {
+    localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'jwt-arena-test');
+    localStorage.setItem('codearena.auth.user', JSON.stringify(AUTH_USER));
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      if (config.url === '/users/me') {
+        return { data: AUTH_USER, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (config.url === '/problems') {
+        const page: PageResponse<ProblemSummary> = {
+          content: [],
+          page: 0,
+          size: 4,
+          totalElements: 0,
+          totalPages: 1,
+        };
+        return { data: page, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    // Starter-only or whitespace drafts must NOT show "Tiếp tục giải"
+    localStorage.setItem('codearena_draft_v1_9_CPP17', getLanguageConfig('CPP17').starterCode);
+    localStorage.setItem('codearena_draft_v1_10_JAVA17', '   \n  ');
+    const starterOnly = renderWithProviders(<ArenaLandingPage />);
+    expect(await screen.findByRole('link', { name: /luyện tập ngay/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /tiếp tục giải/i })).not.toBeInTheDocument();
+    starterOnly.unmount();
+
+    // Meaningful local draft prioritizes "Tiếp tục giải #ID" in Spotlight
+    localStorage.setItem('codearena_draft_v1_42_PYTHON3', 'print(sum(map(int, input().split())))');
+    renderWithProviders(<ArenaLandingPage />);
+    expect(await screen.findByRole('link', { name: /tiếp tục giải #42/i })).toHaveAttribute(
+      'href',
+      '/practice/solve/42'
+    );
+    expect(screen.getByText('ĐANG VIẾT DỞ')).toBeInTheDocument();
   });
 
   it('zero-network and Tensor color guard: growlio sources contain zero external URLs and zero legacy Growlio cream/teal hexes', () => {

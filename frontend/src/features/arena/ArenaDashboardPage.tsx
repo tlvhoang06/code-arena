@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
   Code2,
   Cpu,
   KeyRound,
   LogIn,
   ShieldCheck,
-  Sparkles,
   Swords,
   Trophy,
   User as UserIcon,
@@ -15,6 +13,10 @@ import {
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/core/auth';
 import type { ProblemDifficulty, ProblemSummary } from '@/core/types/api';
+import {
+  getLanguageConfig,
+  listActiveDrafts,
+} from '@/features/practice/languageTemplates';
 import {
   listProblems,
   readBookmarkedProblemIds,
@@ -24,6 +26,8 @@ import { Badge, Button, MascotSlot, RollingNumber } from '@/shared/ui';
 
 interface ArenaModeItem {
   tag: string;
+  statusLabel: 'Đang mở' | 'Đang hoàn thiện';
+  statusTone: 'success' | 'neutral';
   tone: 'success' | 'brand' | 'info' | 'purple';
   title: string;
   description: string;
@@ -36,58 +40,56 @@ interface ArenaModeItem {
 
 const ARENA_MODES: ArenaModeItem[] = [
   {
-    tag: 'U003 · SANDBOX',
+    tag: 'PRACTICE',
+    statusLabel: 'Đang mở',
+    statusTone: 'success',
     tone: 'success',
     title: 'Luyện tập (Practice Dojo)',
     description:
-      'Soạn thảo code trên Monaco Editor và chấm tự động qua Docker go-judge.',
+      'Kho bài thuật toán kèm trình soạn thảo Monaco và chấm tự động qua sandbox go-judge.',
     to: '/practice',
-    ctaLabel: 'Vào Practice Dojo',
+    ctaLabel: 'Vào Dojo',
     icon: Code2,
   },
   {
-    tag: 'U001 · ELO RANKED',
+    tag: '1VS1 RANKED',
+    statusLabel: 'Đang hoàn thiện',
+    statusTone: 'neutral',
     tone: 'brand',
     title: 'Đấu trường Solo Ranked 1vs1',
     description:
-      'Ghép cặp theo ELO (±100, nới +50/15s), chọn bài thích ứng và cập nhật điểm minh bạch.',
+      'Ghép cặp theo ELO, chọn bài thích ứng và cập nhật điểm xếp hạng trực tiếp.',
     to: '/matches/1',
-    ctaLabel: 'Vào đấu trường 1vs1',
+    ctaLabel: 'Xem khung chờ',
     icon: Swords,
   },
   {
-    tag: 'U002 · CR-01',
+    tag: 'PRIVATE ROOM',
+    statusLabel: 'Đang hoàn thiện',
+    statusTone: 'neutral',
     tone: 'info',
     title: 'Phòng riêng (Private Room)',
     description:
-      'Tạo phòng đấu 1vs1 với Room Code 6 ký tự, mặc định Unranked để thách đấu bạn bè.',
+      'Tạo phòng đấu 1vs1 bằng mã phòng 6 ký tự (mặc định Unranked) để thi đấu cùng bạn bè.',
     to: '/rooms',
-    ctaLabel: 'Mở phòng riêng',
+    ctaLabel: 'Xem khung chờ',
     icon: KeyRound,
   },
   {
-    tag: 'FR-12 · FR-13',
+    tag: 'CONTEST & ELO',
+    statusLabel: 'Đang hoàn thiện',
+    statusTone: 'neutral',
     tone: 'purple',
     title: 'Contest & Leaderboard',
     description:
-      'Tổ chức kỳ thi theo khung giờ và theo dõi bảng xếp hạng tổng/contest theo thời gian thực.',
+      'Tham gia kỳ thi theo khung giờ và theo dõi bảng xếp hạng tổng theo thời gian thực.',
     to: '/contests',
-    ctaLabel: 'Xem Contest',
+    ctaLabel: 'Contests',
     secondaryTo: '/leaderboard',
     secondaryLabel: 'Leaderboard',
     icon: Trophy,
   },
 ];
-
-const QUICK_NAV_LINKS = [
-  { label: 'Practice Dojo', to: '/practice', icon: Code2 },
-  { label: 'Solo Ranked 1v1', to: '/matches/1', icon: Swords },
-  { label: 'Phòng riêng', to: '/rooms', icon: KeyRound },
-  { label: 'Contests', to: '/contests', icon: Trophy },
-  { label: 'Leaderboard', to: '/leaderboard', icon: Sparkles },
-  { label: 'Bookmarks', to: '/practice/bookmarks', icon: Bookmark },
-  { label: 'Trang giới thiệu', to: '/hero', icon: Sparkles },
-] as const;
 
 const DIFFICULTY_TONE: Record<ProblemDifficulty, 'success' | 'warning' | 'danger'> = {
   EASY: 'success',
@@ -96,13 +98,16 @@ const DIFFICULTY_TONE: Record<ProblemDifficulty, 'success' | 'warning' | 'danger
 };
 
 /**
- * Public Arena landing dashboard powered by full-width 4-breakpoint `MagazineLayout`.
- * Preserves 1-click NFR-08 navigation without fixed max-width side margins.
+ * Authenticated Arena cockpit powered by full-width 4-breakpoint `MagazineLayout`.
+ * Eliminates duplicate topbar navigation, prioritizes in-progress local drafts,
+ * and separates live Practice mode from preview stubs.
  */
 export function ArenaDashboardPage() {
   const { user, status } = useAuth();
   const [bookmarks] = useState<number[]>(() => readBookmarkedProblemIds());
   const [recentProblems, setRecentProblems] = useState<ProblemSummary[]>([]);
+  const activeDrafts = useMemo(() => listActiveDrafts(), []);
+  const primaryDraft = activeDrafts[0] ?? null;
 
   useEffect(() => {
     if (status !== 'authenticated') {
@@ -126,33 +131,6 @@ export function ArenaDashboardPage() {
       active = false;
     };
   }, [status]);
-
-  const navSlot = (
-    <>
-      <div className="hidden text-xs font-semibold uppercase tracking-wider text-ink-muted @min-[1024px]/ca-magazine:block">
-        Điều hướng nhanh
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5 @min-[1024px]/ca-magazine:flex-col @min-[1024px]/ca-magazine:items-stretch">
-        {QUICK_NAV_LINKS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Button
-              key={item.to}
-              asChild
-              variant="ghost"
-              size="sm"
-              className="justify-start gap-2 text-ink-secondary hover:text-ink-primary"
-            >
-              <Link to={item.to}>
-                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            </Button>
-          );
-        })}
-      </div>
-    </>
-  );
 
   const leftRail = (
     <>
@@ -204,7 +182,7 @@ export function ArenaDashboardPage() {
                 </Link>
               </Button>
               <Button asChild variant="outline" size="sm">
-                <Link to="/register">Đăng ký tài khoản</Link>
+                <Link to="/register">Bắt đầu ngay</Link>
               </Button>
             </div>
           </div>
@@ -251,73 +229,68 @@ export function ArenaDashboardPage() {
     <div className="flex h-full flex-col justify-between gap-6">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="brand" mono>
-            NFR-08 · 1-CLICK
-          </Badge>
-          <Badge tone="neutral" mono>
-            go-judge Sandbox
-          </Badge>
+          {primaryDraft ? (
+            <>
+              <Badge tone="warning" mono>
+                ĐANG VIẾT DỞ
+              </Badge>
+              <Badge tone="neutral" mono>
+                {getLanguageConfig(primaryDraft.language).label}
+              </Badge>
+            </>
+          ) : (
+            <Badge tone="success" mono>
+              PRACTICE DOJO · SẴN SÀNG
+            </Badge>
+          )}
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex flex-col gap-2">
-            <h1 className="text-3xl font-bold tracking-tight text-ink-primary sm:text-4xl text-balance">
-              CodeArena
+            <h1 className="text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl text-balance">
+              {primaryDraft
+                ? `Quay lại bài toán #${primaryDraft.problemId}`
+                : `Chào ${user?.displayName ?? 'Đấu thủ'}, sẵn sàng giải bài?`}
             </h1>
-            <p className="text-sm font-medium text-ink-secondary">
-              Competitive Online Judge Platform · Nhóm 10 (NMCNPM_3)
-            </p>
-            <p className="max-w-prose text-sm leading-relaxed text-ink-muted">
-              Sẵn sàng bước vào đấu trường lập trình thời gian thực: soạn thảo code với Monaco cục bộ, chấm tự động qua Docker go-judge và theo dõi ELO minh bạch.
+            <p className="max-w-prose text-sm leading-relaxed text-ink-secondary">
+              {primaryDraft
+                ? 'Phát hiện bản nháp mã nguồn đang lưu cục bộ trên trình duyệt. Mở lại trình soạn thảo để hoàn thiện và nộp bài.'
+                : 'Chọn một thử thách từ Practice Dojo để bắt đầu viết code và kiểm tra kết quả trực tiếp.'}
             </p>
           </div>
           <div className="shrink-0">
-            <MascotSlot mood="idle" size="lg" />
+            <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="lg" />
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button asChild variant="tactile" size="md">
-            <Link to="/practice">
-              <Code2 aria-hidden="true" />
-              Luyện tập ngay
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="md">
-            <Link to="/rooms">
-              <KeyRound aria-hidden="true" />
-              Phòng riêng
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="md">
-            <Link to="/matches/1">
-              <Swords aria-hidden="true" />
-              Đấu 1vs1
-            </Link>
-          </Button>
         </div>
       </div>
 
-      <dl className="grid grid-cols-1 gap-3 border-t border-border-subtle pt-4 sm:grid-cols-3">
-        <div className="rounded-md border border-border-subtle bg-subtle/50 px-3 py-2.5">
-          <dt className="text-xs text-ink-muted">Ngôn ngữ chấm</dt>
-          <dd className="mt-1 font-mono text-xs font-semibold text-ink-primary">
-            C++17 · Java 17 · Python 3
-          </dd>
-        </div>
-        <div className="rounded-md border border-border-subtle bg-subtle/50 px-3 py-2.5">
-          <dt className="text-xs text-ink-muted">Giới hạn mã nguồn</dt>
-          <dd className="mt-1 font-mono text-xs font-semibold ca-tabular text-ink-primary">
-            65,536 bytes UTF-8
-          </dd>
-        </div>
-        <div className="rounded-md border border-border-subtle bg-subtle/50 px-3 py-2.5">
-          <dt className="text-xs text-ink-muted">Ghép trận Ranked</dt>
-          <dd className="mt-1 font-mono text-xs font-semibold ca-tabular text-ink-primary">
-            ELO ±100 · +50/15s
-          </dd>
-        </div>
-      </dl>
+      <div className="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4">
+        {primaryDraft ? (
+          <>
+            <Button asChild variant="tactile" size="md">
+              <Link to={`/practice/solve/${primaryDraft.problemId}`}>
+                <Code2 aria-hidden="true" />
+                {`Tiếp tục giải #${primaryDraft.problemId}`}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="md">
+              <Link to="/practice">Kho bài luyện tập</Link>
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button asChild variant="tactile" size="md">
+              <Link to="/practice">
+                <Code2 aria-hidden="true" />
+                Luyện tập ngay
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="md">
+              <Link to="/practice/bookmarks">Bookmarks ({bookmarks.length})</Link>
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   );
 
@@ -328,16 +301,19 @@ export function ArenaDashboardPage() {
     >
       {ARENA_MODES.map((mode) => {
         const Icon = mode.icon;
+        const isLive = mode.statusLabel === 'Đang mở';
         return (
           <article
             key={mode.title}
-            className="flex flex-col justify-between gap-3 rounded-md border border-border-subtle bg-subtle/50 p-3.5 transition-colors hover:border-border-strong"
+            className={
+              isLive
+                ? 'min-w-0 flex flex-col justify-between gap-3 rounded-md border border-brand/40 bg-subtle/70 p-3.5 transition-colors hover:border-brand'
+                : 'min-w-0 flex flex-col justify-between gap-3 rounded-md border border-border-subtle bg-subtle/35 p-3.5 transition-colors hover:border-border-muted'
+            }
           >
-            <div className="flex flex-col gap-2">
+            <div className="min-w-0 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
-                <Badge tone={mode.tone} mono className="min-w-0 truncate">
-                  {mode.tag}
-                </Badge>
+                <Badge tone={mode.statusTone}>{mode.statusLabel}</Badge>
                 <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-elevated text-ink-secondary">
                   <Icon className="size-3.5" aria-hidden="true" />
                 </span>
@@ -347,10 +323,15 @@ export function ArenaDashboardPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button asChild variant="secondary" size="sm">
+              <Button
+                asChild
+                variant={isLive ? 'primary' : 'outline'}
+                size="sm"
+                className="max-w-full"
+              >
                 <Link to={mode.to}>
-                  <span>{mode.ctaLabel}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <span className="truncate">{mode.ctaLabel}</span>
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </Link>
               </Button>
               {mode.secondaryTo && mode.secondaryLabel ? (
@@ -411,7 +392,7 @@ export function ArenaDashboardPage() {
             <div>
               <p className="font-semibold text-ink-primary">Monaco Editor ngoại tuyến</p>
               <p className="mt-0.5 leading-relaxed text-ink-muted">
-                Đóng gói cục bộ không phụ thuộc CDN, tự động lưu nháp theo từng bài và ngôn ngữ.
+                Tự động lưu nháp mã nguồn theo từng bài và ngôn ngữ trong trình duyệt.
               </p>
             </div>
           </li>
@@ -420,7 +401,7 @@ export function ArenaDashboardPage() {
             <div>
               <p className="font-semibold text-ink-primary">Verdict realtime &amp; Lịch sử</p>
               <p className="mt-0.5 leading-relaxed text-ink-muted">
-                Nhận trạng thái QUEUED → RUNNING → COMPLETED qua STOMP kết hợp fallback polling.
+                Cập nhật trạng thái chấm trực tiếp và lưu toàn bộ lịch sử bài nộp.
               </p>
             </div>
           </li>
@@ -429,7 +410,7 @@ export function ArenaDashboardPage() {
             <div>
               <p className="font-semibold text-ink-primary">Minh bạch chỉ số ELO</p>
               <p className="mt-0.5 leading-relaxed text-ink-muted">
-                Theo dõi lịch sử biến động ELO, tỷ lệ thắng/thua/hòa và đối thủ ở trang Profile.
+                Theo dõi biến động ELO, tỷ lệ thắng/thua/hòa và đối thủ tại trang Hồ sơ.
               </p>
             </div>
           </li>
@@ -440,7 +421,7 @@ export function ArenaDashboardPage() {
 
   const footerSlot = (
     <>
-      <span>CodeArena · Competitive Online Judge · Nhóm 10 (NMCNPM_3)</span>
+      <span>CodeArena · Competitive Coding Platform</span>
       <div className="flex flex-wrap items-center gap-4">
         <Link to="/hero" className="hover:text-ink-primary hover:underline">
           Trang giới thiệu
@@ -460,7 +441,6 @@ export function ArenaDashboardPage() {
 
   return (
     <MagazineLayout
-      navSlot={navSlot}
       leftRail={leftRail}
       featuredSlot={featuredSlot}
       gridSlot={gridSlot}

@@ -192,11 +192,63 @@ describe('shared/layouts', () => {
     adminView.unmount();
   });
 
-  it('AppShell toggles Dark/Light theme and displays API health status badge (data-testid="backend-status") including graceful offline text', async () => {
+  it('AppShell adapts header for guests vs authenticated users (hides online backend-status for guests, shows rank + ELO for users, toggles theme)', async () => {
     setupMockApi({ user: null, healthOnline: true });
 
     const { unmount } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/']}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AppShell>
+              <div>Home</div>
+            </AppShell>
+          </AuthProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Bắt đầu ngay' })).toHaveAttribute(
+        'href',
+        '/register'
+      );
+    });
+    expect(screen.queryByTestId('backend-status')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Giới thiệu' })).toHaveAttribute('href', '#about');
+    expect(screen.queryByRole('link', { name: 'Practice' })).not.toBeInTheDocument();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    const themeToggle = screen.getByRole('button', { name: /switch to light theme/i });
+    fireEvent.click(themeToggle);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    const darkToggle = screen.getByRole('button', { name: /switch to dark theme/i });
+    fireEvent.click(darkToggle);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    unmount();
+
+    setupMockApi({ user: null, healthOnline: false });
+    const guestOffline = render(
+      <MemoryRouter initialEntries={['/']}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AppShell>
+              <div>Home</div>
+            </AppShell>
+          </AuthProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('backend-status')).toHaveTextContent(/offline/i);
+    });
+    guestOffline.unmount();
+
+    setupMockApi({ user: makeUser('CODER'), healthOnline: true });
+    render(
+      <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
           <AuthProvider>
             <AppShell>
@@ -211,37 +263,9 @@ describe('shared/layouts', () => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP');
       expect(screen.getByTestId('backend-status')).toHaveTextContent('go-judge');
     });
-
-    expect(screen.getByTestId('backend-status').closest('button')).toHaveAttribute('type', 'button');
-    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/register');
-
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    const themeToggle = screen.getByRole('button', { name: /switch to light theme/i });
-    fireEvent.click(themeToggle);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-
-    const darkToggle = screen.getByRole('button', { name: /switch to dark theme/i });
-    fireEvent.click(darkToggle);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    unmount();
-
-    setupMockApi({ user: null, healthOnline: false });
-    render(
-      <MemoryRouter>
-        <ThemeProvider>
-          <AuthProvider>
-            <AppShell>
-              <div>Home</div>
-            </AppShell>
-          </AuthProvider>
-        </ThemeProvider>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('backend-status')).toHaveTextContent(/offline/i);
-    });
+    expect(screen.getByText('CODER User')).toBeInTheDocument();
+    expect(screen.getByText('Specialist')).toBeInTheDocument();
+    expect(screen.getByText('1500')).toBeInTheDocument();
   });
 
   it('AppShell width variants apply fluid (max-w-[1600px]), full, and reading (max-w-5xl) containers without fixed 1120px lock', async () => {

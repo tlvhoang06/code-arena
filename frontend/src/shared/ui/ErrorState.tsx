@@ -8,6 +8,7 @@ export interface ErrorStateProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
   message: string;
   onRetry?: () => void;
+  action?: React.ReactNode;
   mascot?: React.ReactNode;
 }
 
@@ -16,6 +17,7 @@ export function ErrorState({
   title = 'Something went wrong',
   message,
   onRetry,
+  action,
   mascot,
   className,
   ...props
@@ -29,16 +31,21 @@ export function ErrorState({
       )}
       {...props}
     >
-      {mascot ?? <MascotSlot mood="error" size="md" />}
+      {mascot === undefined ? <MascotSlot mood="error" size="md" /> : mascot}
       <div className="flex flex-col gap-1">
         <h3 className="text-base font-semibold text-ink-primary text-balance">{title}</h3>
         <p className="max-w-md text-sm text-ink-secondary text-pretty">{message}</p>
       </div>
-      {onRetry ? (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RotateCcw aria-hidden="true" data-icon="inline-start" />
-          Retry
-        </Button>
+      {onRetry || action ? (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {onRetry ? (
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              <RotateCcw aria-hidden="true" data-icon="inline-start" />
+              Retry
+            </Button>
+          ) : null}
+          {action}
+        </div>
       ) : null}
     </div>
   );

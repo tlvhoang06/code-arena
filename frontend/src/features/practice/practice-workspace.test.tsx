@@ -199,21 +199,16 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
     );
   });
 
-  it('rejects empty code and >65536 UTF-8 bytes client-side, and Run Sample stays zero-network with toast.info', async () => {
-    let submissionPosts = 0;
-    let totalCallsAfterLoad = 0;
-    let problemLoaded = false;
+  it('validates empty code, warning (>85%) and over-limit (>65536 B) passively, removes Run Sample, and supports Sample I/O toggle + 1-click Copy', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
 
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
-      if (problemLoaded) {
-        totalCallsAfterLoad += 1;
-      }
       if (config.url === '/problems/1') {
-        problemLoaded = true;
         return { data: SAMPLE_PROBLEM_DETAIL, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
-      }
-      if (config.url === '/submissions') {
-        submissionPosts += 1;
       }
       return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
     };
@@ -221,33 +216,52 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
     renderWorkspace('/practice/solve/1');
     expect(await screen.findByText('Two Sum Arena')).toBeInTheDocument();
 
+    expect(screen.queryByRole('button', { name: /run sample/i })).not.toBeInTheDocument();
+
     const editor = screen.getByLabelText('Code editor');
+    const submitBtn = screen.getByRole('button', { name: /nộp bài/i });
 
-    // 1. Empty code rejected
+    // 1. Empty code passively disables Submit with explicit reason
     fireEvent.change(editor, { target: { value: '   \n  ' } });
-    fireEvent.click(screen.getByRole('button', { name: /nộp bài/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/không được để trống/i);
-    expect(submissionPosts).toBe(0);
+    expect(submitBtn).toBeDisabled();
+    expect(screen.getByTestId('source-validation-hint')).toHaveTextContent(
+      /không được để trống/i
+    );
+    expect(screen.getByTestId('source-byte-counter')).toHaveAttribute('data-bytes-state', 'normal');
 
-    // 2. Multi-byte UTF-8 > 65536 bytes ('á' = 2 bytes * 40000 = 80000 bytes, chars < 65536!)
+    // 2. >85% (>55,705 B) triggers warning tone while keeping Submit enabled
+    fireEvent.change(editor, { target: { value: 'a'.repeat(56000) } });
+    expect(screen.getByTestId('source-byte-counter')).toHaveAttribute(
+      'data-bytes-state',
+      'warning'
+    );
+    expect(submitBtn).not.toBeDisabled();
+
+    // 3. Multi-byte UTF-8 >65536 B switches to danger state and disables Submit
     fireEvent.change(editor, { target: { value: 'á'.repeat(40000) } });
-    fireEvent.click(screen.getByRole('button', { name: /nộp bài/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/64\s*kb|65,?536/i);
-    expect(submissionPosts).toBe(0);
+    expect(screen.getByTestId('source-byte-counter')).toHaveAttribute('data-bytes-state', 'over');
+    expect(submitBtn).toBeDisabled();
+    expect(screen.getByTestId('source-validation-hint')).toHaveTextContent(/64\s*kb|65,?536/i);
 
-    // 3. Valid code + Run Sample -> zero network calls, focuses Sample I/O, shows toast.info
+    // 4. Valid code enables Submit; Sample I/O button toggles console + copies input with feedback
     fireEvent.change(editor, { target: { value: 'int main() { return 0; }' } });
-    totalCallsAfterLoad = 0;
-    fireEvent.click(screen.getByRole('button', { name: /run sample/i }));
+    expect(submitBtn).not.toBeDisabled();
+    expect(screen.getByText(/chấm trực tiếp toàn bộ test case trên sandbox go-judge/i)).toBeInTheDocument();
 
-    expect(
-      (await screen.findAllByText(/chưa có api chạy thử sample/i)).length
-    ).toBeGreaterThanOrEqual(1);
-    expect(totalCallsAfterLoad).toBe(0);
+    const sampleToggleBtn = screen.getByRole('button', { name: /sample i\/o/i });
+    fireEvent.click(sampleToggleBtn);
+    expect(screen.queryByRole('tab', { name: /sample i\/o/i })).not.toBeInTheDocument();
+    fireEvent.click(sampleToggleBtn);
     expect(screen.getByRole('tab', { name: /sample i\/o/i })).toHaveAttribute(
       'aria-selected',
       'true'
     );
+
+    fireEvent.click(screen.getByRole('button', { name: /sao chép sample input #1/i }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith('4 9\n2 7 11 15');
+    });
+    expect(screen.getByText('Đã chép')).toBeInTheDocument();
   });
 
   it('submits code (POST /submissions 202), transitions JudgeProgressBar through polling, shows compileOutput on CE, and cleans up on unmount', async () => {
@@ -635,5 +649,121 @@ describe('Practice Workspace (Split-Screen, Monaco, Run Sample, Realtime Verdict
 
     await new Promise((r) => setTimeout(r, 30));
     expect(stompTracker.activatedCount).toBe(0);
+  });
+
+  it('guarantees zero Mascot anywhere in /practice/solve/:id (including ErrorState/EmptyState), confirms reset starter when modified, tracks local draft status, and closes source dialog on Esc', async () => {
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/problems/1') {
+        return { data: SAMPLE_PROBLEM_DETAIL, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/submissions/me') {
+        return {
+          data: {
+            content: [
+              {
+                id: 711,
+                problemId: 1,
+                problemTitle: 'Two Sum Arena',
+                language: 'CPP17',
+                status: 'COMPLETED',
+                verdict: 'ACCEPTED',
+                executionTimeMs: 25,
+                memoryUsedKb: 1024,
+                matchId: null,
+                contestId: null,
+                submittedAt: '2026-12-07T03:00:00Z',
+              },
+            ],
+            page: 0,
+            size: 100,
+            totalElements: 1,
+            totalPages: 1,
+          },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+      if (url === '/submissions/711') {
+        const detail: SubmissionDetail = {
+          id: 711,
+          userId: 7,
+          problemId: 1,
+          language: 'CPP17',
+          sourceCode: 'int main() { return 0; }',
+          status: 'COMPLETED',
+          verdict: 'ACCEPTED',
+          executionTimeMs: 25,
+          memoryUsedKb: 1024,
+          passedTestCases: 5,
+          totalTestCases: 5,
+          compileOutput: null,
+          errorMessage: null,
+          matchId: null,
+          contestId: null,
+          submittedAt: '2026-12-07T03:00:00Z',
+          judgedAt: '2026-12-07T03:00:01Z',
+        };
+        return { data: detail, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    // 1. Invalid ID error state must NOT render any MascotSlot
+    const invalidView = renderWorkspace('/practice/solve/bad');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/id bài toán không hợp lệ/i);
+    expect(screen.queryByLabelText(/CodeArena mascot/i)).not.toBeInTheDocument();
+    invalidView.unmount();
+
+    // 2. Valid problem: draft save status, confirm reset when modified, zero mascot in history + dialog copy/Esc
+    renderWorkspace('/practice/solve/1');
+    expect(await screen.findByText('Two Sum Arena')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/CodeArena mascot/i)).not.toBeInTheDocument();
+
+    const editor = screen.getByLabelText('Code editor') as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: 'int main() { return 7; }' } });
+    expect(screen.getByTestId('draft-save-status')).toHaveTextContent('Đang lưu...');
+    await waitFor(() => {
+      expect(screen.getByTestId('draft-save-status')).toHaveTextContent('Đã lưu cục bộ');
+    });
+
+    // Reset asks confirmation when modified -> Cancel keeps custom code -> Confirm restores starter
+    fireEvent.click(screen.getByRole('button', { name: /đặt lại mã mẫu/i }));
+    expect(await screen.findByText(/xác nhận đặt lại mã mẫu/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^hủy$/i }));
+    expect(editor.value).toBe('int main() { return 7; }');
+
+    fireEvent.click(screen.getByRole('button', { name: /đặt lại mã mẫu/i }));
+    fireEvent.click(screen.getByRole('button', { name: /xác nhận đặt lại/i }));
+    expect(editor.value).toContain('#include <bits/stdc++.h>');
+
+    // SubmissionSourceDialog copy feedback + Esc close
+    const historyTab = screen.getByRole('tab', { name: /lịch sử nộp bài/i });
+    fireEvent.mouseDown(historyTab, { button: 0 });
+    fireEvent.click(historyTab);
+
+    const row = (await screen.findByText('#711')).closest('tr')!;
+    fireEvent.click(row);
+    expect(await screen.findByText(/int main\(\) \{ return 0; \}/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /sao chép mã nguồn/i }));
+    await waitFor(() => {
+      expect(writeTextMock).toHaveBeenCalledWith('int main() { return 0; }');
+    });
+    expect(screen.getByText('Đã sao chép')).toBeInTheDocument();
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText(/CodeArena mascot/i)).not.toBeInTheDocument();
   });
 });

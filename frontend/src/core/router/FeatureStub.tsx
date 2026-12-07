@@ -1,18 +1,4 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Moon, Sun } from 'lucide-react';
-import { useTheme } from '@/core/theme/ThemeProvider';
-import { PageHeader, ResizableSplitLayout, WorkspaceShell } from '@/shared/layouts';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  LoadingState,
-  MascotSlot,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/shared/ui';
+import { ArenaPreview } from './ArenaPreview';
 
 export interface AppFeatureStubProps {
   title: string;
@@ -24,51 +10,26 @@ export interface AppFeatureStubProps {
 }
 
 /**
- * Clean placeholder page for AppShell-hosted feature modules prior to feature sprint wiring.
+ * Compatibility adapter delegating AppShell feature stubs to the unified ArenaPreview shell.
  */
 export function AppFeatureStub({
   title,
   description,
-  owner,
-  taskId,
-  apiContractRef,
   sectionTitle,
 }: AppFeatureStubProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={title}
-        description={description}
-        breadcrumbs={[
-          { label: 'Arena', to: '/' },
-          { label: sectionTitle ?? title },
-        ]}
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/">
-              <ArrowLeft aria-hidden="true" />
-              Về Arena
-            </Link>
-          </Button>
-        }
-      />
-
-      <EmptyState
-        mascot={<MascotSlot mood="idle" size="md" />}
-        title={`Phân hệ ${sectionTitle ?? title} sẵn sàng triển khai`}
-        description={`Phụ trách: ${owner} · ${taskId} · Tham chiếu: ${apiContractRef}. Phạm vi MVP không bao gồm Spectator hoặc Run Sample ngoài contract.`}
-        action={
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Badge tone="brand" mono>
-              {taskId}
-            </Badge>
-            <Badge tone="info" mono>
-              {apiContractRef}
-            </Badge>
-          </div>
-        }
-      />
-    </div>
+    <ArenaPreview
+      variant="page"
+      title={title}
+      description={description}
+      sectionTitle={sectionTitle}
+      wireframe="console"
+      highlights={[
+        'Giao diện thao tác đang được hoàn thiện theo kiến trúc CodeArena.',
+        'Dữ liệu và kiểm duyệt tuân thủ đồng bộ phân quyền RBAC.',
+        'Quay về Practice Dojo hoặc Dashboard để tiếp tục luyện tập ngay.',
+      ]}
+    />
   );
 }
 
@@ -84,99 +45,30 @@ export interface WorkspaceFeatureStubProps {
 }
 
 /**
- * Single-header full-viewport workspace stub using WorkspaceShell and ResizableSplitLayout.
+ * Compatibility adapter delegating WorkspaceShell stubs to the unified ArenaPreview workspace.
  */
 export function WorkspaceFeatureStub({
   modeLabel,
   title,
   backTo,
   backLabel,
-  owner,
-  taskId,
-  apiContractRef,
   centerLabel,
 }: WorkspaceFeatureStubProps) {
-  const { theme, toggleTheme } = useTheme();
-
   return (
-    <WorkspaceShell
-      leftSlot={
-        <>
-          <Button asChild variant="ghost" size="sm">
-            <Link to={backTo}>
-              <ArrowLeft aria-hidden="true" />
-              {backLabel}
-            </Link>
-          </Button>
-          <Badge tone="brand" mono>
-            {modeLabel}
-          </Badge>
-          <span className="truncate text-sm font-semibold text-ink-primary">{title}</span>
-        </>
-      }
-      centerSlot={
-        <Badge tone="neutral" mono>
-          {centerLabel}
-        </Badge>
-      }
-      rightSlot={
-        <>
-          <Badge tone="info" mono className="hidden sm:inline-flex">
-            {taskId}
-          </Badge>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            onClick={toggleTheme}
-          >
-            {theme === 'dark' ? (
-              <Sun className="size-4" aria-hidden="true" />
-            ) : (
-              <Moon className="size-4" aria-hidden="true" />
-            )}
-          </Button>
-        </>
-      }
-    >
-      <ResizableSplitLayout
-        orientation="horizontal"
-        defaultPrimarySize={45}
-        minPrimarySize={25}
-        primary={
-          <div className="flex h-full flex-col gap-4 p-4">
-            <EmptyState
-              mascot={<MascotSlot mood="waiting" size="md" />}
-              title={title}
-              description={`Phụ trách: ${owner} · ${taskId} · ${apiContractRef}. Chỉ giữ nút Submit chính thức theo contract (không có Spectator / Run Sample).`}
-              action={
-                <Badge tone="brand" mono>
-                  {apiContractRef}
-                </Badge>
-              }
-            />
-          </div>
-        }
-        secondary={
-          <div className="flex h-full flex-col gap-4 p-4">
-            <Tabs defaultValue="editor" className="flex h-full flex-col">
-              <TabsList className="w-fit">
-                <TabsTrigger value="editor">Code Editor</TabsTrigger>
-                <TabsTrigger value="verdict">Verdict History</TabsTrigger>
-              </TabsList>
-              <TabsContent value="editor" className="flex-1 rounded-lg border border-border-subtle bg-surface p-4">
-                <LoadingState variant="skeleton" rows={5} label="Monaco Editor workspace slot" />
-              </TabsContent>
-              <TabsContent value="verdict" className="flex-1 rounded-lg border border-border-subtle bg-surface p-4">
-                <p className="text-sm text-ink-muted">
-                  Kết quả chấm bài từ go-judge sẽ hiển thị tại đây khi nộp bài.
-                </p>
-              </TabsContent>
-            </Tabs>
-          </div>
-        }
-      />
-    </WorkspaceShell>
+    <ArenaPreview
+      variant="workspace"
+      modeLabel={modeLabel}
+      title={title}
+      description="Không gian thi đấu Split-Screen đang được hoàn thiện đồng bộ với hệ thống chấm go-judge."
+      backTo={backTo}
+      backLabel={backLabel}
+      centerLabel={centerLabel}
+      wireframe="match"
+      highlights={[
+        'Split-Screen 2 khung đề bài và trình soạn thảo Monaco.',
+        'Đồng hồ đếm ngược thời gian thực & trạng thái đối thủ.',
+        'Nộp bài trực tiếp qua go-judge sandbox và cập nhật ELO.',
+      ]}
+    />
   );
 }

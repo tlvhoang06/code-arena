@@ -104,7 +104,15 @@ const Header = () => {
           >
             {"Turn social media into real business growth".split(" ").map((word, i, arr) => (
               <React.Fragment key={i}>
-                <span style={{ overflow: 'hidden', display: 'inline-flex', verticalAlign: 'top' }}>
+                <span
+                  style={{
+                    overflow: 'hidden',
+                    display: 'inline-flex',
+                    verticalAlign: 'top',
+                    paddingBottom: '0.14em',
+                    marginBottom: '-0.14em',
+                  }}
+                >
                   <motion.span
                     variants={{
                       hidden: { y: '-100%', opacity: 0 },
@@ -137,7 +145,15 @@ const Header = () => {
           >
             {"We help brands grow on social media with creative content, strategic campaigns, and data-driven marketing that turns followers into customers.".split(" ").map((word, i, arr) => (
               <React.Fragment key={i}>
-                <span style={{ overflow: 'hidden', display: 'inline-flex', verticalAlign: 'top' }}>
+                <span
+                  style={{
+                    overflow: 'hidden',
+                    display: 'inline-flex',
+                    verticalAlign: 'top',
+                    paddingBottom: '0.14em',
+                    marginBottom: '-0.14em',
+                  }}
+                >
                   <motion.span
                     variants={{
                       hidden: { y: '-100%', opacity: 0 },

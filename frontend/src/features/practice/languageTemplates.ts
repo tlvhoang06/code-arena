@@ -94,3 +94,58 @@ export function writeDraftCode(
     // Ignore storage quota errors
   }
 }
+
+export interface ActiveDraftSummary {
+  problemId: number;
+  language: SubmissionLanguage;
+}
+
+const DRAFT_KEY_PATTERN = /^codearena_draft_v1_(\d+)_(CPP17|JAVA17|PYTHON3)$/;
+
+/**
+ * Checks whether saved source text represents actual user work (non-empty and distinct from starter code).
+ */
+export function isMeaningfulDraft(code: string | null, language: SubmissionLanguage): boolean {
+  if (!code) {
+    return false;
+  }
+  const normalized = code.trim();
+  if (normalized.length === 0) {
+    return false;
+  }
+  return normalized !== getLanguageConfig(language).starterCode.trim() && !isStarterTemplate(code);
+}
+
+/**
+ * Scans `localStorage` for non-empty, non-starter drafts saved under `codearena_draft_v1_*`.
+ */
+export function listActiveDrafts(): ActiveDraftSummary[] {
+  const drafts: ActiveDraftSummary[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key) continue;
+      const match = DRAFT_KEY_PATTERN.exec(key);
+      if (!match) continue;
+      const problemId = Number(match[1]);
+      const language = match[2] as SubmissionLanguage;
+      if (!Number.isSafeInteger(problemId) || problemId <= 0) continue;
+      const content = localStorage.getItem(key);
+      if (isMeaningfulDraft(content, language)) {
+        drafts.push({ problemId, language });
+      }
+    }
+  } catch {
+    return [];
+  }
+  return drafts.sort((a, b) => a.problemId - b.problemId);
+}
+
+/**
+ * Returns true if the given problem has at least one meaningful draft saved in `localStorage`.
+ */
+export function hasActiveDraftForProblem(problemId: number): boolean {
+  return SUBMISSION_LANGUAGES.some((lang) =>
+    isMeaningfulDraft(readDraftCode(problemId, lang.value), lang.value)
+  );
+}

@@ -209,7 +209,8 @@
         "secondary",
         "defaultPrimarySize",
         "minPrimarySize",
-        "collapsiblePrimary"
+        "collapsiblePrimary",
+        "hideSecondary"
       ],
       "usage": "Two-pane resizable split view powered by react-resizable-panels v4 Group, Panel, and Separator."
     },
@@ -431,7 +432,7 @@
       "directImportPath": "@/shared/ui/ErrorState",
       "exports": ["ErrorState"],
       "variants": {},
-      "props": ["title", "message", "onRetry", "mascot"],
+      "props": ["title", "message", "onRetry", "action", "mascot"],
       "usage": "DoD-required error recovery panel with MascotSlot, failure message, and optional retry handler."
     },
     {

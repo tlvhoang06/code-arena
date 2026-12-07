@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { ApiClientError } from '@/core/api/httpClient';
 import type { SubmissionDetail, SubmissionVerdict } from '@/core/types/api';
@@ -44,6 +44,15 @@ export function SubmissionSourceDialog({
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (submissionId === null) {
@@ -89,6 +98,12 @@ export function SubmissionSourceDialog({
     try {
       await navigator.clipboard.writeText(detail.sourceCode);
       setCopied(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopied(false);
+      }, 2000);
       toast.success('Đã sao chép mã nguồn vào clipboard.');
     } catch {
       toast.error('Trình duyệt không cho phép sao chép tự động.');
@@ -110,7 +125,7 @@ export function SubmissionSourceDialog({
         {loading ? (
           <LoadingState variant="skeleton" rows={4} />
         ) : errorMessage ? (
-          <ErrorState message={errorMessage} />
+          <ErrorState mascot={null} message={errorMessage} />
         ) : detail ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">

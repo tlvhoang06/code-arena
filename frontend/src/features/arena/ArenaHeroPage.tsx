@@ -25,14 +25,22 @@ export function ArenaHeroPage() {
         className="ca-growlio-root -mx-4 -my-6 flex flex-col overflow-x-clip sm:-mx-6"
       >
         <HeaderGrowlio />
-        <AboutUsGrowlio />
-        <OurServicesGrowlio />
+        <div id="about" className="scroll-mt-14">
+          <AboutUsGrowlio />
+        </div>
+        <div id="services" className="scroll-mt-14">
+          <OurServicesGrowlio />
+        </div>
         <CaseStudiesGrowlio />
         <WhyChooseUsGrowlio />
-        <OurProcessGrowlio />
+        <div id="process" className="scroll-mt-14">
+          <OurProcessGrowlio />
+        </div>
         <PricingGrowlio />
         <TestimonialsGrowlio />
-        <FaqGrowlio />
+        <div id="faq" className="scroll-mt-14">
+          <FaqGrowlio />
+        </div>
         <FooterGrowlio />
       </div>
     </MotionConfig>

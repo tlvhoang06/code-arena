@@ -238,4 +238,63 @@ describe('Auth feature (LoginPage, RegisterPage, PasswordStrengthMeter)', () => 
     });
     expect(localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)).toBe('jwt-registered');
   });
+
+  it('shows contextual banner from ?redirect or state.from, preserves destination across Login/Register, and blocks double-submit', async () => {
+    let loginCalls = 0;
+    let resolveLogin!: (value: unknown) => void;
+    const pendingLogin = new Promise((resolve) => {
+      resolveLogin = resolve;
+    });
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      if ((config.url ?? '').endsWith('/auth/login')) {
+        loginCalls += 1;
+        await pendingLogin;
+        const payload: LoginResponse = {
+          accessToken: 'jwt-once',
+          tokenType: 'Bearer',
+          user: {
+            id: 7,
+            username: 'coder_alpha',
+            displayName: 'Coder Alpha',
+            role: 'CODER',
+            eloRating: 1320,
+            rankTitle: 'Apprentice',
+          },
+        };
+        return { data: payload, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    renderAuthRoute('/login?redirect=%2Fpractice');
+    expect(screen.getByTestId('auth-context-banner')).toHaveTextContent(
+      /đăng nhập để tiếp tục truy cập \/practice/i
+    );
+    expect(screen.getByRole('link', { name: /đăng ký ngay/i })).toHaveAttribute(
+      'href',
+      '/register?redirect=%2Fpractice'
+    );
+
+    const passwordToggle = screen.getByRole('button', { name: /hiển thị mật khẩu/i });
+    expect(passwordToggle).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), { target: { value: 'coder_alpha' } });
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'Secure123' } });
+
+    const form = screen.getByLabelText('Tên đăng nhập').closest('form')!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    await waitFor(() => {
+      expect(loginCalls).toBe(1);
+    });
+    expect(screen.getByLabelText('Tên đăng nhập')).toBeDisabled();
+    expect(screen.getByRole('button', { name: /đăng nhập/i })).toBeDisabled();
+
+    resolveLogin(true);
+    await waitFor(() => {
+      expect(screen.getByTestId('practice-target')).toBeInTheDocument();
+    });
+  });
 });

@@ -72,6 +72,7 @@ export function PublicUserProfilePage() {
           title="Không thể hiển thị hồ sơ"
           message={errorMessage ?? 'Không tìm thấy người dùng.'}
           onRetry={parsedId !== null ? () => void loadPublicProfile(parsedId) : undefined}
+          action={headerAction}
         />
       </div>
     );

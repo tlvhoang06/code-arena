@@ -141,9 +141,14 @@ export function SubmissionHistoryPanel({
       {loading ? (
         <LoadingState variant="skeleton" rows={4} />
       ) : errorMessage ? (
-        <ErrorState message={errorMessage} onRetry={() => void loadHistory()} />
+        <ErrorState
+          mascot={null}
+          message={errorMessage}
+          onRetry={() => void loadHistory()}
+        />
       ) : items.length === 0 ? (
         <EmptyState
+          mascot={null}
           title="Chưa có lượt nộp bài nào"
           description={
             scope === 'problem'

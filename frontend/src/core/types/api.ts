@@ -27,6 +27,7 @@ export interface AuthUser {
   id: number;
   username: string;
   displayName: string;
+  avatarUrl?: string | null;
   role: UserRole;
   eloRating: number;
   rankTitle: string;

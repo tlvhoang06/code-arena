@@ -94,11 +94,12 @@ function removeStoredToken(): void {
   }
 }
 
-function toAuthUser(profile: AuthUser): AuthUser {
+function toAuthUser(profile: AuthUser & { avatarUrl?: string | null }): AuthUser {
   return {
     id: profile.id,
     username: profile.username,
     displayName: profile.displayName,
+    avatarUrl: profile.avatarUrl ?? null,
     role: profile.role,
     eloRating: profile.eloRating,
     rankTitle: profile.rankTitle,

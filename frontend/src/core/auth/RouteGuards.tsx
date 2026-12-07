@@ -23,7 +23,13 @@ export function RequireAuth({ children }: RequireAuthProps) {
   const canStayInPlace = sessionExpiredInPlace && isInWorkspace;
   if (status === 'unauthenticated' && !canStayInPlace) {
     const redirectPath = `${location.pathname}${location.search}${location.hash}`;
-    return <Navigate to={`/login?redirect=${encodeURIComponent(redirectPath)}`} replace />;
+    return (
+      <Navigate
+        to={`/login?redirect=${encodeURIComponent(redirectPath)}`}
+        state={{ from: redirectPath }}
+        replace
+      />
+    );
   }
 
   return <>{children ?? <Outlet />}</>;
@@ -49,7 +55,13 @@ export function RequireRole({ roles, children }: RequireRoleProps) {
     status === 'authenticated' || (sessionExpiredInPlace && isInWorkspace);
   if (!isAllowedSession) {
     const redirectPath = `${location.pathname}${location.search}${location.hash}`;
-    return <Navigate to={`/login?redirect=${encodeURIComponent(redirectPath)}`} replace />;
+    return (
+      <Navigate
+        to={`/login?redirect=${encodeURIComponent(redirectPath)}`}
+        state={{ from: redirectPath }}
+        replace
+      />
+    );
   }
 
   if (!hasRole(roles)) {

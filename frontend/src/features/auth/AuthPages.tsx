@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, Swords } from 'lucide-react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Info, Swords } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '@/core/api/httpClient';
 import { DevRoleSwitcher, useAuth } from '@/core/auth';
 import { cn } from '@/shared/lib/cn';
@@ -17,7 +17,13 @@ import {
   toast,
   type MorphSubmitState,
 } from '@/shared/ui';
-import { loginWithPassword, registerAccount, resolveSafeRedirect } from './authApi';
+import {
+  buildAuthContextMessage,
+  extractRawRedirect,
+  loginWithPassword,
+  registerAccount,
+  resolveSafeRedirect,
+} from './authApi';
 import { PasswordStrengthMeter, evaluatePasswordStrength } from './PasswordStrengthMeter';
 
 function AnimatedEyeIcon({ visible }: { visible: boolean }) {
@@ -101,8 +107,13 @@ function FloatingField({
 export function LoginPage() {
   const { status, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const redirectTarget = resolveSafeRedirect(searchParams.get('redirect'));
+  const rawRedirect = extractRawRedirect(searchParams.get('redirect'), location.state);
+  const redirectTarget = resolveSafeRedirect(rawRedirect);
+  const contextMessage = buildAuthContextMessage('login', rawRedirect, location.state);
+  const registerPath =
+    redirectTarget !== '/' ? `/register?redirect=${encodeURIComponent(redirectTarget)}` : '/register';
 
   const usernameId = useId();
   const passwordId = useId();
@@ -113,13 +124,17 @@ export function LoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [shakeCount, setShakeCount] = useState(0);
   const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
+  const isSubmittingRef = useRef(false);
 
   if (status === 'authenticated') {
     return <Navigate to={redirectTarget} replace />;
   }
 
+  const isBusy = submitState === 'loading' || submitState === 'success';
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isBusy || isSubmittingRef.current) return;
     const trimmedUsername = username.trim();
 
     if (!trimmedUsername || !password) {
@@ -129,6 +144,7 @@ export function LoginPage() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setSubmitState('loading');
     setErrorMessage(null);
 
@@ -141,6 +157,7 @@ export function LoginPage() {
       login(response.accessToken, response.user);
       navigate(redirectTarget, { replace: true });
     } catch (err) {
+      isSubmittingRef.current = false;
       setSubmitState('error');
       setShakeCount((c) => c + 1);
       if (err instanceof ApiClientError) {
@@ -154,8 +171,6 @@ export function LoginPage() {
       }
     }
   };
-
-  const isBusy = submitState === 'loading' || submitState === 'success';
 
   return (
     <main className="min-h-dvh bg-app text-ink-primary flex flex-col items-center justify-center px-4 py-8">
@@ -194,6 +209,17 @@ export function LoginPage() {
           </CardHeader>
 
           <CardContent>
+            {contextMessage ? (
+              <div
+                role="status"
+                data-testid="auth-context-banner"
+                className="mb-4 flex items-start gap-2 rounded-md border border-info/30 bg-info/10 px-3 py-2 text-xs text-ink-primary"
+              >
+                <Info className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+                <span>{contextMessage}</span>
+              </div>
+            ) : null}
+
             <form
               noValidate
               className="flex flex-col gap-4"
@@ -259,6 +285,7 @@ export function LoginPage() {
                 loadingLabel="Đang xác thực JWT..."
                 successLabel="Đăng nhập thành công"
                 errorLabel="Thử đăng nhập lại"
+                disabled={isBusy}
                 className="w-full"
               />
             </form>
@@ -266,7 +293,7 @@ export function LoginPage() {
 
           <CardFooter className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span>Chưa có tài khoản?</span>
-            <Link to="/register" className="font-medium text-brand hover:underline">
+            <Link to={registerPath} state={location.state} className="font-medium text-brand hover:underline">
               Đăng ký ngay
             </Link>
           </CardFooter>
@@ -284,6 +311,14 @@ export function LoginPage() {
 export function RegisterPage() {
   const { status, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const rawRedirect = extractRawRedirect(searchParams.get('redirect'), location.state);
+  const safeRedirect = resolveSafeRedirect(rawRedirect);
+  const postRegisterTarget = safeRedirect !== '/' ? safeRedirect : '/practice';
+  const contextMessage = buildAuthContextMessage('register', rawRedirect, location.state);
+  const loginPath =
+    safeRedirect !== '/' ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : '/login';
 
   const usernameId = useId();
   const emailId = useId();
@@ -299,13 +334,17 @@ export function RegisterPage() {
   const [shakeCount, setShakeCount] = useState(0);
   const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
   const didRegisterRef = useRef(false);
+  const isSubmittingRef = useRef(false);
 
   if (status === 'authenticated') {
-    return <Navigate to={didRegisterRef.current ? '/practice' : '/'} replace />;
+    return <Navigate to={didRegisterRef.current ? postRegisterTarget : safeRedirect} replace />;
   }
+
+  const isBusy = submitState === 'loading' || submitState === 'success';
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isBusy || isSubmittingRef.current) return;
     const trimmedUsername = username.trim();
     const trimmedEmail = email.trim();
     const trimmedDisplay = displayName.trim();
@@ -339,6 +378,7 @@ export function RegisterPage() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setSubmitState('loading');
     setErrorMessage(null);
 
@@ -350,6 +390,7 @@ export function RegisterPage() {
         password,
       });
     } catch (err) {
+      isSubmittingRef.current = false;
       setSubmitState('error');
       setShakeCount((c) => c + 1);
       if (err instanceof ApiClientError) {
@@ -373,15 +414,13 @@ export function RegisterPage() {
       didRegisterRef.current = true;
       login(loginResponse.accessToken, loginResponse.user);
       toast.success('Đăng ký thành công! Chào mừng đến với CodeArena.');
-      navigate('/practice', { replace: true });
+      navigate(postRegisterTarget, { replace: true });
     } catch {
       setSubmitState('success');
       toast.info('Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.');
-      navigate('/login', { replace: true });
+      navigate(loginPath, { replace: true });
     }
   };
-
-  const isBusy = submitState === 'loading' || submitState === 'success';
 
   return (
     <main className="min-h-dvh bg-app text-ink-primary flex flex-col items-center justify-center px-4 py-8">
@@ -415,6 +454,17 @@ export function RegisterPage() {
           </CardHeader>
 
           <CardContent>
+            {contextMessage ? (
+              <div
+                role="status"
+                data-testid="auth-context-banner"
+                className="mb-4 flex items-start gap-2 rounded-md border border-info/30 bg-info/10 px-3 py-2 text-xs text-ink-primary"
+              >
+                <Info className="mt-0.5 size-3.5 shrink-0 text-info" aria-hidden="true" />
+                <span>{contextMessage}</span>
+              </div>
+            ) : null}
+
             <form
               noValidate
               className="flex flex-col gap-4"
@@ -515,6 +565,7 @@ export function RegisterPage() {
                 loadingLabel="Đang tạo tài khoản..."
                 successLabel="Đăng ký thành công"
                 errorLabel="Thử đăng ký lại"
+                disabled={isBusy}
                 className="w-full"
               />
             </form>
@@ -522,7 +573,7 @@ export function RegisterPage() {
 
           <CardFooter className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span>Đã có tài khoản?</span>
-            <Link to="/login" className="font-medium text-brand hover:underline">
+            <Link to={loginPath} state={location.state} className="font-medium text-brand hover:underline">
               Đăng nhập
             </Link>
           </CardFooter>

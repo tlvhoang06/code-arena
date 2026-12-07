@@ -7,6 +7,7 @@ import type { SubmissionLanguage } from '@/core/types/api';
 import { getLanguageConfig } from './languageTemplates';
 
 export const MAX_SOURCE_BYTES = 65536;
+export const WARNING_SOURCE_BYTES = Math.floor(MAX_SOURCE_BYTES * 0.85);
 
 let monacoConfigured = false;
 
@@ -89,6 +90,8 @@ export function MonacoCodeEditor({
   const langConfig = getLanguageConfig(language);
   const bytes = getUtf8ByteLength(value);
   const overLimit = bytes > MAX_SOURCE_BYTES;
+  const nearLimit = !overLimit && bytes > WARNING_SOURCE_BYTES;
+  const bytesState = overLimit ? 'over' : nearLimit ? 'warning' : 'normal';
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -115,8 +118,11 @@ export function MonacoCodeEditor({
       <div className="flex items-center justify-between border-t border-border-subtle bg-subtle px-3 py-1 text-xs text-ink-muted">
         <span className="font-mono">{langConfig.label}</span>
         <span
+          data-testid="source-byte-counter"
+          data-bytes-state={bytesState}
           className={cn(
             'font-mono ca-tabular tabular-nums',
+            nearLimit && 'font-medium text-warning',
             overLimit && 'font-semibold text-danger'
           )}
         >

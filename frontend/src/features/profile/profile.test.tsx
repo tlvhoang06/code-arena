@@ -318,5 +318,71 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
     const notFoundAlert = await within(notFoundRender.container).findByRole('alert');
     expect(notFoundAlert).toHaveTextContent(/không tìm thấy người dùng/i);
     expect(apiCalls).toBe(1);
+    notFoundRender.unmount();
+  });
+
+  it('supports live avatar preview, onError monogram fallback, clear avatar button, Esc cancel, dirty save guard, and ELO sparkline tooltip/empty mascot', async () => {
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/users/me') {
+        return {
+          data: { ...BASE_ME_PROFILE, winsCount: 0, lossesCount: 0, drawsCount: 0 },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+      if (url === '/users/me/elo-history') {
+        return {
+          data: makeEloPage(0),
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+      if (url === '/users/7/profile') {
+        return {
+          data: { ...BASE_PUBLIC_PROFILE, recentMatches: [] },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    renderProfileRoute('/profile');
+
+    // Empty match history shows MascotSlot empty state
+    expect(await screen.findByText(/chưa có trận đấu nào/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/CodeArena mascot empty/i)).toBeInTheDocument();
+
+    // Hovering sparkline data point reveals tooltip
+    const pointBtn = screen.getByRole('button', { name: /Trận #101: 1520 ELO/i });
+    fireEvent.mouseEnter(pointBtn);
+    expect(screen.getByTestId('elo-sparkline-tooltip')).toHaveTextContent(/Trận #101.*1520 ELO.*\+24/i);
+
+    // Edit form dirty guard + live preview + onError fallback + clear button + Esc cancel
+    fireEvent.click(screen.getByRole('button', { name: /chỉnh sửa hồ sơ/i }));
+    const saveBtn = screen.getByRole('button', { name: /lưu thay đổi/i });
+    expect(saveBtn).toBeDisabled();
+
+    const avatarInput = screen.getByLabelText(/avatar url/i);
+    fireEvent.change(avatarInput, { target: { value: 'https://cdn.invalid.local/avatar.png' } });
+    expect(saveBtn).not.toBeDisabled();
+
+    const previewImg = await screen.findByTestId('avatar-live-preview');
+    fireEvent.error(previewImg);
+    expect(screen.getByTestId('avatar-live-preview-fallback')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /xóa ảnh đại diện/i }));
+    expect(avatarInput).toHaveValue('');
+    expect(saveBtn).toBeDisabled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: /lưu thay đổi/i })).not.toBeInTheDocument();
   });
 });

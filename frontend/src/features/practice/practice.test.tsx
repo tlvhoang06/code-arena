@@ -129,6 +129,9 @@ describe('Practice catalog & bookmarks (PracticeListPage)', () => {
     expect(screen.getAllByText('Dijkstra Express').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/trạng thái giải|solved/i)).not.toBeInTheDocument();
 
+    // Initially Reset button is hidden until a filter is active
+    expect(screen.queryByRole('button', { name: /đặt lại bộ lọc/i })).not.toBeInTheDocument();
+
     // Change page first so we can prove filters reset page to 0
     fireEvent.click(screen.getByRole('button', { name: /trang sau/i }));
     await waitFor(() => {
@@ -152,6 +155,9 @@ describe('Practice catalog & bookmarks (PracticeListPage)', () => {
       target: { value: 'eloDifficulty,desc' },
     });
 
+    expect(screen.getByRole('button', { name: /đặt lại bộ lọc/i })).toBeInTheDocument();
+    expect(screen.getByTestId('active-filter-chips')).toBeInTheDocument();
+
     await waitFor(() => {
       const latest = seenParams[seenParams.length - 1];
       expect(latest.keyword).toBe('graph');
@@ -161,9 +167,16 @@ describe('Practice catalog & bookmarks (PracticeListPage)', () => {
       expect(latest.sort).toBe('eloDifficulty,desc');
       expect(latest.page).toBe(0);
     });
+
+    // Removing single difficulty chip clears only difficulty
+    fireEvent.click(screen.getByRole('button', { name: /xóa bộ lọc độ khó/i }));
+    expect(screen.getByLabelText(/độ khó/i)).toHaveValue('ALL');
+    expect(screen.getByLabelText(/tìm kiếm bài toán/i)).toHaveValue('graph');
   });
 
-  it('persists bookmarks in localStorage and filters /practice/bookmarks view with EmptyState fallback', async () => {
+  it('shows "Đang viết dở" badge for meaningful drafts, navigates on desktop row click, and supports Undo toast on unbookmark', async () => {
+    localStorage.setItem('codearena_draft_v1_1_CPP17', 'int main() { return 42; }');
+
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
       if (config.url === '/problems') {
         const payload: PageResponse<ProblemSummary> = {
@@ -180,19 +193,30 @@ describe('Practice catalog & bookmarks (PracticeListPage)', () => {
 
     const firstRender = renderPracticeRoutes('/practice');
     expect((await screen.findAllByText('Two Sum Arena')).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Đang viết dở').length).toBeGreaterThanOrEqual(1);
 
     const bookmarkBtn = screen.getAllByRole('button', { name: /đánh dấu bài #2/i })[0];
     fireEvent.click(bookmarkBtn);
     expect(JSON.parse(localStorage.getItem('codearena_bookmarked_problems') ?? '[]')).toEqual([2]);
+
+    // Clicking non-interactive desktop row cell navigates to /practice/solve/:id
+    const rowIdCell = screen.getByText('#1');
+    fireEvent.click(rowIdCell);
+    expect(await screen.findByTestId('solve-route-target')).toBeInTheDocument();
     firstRender.unmount();
 
     const bookmarkRender = renderPracticeRoutes('/practice/bookmarks');
     expect((await screen.findAllByText('Dijkstra Express')).length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText('Two Sum Arena')).not.toBeInTheDocument();
 
-    // Unbookmark leaves empty bookmarks state
+    // Unbookmark leaves empty bookmarks state and offers Undo toast
     fireEvent.click(screen.getAllByRole('button', { name: /bỏ đánh dấu bài #2/i })[0]);
     expect(await screen.findByText(/chưa có bài toán bookmark/i)).toBeInTheDocument();
+
+    const undoBtn = await screen.findByRole('button', { name: /hoàn tác/i });
+    fireEvent.click(undoBtn);
+    expect(await screen.findAllByText('Dijkstra Express')).not.toHaveLength(0);
+    expect(JSON.parse(localStorage.getItem('codearena_bookmarked_problems') ?? '[]')).toEqual([2]);
     bookmarkRender.unmount();
   });
 });

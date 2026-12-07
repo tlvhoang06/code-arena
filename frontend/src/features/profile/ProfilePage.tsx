@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { ApiClientError } from '@/core/api/httpClient';
 import { useAuth } from '@/core/auth';
 import type { EloHistoryItem, PageResponse, RecentMatchSummary, UserProfile } from '@/core/types/api';
@@ -25,7 +25,7 @@ import {
 } from '@/shared/ui';
 import { EloSparkline } from './EloSparkline';
 import { getMyEloHistory, getMyProfile, getPublicProfile, updateMyProfile } from './profileApi';
-import { MatchHistorySection, ProfileSummaryCard, formatShortDateTime } from './ProfileShared';
+import { MatchHistorySection, ProfileSummaryCard, formatShortDateTime, getInitials } from './ProfileShared';
 
 /**
  * Authenticated coder's profile dashboard (`/profile`) with ELO trend, match history, and inline editor.
@@ -45,11 +45,38 @@ export function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [displayNameDraft, setDisplayNameDraft] = useState('');
   const [avatarUrlDraft, setAvatarUrlDraft] = useState('');
+  const [debouncedPreviewUrl, setDebouncedPreviewUrl] = useState('');
+  const [previewAvatarFailed, setPreviewAvatarFailed] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const displayNameId = useId();
   const avatarUrlId = useId();
+
+  useEffect(() => {
+    const trimmed = avatarUrlDraft.trim();
+    if (!trimmed) {
+      setDebouncedPreviewUrl('');
+      setPreviewAvatarFailed(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setDebouncedPreviewUrl(trimmed);
+      setPreviewAvatarFailed(false);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [avatarUrlDraft]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) {
+        setIsEditing(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isEditing, saving]);
 
   const loadInitialProfile = useCallback(async () => {
     setLoading(true);
@@ -108,8 +135,11 @@ export function ProfilePage() {
 
   const openEditForm = () => {
     if (!profile) return;
+    const currentAvatar = profile.avatarUrl ?? '';
     setDisplayNameDraft(profile.displayName);
-    setAvatarUrlDraft(profile.avatarUrl ?? '');
+    setAvatarUrlDraft(currentAvatar);
+    setDebouncedPreviewUrl(currentAvatar.trim());
+    setPreviewAvatarFailed(false);
     setEditError(null);
     setIsEditing(true);
   };
@@ -183,6 +213,12 @@ export function ProfilePage() {
   }
 
   const eloItems = eloPageData?.content ?? [];
+  const trimmedAvatarDraft = avatarUrlDraft.trim();
+  const isDirty =
+    displayNameDraft.trim() !== profile.displayName ||
+    (trimmedAvatarDraft.length > 0 ? trimmedAvatarDraft : null) !== (profile.avatarUrl ?? null);
+  const canShowLivePreviewImg =
+    /^https?:\/\/\S+$/i.test(debouncedPreviewUrl) && !previewAvatarFailed;
 
   return (
     <div className="flex flex-col gap-6">
@@ -249,26 +285,71 @@ export function ProfilePage() {
                 </div>
               ) : null}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-start">
+                <div className="flex items-center gap-3 sm:col-span-12">
+                  {canShowLivePreviewImg ? (
+                    <img
+                      data-testid="avatar-live-preview"
+                      src={debouncedPreviewUrl}
+                      alt={displayNameDraft.trim() || profile.displayName}
+                      onError={() => setPreviewAvatarFailed(true)}
+                      className="size-14 shrink-0 rounded-md border border-border-muted object-cover"
+                    />
+                  ) : (
+                    <div
+                      data-testid="avatar-live-preview-fallback"
+                      aria-hidden="true"
+                      className="grid size-14 shrink-0 place-items-center rounded-md border border-brand/30 bg-brand-soft text-base font-bold text-brand"
+                    >
+                      {getInitials(displayNameDraft.trim() || profile.displayName, profile.username)}
+                    </div>
+                  )}
+                  <div className="text-xs text-ink-muted">
+                    <div className="font-medium text-ink-secondary">Xem trước ảnh đại diện</div>
+                    {previewAvatarFailed && trimmedAvatarDraft ? (
+                      <div className="text-warning">
+                        Không tải được ảnh từ URL này — hiển thị Monogram thay thế.
+                      </div>
+                    ) : (
+                      <div>Dùng Monogram tự động nếu để trống hoặc ảnh lỗi.</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5 sm:col-span-5">
                   <Label htmlFor={displayNameId}>Tên hiển thị</Label>
                   <Input
                     id={displayNameId}
+                    name="displayName"
                     value={displayNameDraft}
                     onChange={(e) => setDisplayNameDraft(e.target.value)}
                     maxLength={120}
                     disabled={saving}
                   />
                 </div>
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5 sm:col-span-7">
                   <Label htmlFor={avatarUrlId}>Avatar URL</Label>
-                  <Input
-                    id={avatarUrlId}
-                    value={avatarUrlDraft}
-                    onChange={(e) => setAvatarUrlDraft(e.target.value)}
-                    placeholder="https://..."
-                    disabled={saving}
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={avatarUrlId}
+                      name="avatarUrl"
+                      value={avatarUrlDraft}
+                      onChange={(e) => setAvatarUrlDraft(e.target.value)}
+                      placeholder="https://..."
+                      disabled={saving}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={saving || trimmedAvatarDraft.length === 0}
+                      onClick={() => setAvatarUrlDraft('')}
+                      aria-label="Xóa ảnh đại diện"
+                    >
+                      <Trash2 aria-hidden="true" data-icon="inline-start" />
+                      Xóa ảnh
+                    </Button>
+                  </div>
                 </div>
               </div>
 
@@ -282,7 +363,7 @@ export function ProfilePage() {
                 >
                   Hủy
                 </Button>
-                <Button type="submit" size="sm" disabled={saving}>
+                <Button type="submit" size="sm" disabled={saving || !isDirty}>
                   {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
                 </Button>
               </div>
