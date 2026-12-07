@@ -2,7 +2,12 @@ import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { RequireAuth, RequireRole } from '@/core/auth';
 import { AdminAppRoutes, SetterAppRoutes } from '@/features/admin';
-import { ArenaLandingPage, MatchWorkspacePage } from '@/features/arena';
+import {
+  ArenaDashboardPage,
+  ArenaHeroPage,
+  ArenaLandingPage,
+  MatchWorkspacePage,
+} from '@/features/arena';
 import { LoginPage, RegisterPage } from '@/features/auth';
 import {
   ContestAppRoutes,
@@ -59,7 +64,8 @@ export function AppRoutes() {
       {/* Browsing and management routes hosted inside full-width AppShell */}
       <Route element={<AppShell width="full" />}>
         <Route path="/" element={<ArenaLandingPage />} />
-        <Route path="/arena" element={<ArenaLandingPage />} />
+        <Route path="/hero" element={<ArenaHeroPage />} />
+        <Route path="/arena" element={<ArenaDashboardPage />} />
 
         {import.meta.env.DEV && UiKitShowcasePage ? (
           <Route

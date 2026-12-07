@@ -3,120 +3,120 @@
   "designTokens": {
     "surfaces": {
       "--ca-bg-app": {
-        "dark": "#0d1015",
-        "light": "#f4f6f9",
-        "usage": "Main application canvas background"
+        "dark": "#11140f",
+        "light": "#f3f5f1",
+        "usage": "Main application canvas background (Tensor green-tinted dark / warm-moss light)"
       },
       "--ca-bg-subtle": {
-        "dark": "#131720",
-        "light": "#eef2f6",
+        "dark": "#181c16",
+        "light": "#e9ede6",
         "usage": "Header, sidebar, and toolbar background"
       },
       "--ca-bg-surface": {
-        "dark": "#181d27",
+        "dark": "#21261e",
         "light": "#ffffff",
         "usage": "Card, panel, and modal surface"
       },
       "--ca-bg-elevated": {
-        "dark": "#202736",
-        "light": "#f8fafc",
+        "dark": "#2d3329",
+        "light": "#f7f9f5",
         "usage": "Inputs, hover states, and dropdown surfaces"
       }
     },
     "borders": {
       "--ca-border-subtle": {
-        "dark": "rgba(255,255,255,0.08)",
-        "light": "rgba(15,23,42,0.08)",
+        "dark": "rgba(130, 133, 127, 0.22)",
+        "light": "rgba(17, 20, 15, 0.10)",
         "usage": "Hairline dividers and subtle panel borders"
       },
       "--ca-border-muted": {
-        "dark": "rgba(255,255,255,0.14)",
-        "light": "rgba(15,23,42,0.14)",
+        "dark": "rgba(130, 133, 127, 0.42)",
+        "light": "rgba(17, 20, 15, 0.20)",
         "usage": "Standard card and input borders"
       },
       "--ca-border-strong": {
-        "dark": "rgba(255,255,255,0.24)",
-        "light": "rgba(15,23,42,0.24)",
+        "dark": "#82857f",
+        "light": "#5e5e5e",
         "usage": "Active borders, resize handles, and focus outlines"
       }
     },
     "text": {
       "--ca-text-primary": {
-        "dark": "#f1f5f9",
-        "light": "#0f172a",
+        "dark": "#f3f5f2",
+        "light": "#11140f",
         "usage": "Primary headings and body copy"
       },
       "--ca-text-secondary": {
-        "dark": "#cbd5e1",
-        "light": "#334155",
+        "dark": "#c9ccc7",
+        "light": "#4a5047",
         "usage": "Secondary labels and supporting text"
       },
       "--ca-text-muted": {
-        "dark": "#94a3b8",
-        "light": "#64748b",
+        "dark": "#9ea59a",
+        "light": "#5c6359",
         "usage": "Captions, timestamps, and placeholders"
       }
     },
     "brand": {
       "--ca-brand": {
-        "dark": "#22c55e",
-        "light": "#16a34a",
-        "usage": "Primary brand accent and primary CTA fill"
+        "dark": "#7ac943",
+        "light": "#367212",
+        "usage": "Primary Tensor Signal Green accent and primary CTA fill"
       },
       "--ca-brand-hover": {
-        "dark": "#16a34a",
-        "light": "#15803d",
+        "dark": "#8cd656",
+        "light": "#2d600e",
         "usage": "Hover state for primary brand actions"
       },
       "--ca-brand-lip": {
-        "dark": "#15803d",
-        "light": "#166534",
+        "dark": "#5ca32a",
+        "light": "#234b0a",
         "usage": "3D bottom lip shadow for tactile buttons"
       },
       "--ca-brand-soft": {
-        "dark": "rgba(34,197,94,0.14)",
-        "light": "rgba(22,163,74,0.12)",
+        "dark": "rgba(122, 201, 67, 0.14)",
+        "light": "rgba(54, 114, 18, 0.12)",
         "usage": "Subtle brand badge or active nav tint"
       },
       "--ca-brand-foreground": {
-        "dark": "#052e16",
+        "dark": "#000000",
         "light": "#ffffff",
-        "usage": "Foreground text on solid brand surfaces"
+        "usage": "Foreground text on solid brand surfaces (10.26:1 dark / 5.28:1 light)"
       }
     },
     "semantic": {
       "--ca-success": {
-        "value": "#22c55e",
+        "value": "#56aa78 (dark) / #078239 (light)",
         "usage": "AC verdicts and Easy difficulty"
       },
       "--ca-warning": {
-        "value": "#f59e0b",
+        "value": "#e0a518 (dark) / #946200 (light)",
         "usage": "Medium difficulty, TLE verdicts, and integrity warnings"
       },
       "--ca-danger": {
-        "value": "#f43f5e",
+        "value": "#e6857f (dark) / #ca4139 (light)",
         "usage": "Hard difficulty, WA/CE/RE verdicts, and forfeit/destructive actions"
       },
       "--ca-info": {
-        "value": "#06b6d4",
+        "value": "#74a8d1 (dark) / #005396 (light)",
         "usage": "Diamond rank, informational callouts, and connection telemetry"
       },
       "--ca-purple": {
-        "value": "#a855f7",
+        "value": "#e267ec (dark) / #8b2fc9 (light)",
         "usage": "High-rank or contest badges only; never for page background gradients"
       }
     },
     "radii": {
       "--ca-radius-sm": {
-        "value": "4px",
-        "usage": "Badges, small tags, and compact controls"
+        "value": "2px",
+        "usage": "Tensor machined badges, small tags, and compact controls"
       },
       "--ca-radius-md": {
-        "value": "6px",
+        "value": "4px",
         "usage": "Buttons, inputs, selects, and tabs"
       },
       "--ca-radius-lg": {
-        "value": "8px",
+        "value": "6px",
         "usage": "Cards, panels, and dialogs"
       }
     }

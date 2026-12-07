@@ -23,7 +23,7 @@ export const buttonVariants = cva(
         outline:
           'bg-transparent text-ink-primary border border-border-muted hover:bg-elevated hover:border-border-strong',
         ghost: 'bg-transparent text-ink-secondary hover:bg-elevated hover:text-ink-primary',
-        danger: 'bg-danger text-white hover:opacity-90',
+        danger: 'bg-danger text-[var(--ca-danger-foreground)] hover:opacity-90',
       },
       size: {
         sm: 'h-8 px-3 text-xs [&_svg]:size-3.5',
