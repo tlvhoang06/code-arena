@@ -96,7 +96,7 @@ class MatchmakingPersistenceTest {
         enqueue(coderB, 1240, NOW.minusSeconds(5));
         enqueue(proCoder, 1850, NOW.minusSeconds(2));
 
-        MatchingCycleResult result = engine.runCycle();
+        MatchingCycleResult result = engine.pairPlayers();
         entityManager.flush();
         entityManager.clear();
 
@@ -144,16 +144,24 @@ class MatchmakingPersistenceTest {
     }
 
     @Test
-    void sweepExpiresEntriesOlderThanThreeMinutes() {
+    void expiryStepExpiresOnlySearchingEntriesThatReachedThreeMinutes() {
         long coderA = userId("coder_a");
-        enqueue(coderA, 1200, NOW.minusSeconds(181));
+        long coderB = userId("coder_b");
+        long proCoder = userId("pro_coder");
+        enqueue(coderA, 1200, NOW.minusSeconds(180));      // expires_at == NOW → expired (boundary)
+        enqueue(coderB, 1240, NOW.minusSeconds(179));      // 1s left → untouched
+        MatchmakingQueueEntry cancelled = enqueue(proCoder, 1850, NOW.minusSeconds(400));
+        cancelled.setStatus(QueueStatus.CANCELLED);         // past expiry but not SEARCHING → untouched
+        queueRepository.saveAndFlush(cancelled);
 
-        MatchingCycleResult result = engine.runCycle();
+        List<MatchmakingQueueEntry> expired = engine.expireStaleEntries();
         entityManager.flush();
         entityManager.clear();
 
-        assertThat(result.expiredEntries()).hasSize(1);
+        assertThat(expired).extracting(MatchmakingQueueEntry::getUserId).containsExactly(coderA);
         assertThat(queueRepository.findByUserId(coderA).orElseThrow().getStatus()).isEqualTo(QueueStatus.EXPIRED);
+        assertThat(queueRepository.findByUserId(coderB).orElseThrow().getStatus()).isEqualTo(QueueStatus.SEARCHING);
+        assertThat(queueRepository.findByUserId(proCoder).orElseThrow().getStatus()).isEqualTo(QueueStatus.CANCELLED);
     }
 
     @Test

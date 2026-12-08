@@ -37,6 +37,19 @@ public interface MatchmakingQueueRepository extends JpaRepository<MatchmakingQue
     List<MatchmakingQueueEntry> lockSearchingEntries();
 
     /**
+     * Locks only the SEARCHING entries whose 3-minute window is over ({@code expires_at <= now}).
+     * Used by the expiry step, which runs in its own transaction so a failing pairing step can never
+     * block expirations. {@code SKIP LOCKED}: a row currently held by a pairing sweep is left for the
+     * next tick.
+     */
+    @Query(
+            value = "SELECT * FROM matchmaking_queue WHERE status = 'SEARCHING' AND expires_at <= :now "
+                    + "ORDER BY joined_at ASC, id ASC FOR UPDATE SKIP LOCKED",
+            nativeQuery = true
+    )
+    List<MatchmakingQueueEntry> lockExpiredSearchingEntries(@Param("now") Instant now);
+
+    /**
      * Cleanup of finished entries (MATCHED/CANCELLED/EXPIRED) once their initial 3-minute window is over.
      */
     @Modifying

@@ -24,18 +24,24 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * One matching sweep = one DB transaction:
- * <ol>
- *   <li>lock all SEARCHING rows not locked by someone else ({@code FOR UPDATE SKIP LOCKED}, FIFO);</li>
- *   <li>expire rows that reached 3 minutes;</li>
- *   <li>refresh {@code current_tolerance} of the others and pair them ({@link EloPairingPolicy});</li>
- *   <li>for each pair: create the {@code matches} row (READY, ranked, ready deadline +15s) and mark
- *       both queue rows MATCHED.</li>
- * </ol>
- * Commit releases the locks; STOMP events are only sent after commit
+ * Queue worker logic, split into two <b>independent</b> transactions (each called through the Spring
+ * proxy by {@link MatchmakingScheduler} / {@link MatchmakingQueueService}):
+ * <ul>
+ *   <li>{@link #expireStaleEntries()}: lock SEARCHING rows past their 3 minutes and mark them EXPIRED.</li>
+ *   <li>{@link #pairPlayers()}: lock all SEARCHING rows not locked by someone else
+ *       ({@code FOR UPDATE SKIP LOCKED}, FIFO), refresh {@code current_tolerance}, pair them
+ *       ({@link EloPairingPolicy}) and, for each pair, create the {@code matches} row (READY, ranked,
+ *       ready deadline +15s) and mark both queue rows MATCHED.</li>
+ * </ul>
+ * Why two transactions: any error while pairing (problem selection, insert of {@code matches}) rolls
+ * back the whole pairing step. If expiry lived in the same transaction it would be rolled back too, on
+ * every tick, and the queue would stay stuck forever. Kept apart, expiry always progresses, so players
+ * caught in a failing pair leave the queue after 3 minutes (with QUEUE_EXPIRED) and pairing recovers.
+ *
+ * <p>Commit releases the locks; STOMP events are only sent after commit
  * ({@link MatchmakingNotificationListener}), so clients never hear about a rolled back match.
  *
- * <p>The sweep's "now" is read <b>after</b> the rows are locked. Every row returned by the lock query
+ * <p>The pairing "now" is read <b>after</b> the rows are locked. Every row returned by the lock query
  * was committed before it ran, so its {@code joined_at} (taken before that commit) is ≤ now, hence
  * {@code matches.created_at >= joined_at} for both players. {@code GET /api/matches/queue/status}
  * relies on that inequality to find the {@code matchId} of a MATCHED row (api-contract 1.9).
@@ -79,8 +85,28 @@ public class MatchmakingEngine {
         this.clock = clock;
     }
 
+    /**
+     * Expiry step (own transaction): SEARCHING rows that reached 3 minutes → EXPIRED, and a
+     * {@link QueueExpiredEvent} per row (pushed after commit).
+     *
+     * @return the entries expired by this call
+     */
     @Transactional
-    public MatchingCycleResult runCycle() {
+    public List<MatchmakingQueueEntry> expireStaleEntries() {
+        List<MatchmakingQueueEntry> expired = queueRepository.lockExpiredSearchingEntries(clock.instant());
+        for (MatchmakingQueueEntry entry : expired) {
+            entry.setStatus(QueueStatus.EXPIRED);
+            eventPublisher.publishEvent(new QueueExpiredEvent(entry.getId(), entry.getUserId()));
+        }
+        return expired;
+    }
+
+    /**
+     * Pairing step (own transaction). Rows already past their 3 minutes are skipped here, never paired;
+     * {@link #expireStaleEntries()} flips them to EXPIRED.
+     */
+    @Transactional
+    public MatchingCycleResult pairPlayers() {
         List<MatchmakingQueueEntry> locked = queueRepository.lockSearchingEntries();
         if (locked.isEmpty()) {
             return MatchingCycleResult.empty();
@@ -88,25 +114,21 @@ public class MatchmakingEngine {
         // Read the clock only now, after the lock query (see class Javadoc).
         Instant now = clock.instant();
 
-        List<MatchmakingQueueEntry> expired = new ArrayList<>();
         List<MatchmakingQueueEntry> searching = new ArrayList<>();
         for (MatchmakingQueueEntry entry : locked) {
             if (!now.isBefore(entry.getExpiresAt())) {
-                entry.setStatus(QueueStatus.EXPIRED);
-                expired.add(entry);
-                eventPublisher.publishEvent(new QueueExpiredEvent(entry.getId(), entry.getUserId()));
-            } else {
-                int tolerance = EloPairingPolicy.toleranceAt(entry.getJoinedAt(), now);
-                if (entry.getCurrentTolerance() == null || entry.getCurrentTolerance() != tolerance) {
-                    entry.setCurrentTolerance(tolerance);
-                }
-                searching.add(entry);
+                continue;
             }
+            int tolerance = EloPairingPolicy.toleranceAt(entry.getJoinedAt(), now);
+            if (entry.getCurrentTolerance() == null || entry.getCurrentTolerance() != tolerance) {
+                entry.setCurrentTolerance(tolerance);
+            }
+            searching.add(entry);
         }
 
         List<EloPairingPolicy.Pair> pairs = EloPairingPolicy.pairUp(searching, now);
         if (pairs.isEmpty()) {
-            return new MatchingCycleResult(List.of(), expired);
+            return MatchingCycleResult.empty();
         }
 
         Map<Long, PlayerSnapshot> players = playerDirectory.findPlayers(pairs.stream()
@@ -117,7 +139,7 @@ public class MatchmakingEngine {
         for (EloPairingPolicy.Pair pair : pairs) {
             created.add(createMatch(pair.first(), pair.second(), players, now));
         }
-        return new MatchingCycleResult(created, expired);
+        return new MatchingCycleResult(created);
     }
 
     /**

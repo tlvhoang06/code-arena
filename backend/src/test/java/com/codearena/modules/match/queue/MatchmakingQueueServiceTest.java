@@ -73,7 +73,7 @@ class MatchmakingQueueServiceTest {
         @Test
         void returnsSearchingEntryWhenNoOpponentYet() {
             when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
-            when(matchmakingEngine.runCycle()).thenReturn(MatchingCycleResult.empty());
+            when(matchmakingEngine.pairPlayers()).thenReturn(MatchingCycleResult.empty());
 
             QueueJoinResponse response = service.join(USER_ID);
 
@@ -85,7 +85,7 @@ class MatchmakingQueueServiceTest {
         void returnsMatchIdWhenPairedImmediately() {
             when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
             Match match = readyMatch(42L, OPPONENT_ID, 1300, USER_ID, 1350, NOW);
-            when(matchmakingEngine.runCycle()).thenReturn(new MatchingCycleResult(List.of(match), List.of()));
+            when(matchmakingEngine.pairPlayers()).thenReturn(new MatchingCycleResult(List.of(match)));
 
             QueueJoinResponse response = service.join(USER_ID);
 
@@ -97,7 +97,7 @@ class MatchmakingQueueServiceTest {
         void ignoresMatchesOfOtherPlayersCreatedInTheSameSweep() {
             when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
             Match others = readyMatch(43L, 7L, 1500, 8L, 1500, NOW);
-            when(matchmakingEngine.runCycle()).thenReturn(new MatchingCycleResult(List.of(others), List.of()));
+            when(matchmakingEngine.pairPlayers()).thenReturn(new MatchingCycleResult(List.of(others)));
 
             QueueJoinResponse response = service.join(USER_ID);
 
@@ -108,7 +108,7 @@ class MatchmakingQueueServiceTest {
         @Test
         void staysSearchingWhenImmediateSweepFails() {
             when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
-            when(matchmakingEngine.runCycle()).thenThrow(new IllegalStateException("db hiccup"));
+            when(matchmakingEngine.pairPlayers()).thenThrow(new IllegalStateException("db hiccup"));
 
             QueueJoinResponse response = service.join(USER_ID);
 

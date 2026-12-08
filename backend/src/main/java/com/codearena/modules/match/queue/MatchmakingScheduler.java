@@ -33,20 +33,32 @@ public class MatchmakingScheduler {
         this.clock = clock;
     }
 
-    /** Expire (≥ 3 min), widen windows and pair players every second. */
+    /**
+     * Every second: expire (≥ 3 min), then widen windows and pair players. The two steps are separate
+     * transactions with separate error handling, so a failing pairing step never blocks expiry (and
+     * vice versa). See {@link MatchmakingEngine}.
+     */
     @Scheduled(
             fixedDelayString = "${app.matchmaking.sweep-interval-ms:1000}",
             initialDelayString = "${app.matchmaking.initial-delay-ms:5000}"
     )
     public void sweep() {
         try {
-            MatchingCycleResult result = matchmakingEngine.runCycle();
-            if (!result.createdMatches().isEmpty() || !result.expiredEntries().isEmpty()) {
-                log.info("Matchmaking sweep: {} match(es) created, {} entr(y/ies) expired",
-                        result.createdMatches().size(), result.expiredEntries().size());
+            int expired = matchmakingEngine.expireStaleEntries().size();
+            if (expired > 0) {
+                log.info("Matchmaking sweep: {} entr(y/ies) expired", expired);
             }
         } catch (RuntimeException ex) {
-            log.warn("Matchmaking sweep failed; retrying on next tick", ex);
+            log.warn("Matchmaking expiry failed; retrying on next tick", ex);
+        }
+
+        try {
+            int created = matchmakingEngine.pairPlayers().createdMatches().size();
+            if (created > 0) {
+                log.info("Matchmaking sweep: {} match(es) created", created);
+            }
+        } catch (RuntimeException ex) {
+            log.warn("Matchmaking pairing failed; retrying on next tick", ex);
         }
     }
 

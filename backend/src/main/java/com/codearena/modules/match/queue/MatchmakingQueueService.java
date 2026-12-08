@@ -87,7 +87,7 @@ public class MatchmakingQueueService {
 
         Long matchId = null;
         try {
-            matchId = matchmakingEngine.runCycle().matchIdFor(userId).orElse(null);
+            matchId = matchmakingEngine.pairPlayers().matchIdFor(userId).orElse(null);
         } catch (RuntimeException ex) {
             log.warn("Immediate matching after join failed for user {}; the scheduler will retry", userId, ex);
         }

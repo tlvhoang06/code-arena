@@ -1,18 +1,17 @@
 package com.codearena.modules.match.queue;
 
 import com.codearena.modules.match.entity.Match;
-import com.codearena.modules.match.entity.MatchmakingQueueEntry;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * What one matching sweep did: matches created and entries expired.
+ * What one pairing sweep ({@link MatchmakingEngine#pairPlayers()}) created.
  */
-public record MatchingCycleResult(List<Match> createdMatches, List<MatchmakingQueueEntry> expiredEntries) {
+public record MatchingCycleResult(List<Match> createdMatches) {
 
     public static MatchingCycleResult empty() {
-        return new MatchingCycleResult(List.of(), List.of());
+        return new MatchingCycleResult(List.of());
     }
 
     public Optional<Long> matchIdFor(long userId) {

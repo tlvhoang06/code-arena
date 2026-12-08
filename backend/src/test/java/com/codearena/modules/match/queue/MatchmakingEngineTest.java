@@ -30,6 +30,7 @@ import java.util.Optional;
 import static com.codearena.modules.match.queue.QueueTestData.NOW;
 import static com.codearena.modules.match.queue.QueueTestData.searching;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -71,7 +72,7 @@ class MatchmakingEngineTest {
         engine = new MatchmakingEngine(queueRepository, matchRepository, playerDirectory, problemSelector,
                 eventPublisher, clock);
 
-        engine.runCycle();
+        engine.pairPlayers();
 
         InOrder inOrder = inOrder(queueRepository, clock);
         inOrder.verify(queueRepository).lockSearchingEntries();
@@ -89,7 +90,7 @@ class MatchmakingEngineTest {
         when(problemSelector.selectProblem(anyLong(), anyInt(), anyLong(), anyInt())).thenReturn(Optional.empty());
         when(matchRepository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Match match = engine.runCycle().createdMatches().get(0);
+        Match match = engine.pairPlayers().createdMatches().get(0);
 
         assertThat(match.getCreatedAt()).isAfterOrEqualTo(a.getJoinedAt()).isAfterOrEqualTo(b.getJoinedAt());
     }
@@ -98,10 +99,9 @@ class MatchmakingEngineTest {
     void emptyQueueDoesNothing() {
         when(queueRepository.lockSearchingEntries()).thenReturn(List.of());
 
-        MatchingCycleResult result = engine.runCycle();
+        MatchingCycleResult result = engine.pairPlayers();
 
         assertThat(result.createdMatches()).isEmpty();
-        assertThat(result.expiredEntries()).isEmpty();
         verifyNoInteractions(matchRepository, playerDirectory, problemSelector, eventPublisher);
     }
 
@@ -121,7 +121,7 @@ class MatchmakingEngineTest {
             return saved;
         });
 
-        MatchingCycleResult result = engine.runCycle();
+        MatchingCycleResult result = engine.pairPlayers();
 
         ArgumentCaptor<Match> matchCaptor = ArgumentCaptor.forClass(Match.class);
         verify(matchRepository).save(matchCaptor.capture());
@@ -164,7 +164,7 @@ class MatchmakingEngineTest {
         when(problemSelector.selectProblem(anyLong(), anyInt(), anyLong(), anyInt())).thenReturn(Optional.empty());
         when(matchRepository.save(any(Match.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        MatchingCycleResult result = engine.runCycle();
+        MatchingCycleResult result = engine.pairPlayers();
 
         assertThat(result.createdMatches()).hasSize(1);
         assertThat(result.createdMatches().get(0).getProblemId()).isNull();
@@ -180,7 +180,7 @@ class MatchmakingEngineTest {
         MatchmakingQueueEntry b = searching(11, 2, 1400, NOW.minusSeconds(31));
         when(queueRepository.lockSearchingEntries()).thenReturn(List.of(a, b));
 
-        MatchingCycleResult result = engine.runCycle();
+        MatchingCycleResult result = engine.pairPlayers();
 
         assertThat(result.createdMatches()).isEmpty();
         assertThat(a.getStatus()).isEqualTo(QueueStatus.SEARCHING);
@@ -192,30 +192,60 @@ class MatchmakingEngineTest {
     }
 
     @Test
-    void expiresEntriesAfterThreeMinutesAndPublishesQueueExpired() {
-        MatchmakingQueueEntry expired = searching(10, 1, 1200, NOW.minusSeconds(180));
-        MatchmakingQueueEntry fresh = searching(11, 2, 1900, NOW.minusSeconds(179));
-        when(queueRepository.lockSearchingEntries()).thenReturn(List.of(expired, fresh));
+    void expireStaleEntriesMarksLockedRowsExpiredAndPublishesQueueExpired() {
+        MatchmakingQueueEntry first = searching(10, 1, 1200, NOW.minusSeconds(180));
+        MatchmakingQueueEntry second = searching(12, 3, 1500, NOW.minusSeconds(240));
+        when(queueRepository.lockExpiredSearchingEntries(NOW)).thenReturn(List.of(first, second));
 
-        MatchingCycleResult result = engine.runCycle();
+        List<MatchmakingQueueEntry> expired = engine.expireStaleEntries();
 
-        assertThat(expired.getStatus()).isEqualTo(QueueStatus.EXPIRED);
-        assertThat(fresh.getStatus()).isEqualTo(QueueStatus.SEARCHING);
-        assertThat(result.expiredEntries()).containsExactly(expired);
-        assertThat(result.createdMatches()).isEmpty();
+        assertThat(expired).containsExactly(first, second);
+        assertThat(first.getStatus()).isEqualTo(QueueStatus.EXPIRED);
+        assertThat(second.getStatus()).isEqualTo(QueueStatus.EXPIRED);
         verify(eventPublisher).publishEvent(new QueueExpiredEvent(10L, 1L));
+        verify(eventPublisher).publishEvent(new QueueExpiredEvent(12L, 3L));
+        // Expiry never touches the pairing side.
+        verify(queueRepository, never()).lockSearchingEntries();
+        verifyNoInteractions(matchRepository, problemSelector);
     }
 
     @Test
-    void expiredEntryIsNeverPaired() {
-        MatchmakingQueueEntry expired = searching(10, 1, 1200, NOW.minusSeconds(200));
-        MatchmakingQueueEntry other = searching(11, 2, 1200, NOW);
-        when(queueRepository.lockSearchingEntries()).thenReturn(List.of(expired, other));
+    void expireStaleEntriesWithNothingToExpireDoesNothing() {
+        when(queueRepository.lockExpiredSearchingEntries(NOW)).thenReturn(List.of());
 
-        MatchingCycleResult result = engine.runCycle();
+        assertThat(engine.expireStaleEntries()).isEmpty();
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void pairingSkipsEntriesPastTheirExpiryWithoutExpiringThem() {
+        // Same ELO, so they would pair if the first one were still inside its 3 minutes.
+        MatchmakingQueueEntry stale = searching(10, 1, 1200, NOW.minusSeconds(180));
+        MatchmakingQueueEntry other = searching(11, 2, 1200, NOW);
+        when(queueRepository.lockSearchingEntries()).thenReturn(List.of(stale, other));
+
+        MatchingCycleResult result = engine.pairPlayers();
 
         assertThat(result.createdMatches()).isEmpty();
+        // Left SEARCHING for expireStaleEntries(); the pairing step never publishes QUEUE_EXPIRED.
+        assertThat(stale.getStatus()).isEqualTo(QueueStatus.SEARCHING);
         assertThat(other.getStatus()).isEqualTo(QueueStatus.SEARCHING);
+        verify(matchRepository, never()).save(any());
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void pairingFailurePropagatesSoItsTransactionRollsBack() {
+        // The scheduler catches it; expiry runs in its own transaction and is unaffected.
+        MatchmakingQueueEntry a = searching(10, 1, 1200, NOW);
+        MatchmakingQueueEntry b = searching(11, 2, 1200, NOW);
+        when(queueRepository.lockSearchingEntries()).thenReturn(List.of(a, b));
+        when(playerDirectory.findPlayers(anyCollection())).thenReturn(Map.of());
+        when(problemSelector.selectProblem(anyLong(), anyInt(), anyLong(), anyInt()))
+                .thenThrow(new IllegalStateException("problems table unavailable"));
+
+        assertThatThrownBy(() -> engine.pairPlayers()).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
