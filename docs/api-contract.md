@@ -1104,10 +1104,26 @@ Tham gia hàng chờ tìm trận Ranked 1vs1.
 }
 ```
 
+- **Response `200 OK` (ghép được ngay trong lúc join):** ngay sau khi ghi bản ghi queue, server chạy luôn một lượt ghép cặp. Nếu user được ghép ngay ở lượt này thì response có `status = "MATCHED"` và thêm trường `matchId`. Các trường còn lại giữ nguyên ý nghĩa như trên. Trường `matchId` **chỉ xuất hiện** khi `status = "MATCHED"`; khi `SEARCHING`, response có đúng 7 trường như ví dụ trên. `MATCH_FOUND` vẫn được đẩy qua `/user/queue/matchmaking` sau commit như bình thường. Client nhận `MATCHED` thì subscribe `/topic/match/{matchId}` và gọi Ready ngay, không cần chờ STOMP. `readyDeadlineAt` lấy từ `MATCH_FOUND` hoặc [`GET /api/matches/queue/status`](#713-get-apimatchesqueuestatus).
+
+```json
+{
+  "queueId": 1,
+  "userId": 1,
+  "eloRating": 1350,
+  "currentTolerance": 100,
+  "status": "MATCHED",
+  "joinedAt": "2026-11-30T05:22:00Z",
+  "expiresAt": "2026-11-30T05:25:00Z",
+  "matchId": 42
+}
+```
+
 **Lỗi nghiệp vụ:**
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
+| `401` | Không có JWT hợp lệ, hoặc user trong JWT (`sub`) không còn tồn tại trong `users` |
 | `409` | User đang `SEARCHING` trong `matchmaking_queue` (`user_id UNIQUE`), **hoặc** user đang có trận `READY` / `IN_PROGRESS` / phòng đang tham gia. Với trường hợp đang có trận, `message` ghi `"User already has an active match"` — client gọi [`GET /api/matches/active`](#714-get-apimatchesactive) để lấy `matchId` và quay lại trận (hỗ trợ F5/reconnect) |
 
 ---
@@ -1209,6 +1225,26 @@ Trả về trận/phòng đang diễn ra của user hiện tại, phục vụ **
   },
   "room": null,
   "serverTime": "2026-11-30T05:30:00Z"
+}
+```
+
+- **Response `200 OK` (đã ghép, đang Ready Check — `READY`):** `problemId` luôn là `null` cho tới khi trận `IN_PROGRESS` (đề chỉ lộ khi cả hai đã sẵn sàng, xem `MATCH_STARTED` ở [9.2](#92-topicmatchmatchid)). `startedAt` và `serverEndTime` cũng `null`; client đếm ngược theo `readyDeadlineAt`.
+
+```json
+{
+  "match": {
+    "id": 42,
+    "mode": "SOLO_RANKED",
+    "isRanked": true,
+    "status": "READY",
+    "opponent": { "id": 2, "displayName": "Coder B", "eloRating": 1280 },
+    "problemId": null,
+    "readyDeadlineAt": "2026-11-30T05:22:45Z",
+    "startedAt": null,
+    "serverEndTime": null
+  },
+  "room": null,
+  "serverTime": "2026-11-30T05:22:31Z"
 }
 ```
 

@@ -1,0 +1,49 @@
+package com.codearena.modules.match.exception;
+
+import com.codearena.common.api.ApiErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.time.Instant;
+
+/**
+ * Maps match-module business exceptions to the shared {@link ApiErrorResponse} format.
+ *
+ * <p>The shared {@code GlobalExceptionHandler} currently only handles validation (400) and maps every
+ * other {@link Exception} to 500. This advice is limited to the match module's controllers and runs
+ * first ({@link Ordered#HIGHEST_PRECEDENCE}) so 409/401 are not swallowed as 500. Once Task #7 adds
+ * generic 401/403/404/409 handlers to {@code GlobalExceptionHandler}, this class can be removed.
+ */
+@RestControllerAdvice(basePackages = "com.codearena.modules.match")
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class MatchExceptionHandler {
+
+    @ExceptionHandler(MatchConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(MatchConflictException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(UnauthenticatedPlayerException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthenticated(
+            UnauthenticatedPlayerException ex,
+            HttpServletRequest request
+    ) {
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    private ResponseEntity<ApiErrorResponse> build(HttpStatus status, String message, HttpServletRequest request) {
+        ApiErrorResponse body = new ApiErrorResponse(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message,
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(status).body(body);
+    }
+}
