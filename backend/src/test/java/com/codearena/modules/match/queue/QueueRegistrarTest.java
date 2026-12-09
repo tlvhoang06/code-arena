@@ -1,5 +1,8 @@
 package com.codearena.modules.match.queue;
 
+import com.codearena.modules.match.entity.Match;
+import com.codearena.modules.match.entity.MatchMode;
+import com.codearena.modules.match.entity.MatchStatus;
 import com.codearena.modules.match.entity.MatchmakingQueueEntry;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.QueueStatus;
@@ -10,6 +13,7 @@ import com.codearena.modules.match.queue.port.PlayerSnapshot;
 import com.codearena.modules.match.repository.MatchRepository;
 import com.codearena.modules.match.repository.MatchmakingQueueRepository;
 import com.codearena.modules.match.repository.PrivateRoomRepository;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
@@ -18,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static com.codearena.modules.match.queue.QueueTestData.NOW;
@@ -30,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -181,6 +187,51 @@ class QueueRegistrarTest {
         assertThatThrownBy(() -> registrar.register(USER_ID, NOW))
                 .isInstanceOf(MatchConflictException.class)
                 .hasMessage(QueueRegistrar.ALREADY_QUEUED_MESSAGE);
+    }
+
+    @Nested
+    class FindPairedMatchId {
+
+        @Test
+        void returnsActiveMatchOfAnEntryPairedByAnotherSweep() {
+            MatchmakingQueueEntry paired = withStatus(9L, USER_ID, 1200, NOW, QueueStatus.MATCHED);
+            when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(paired));
+            when(matchRepository.findByPlayerAndModeCreatedSince(USER_ID, MatchMode.SOLO_RANKED, NOW))
+                    .thenReturn(List.of(readyMatch(42L, 2L, 1250, USER_ID, 1200, NOW.plusMillis(300))));
+
+            assertThat(registrar.findPairedMatchId(USER_ID)).contains(42L);
+        }
+
+        @Test
+        void takesTheRowLockSoAnInFlightSweepIsWaitedFor() {
+            when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.empty());
+
+            registrar.findPairedMatchId(USER_ID);
+
+            verify(queueRepository).findByUserIdForUpdate(USER_ID);
+            verify(queueRepository, never()).findByUserId(any());
+        }
+
+        @Test
+        void emptyWhileStillSearching() {
+            when(queueRepository.findByUserIdForUpdate(USER_ID))
+                    .thenReturn(Optional.of(searching(9L, USER_ID, 1200, NOW)));
+
+            assertThat(registrar.findPairedMatchId(USER_ID)).isEmpty();
+            verifyNoInteractions(matchRepository);
+        }
+
+        @Test
+        void emptyWhenTheMatchIsNoLongerActive() {
+            MatchmakingQueueEntry paired = withStatus(9L, USER_ID, 1200, NOW, QueueStatus.MATCHED);
+            when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(paired));
+            Match cancelled = readyMatch(42L, 2L, 1250, USER_ID, 1200, NOW.plusMillis(300));
+            cancelled.setStatus(MatchStatus.CANCELLED);
+            when(matchRepository.findByPlayerAndModeCreatedSince(USER_ID, MatchMode.SOLO_RANKED, NOW))
+                    .thenReturn(List.of(cancelled));
+
+            assertThat(registrar.findPairedMatchId(USER_ID)).isEmpty();
+        }
     }
 
     @Test

@@ -7,7 +7,7 @@ import com.codearena.modules.match.entity.PrivateRoomStatus;
  *
  * @param role {@code HOST} | {@code GUEST}
  * @param mode {@code SOLO} | {@code TURN_BASED}; V2 has no {@code private_rooms.mode} column yet
- *             (api-contract 1.9 plans a V3 migration with default {@code SOLO})
+ *             (Task #21 adds it with default {@code SOLO} in a V6+ migration, see api-contract 1.9)
  */
 public record ActiveRoomView(
         String roomCode,

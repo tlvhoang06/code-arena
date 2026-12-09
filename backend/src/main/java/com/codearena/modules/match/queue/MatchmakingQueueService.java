@@ -33,7 +33,10 @@ import java.time.Instant;
 @Service
 public class MatchmakingQueueService {
 
-    /** {@code private_rooms.mode} does not exist in V2; V3 (api-contract 1.9) will default it to SOLO. */
+    /**
+     * {@code private_rooms.mode} does not exist in V2. Task #21 adds it, defaulting to SOLO, in the next free
+     * Flyway version (V6+ per the team's numbering, not V3; see api-contract 1.9).
+     */
     static final String DEFAULT_ROOM_MODE = "SOLO";
 
     private static final Logger log = LoggerFactory.getLogger(MatchmakingQueueService.class);
@@ -78,8 +81,12 @@ public class MatchmakingQueueService {
     }
 
     /**
-     * Two transactions on purpose: (1) register the entry and commit, (2) run one matching sweep.
+     * Separate transactions on purpose: (1) register the entry and commit, (2) run one matching sweep.
      * If (2) fails the user simply stays SEARCHING and the scheduler retries within ~1s.
+     *
+     * <p>If (2) did not pair this user, (3) re-reads the entry: a scheduler tick or another player's
+     * join may have paired it between (1) and (2), in which case (2) skipped the locked row or no
+     * longer saw it SEARCHING. Without (3) the response would say SEARCHING while the DB says MATCHED.
      */
     public QueueJoinResponse join(long userId) {
         Instant now = clock.instant();
@@ -90,6 +97,9 @@ public class MatchmakingQueueService {
             matchId = matchmakingEngine.pairPlayers().matchIdFor(userId).orElse(null);
         } catch (RuntimeException ex) {
             log.warn("Immediate matching after join failed for user {}; the scheduler will retry", userId, ex);
+        }
+        if (matchId == null) {
+            matchId = pairedByAnotherSweep(userId);
         }
 
         return new QueueJoinResponse(
@@ -102,6 +112,16 @@ public class MatchmakingQueueService {
                 entry.getExpiresAt(),
                 matchId
         );
+    }
+
+    private Long pairedByAnotherSweep(long userId) {
+        try {
+            return queueRegistrar.findPairedMatchId(userId).orElse(null);
+        } catch (RuntimeException ex) {
+            // The pairing itself is committed or not regardless; the client still gets MATCH_FOUND / queue/status.
+            log.warn("Could not re-read the queue entry of user {} after join", userId, ex);
+            return null;
+        }
     }
 
     /**

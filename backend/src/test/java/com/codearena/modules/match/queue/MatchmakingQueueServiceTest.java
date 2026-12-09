@@ -37,6 +37,8 @@ import static com.codearena.modules.match.queue.QueueTestData.searching;
 import static com.codearena.modules.match.queue.QueueTestData.withStatus;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -114,6 +116,53 @@ class MatchmakingQueueServiceTest {
 
             assertThat(response.status()).isEqualTo(QueueStatus.SEARCHING);
             assertThat(response.queueId()).isEqualTo(1L);
+        }
+
+        @Test
+        void reportsMatchedWhenAnotherSweepPairedTheUserBetweenRegisterAndOwnSweep() {
+            when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
+            when(matchmakingEngine.pairPlayers()).thenReturn(MatchingCycleResult.empty());
+            when(queueRegistrar.findPairedMatchId(USER_ID)).thenReturn(Optional.of(42L));
+
+            QueueJoinResponse response = service.join(USER_ID);
+
+            assertThat(response).isEqualTo(new QueueJoinResponse(1L, USER_ID, 1350, 100, QueueStatus.MATCHED,
+                    NOW, NOW.plusSeconds(180), 42L));
+        }
+
+        @Test
+        void reportsMatchedWhenOwnSweepFailsButAnotherSweepPairedTheUser() {
+            when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
+            when(matchmakingEngine.pairPlayers()).thenThrow(new IllegalStateException("db hiccup"));
+            when(queueRegistrar.findPairedMatchId(USER_ID)).thenReturn(Optional.of(42L));
+
+            QueueJoinResponse response = service.join(USER_ID);
+
+            assertThat(response.status()).isEqualTo(QueueStatus.MATCHED);
+            assertThat(response.matchId()).isEqualTo(42L);
+        }
+
+        @Test
+        void skipsReReadWhenOwnSweepPairedTheUser() {
+            when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
+            Match match = readyMatch(42L, OPPONENT_ID, 1300, USER_ID, 1350, NOW);
+            when(matchmakingEngine.pairPlayers()).thenReturn(new MatchingCycleResult(List.of(match)));
+
+            service.join(USER_ID);
+
+            verify(queueRegistrar, never()).findPairedMatchId(USER_ID);
+        }
+
+        @Test
+        void staysSearchingWhenReReadFails() {
+            when(queueRegistrar.register(USER_ID, NOW)).thenReturn(searching(1L, USER_ID, 1350, NOW));
+            when(matchmakingEngine.pairPlayers()).thenReturn(MatchingCycleResult.empty());
+            when(queueRegistrar.findPairedMatchId(USER_ID)).thenThrow(new IllegalStateException("lock timeout"));
+
+            QueueJoinResponse response = service.join(USER_ID);
+
+            assertThat(response.status()).isEqualTo(QueueStatus.SEARCHING);
+            assertThat(response.matchId()).isNull();
         }
 
         @Test
