@@ -8,11 +8,12 @@ import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
 import com.codearena.modules.match.entity.QueueStatus;
 import com.codearena.modules.match.queue.adapter.JdbcPlayerDirectory;
-import com.codearena.modules.match.queue.adapter.PublishedProblemFallbackSelector;
 import com.codearena.modules.match.queue.port.PlayerSnapshot;
 import com.codearena.modules.match.repository.MatchRepository;
 import com.codearena.modules.match.repository.MatchmakingQueueRepository;
 import com.codearena.modules.match.repository.PrivateRoomRepository;
+import com.codearena.modules.match.selector.AdaptiveProblemSelector;
+import com.codearena.modules.match.selector.adapter.JdbcProblemCatalog;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({JdbcPlayerDirectory.class, PublishedProblemFallbackSelector.class})
+@Import({JdbcPlayerDirectory.class, JdbcProblemCatalog.class, AdaptiveProblemSelector.class})
 class MatchmakingPersistenceTest {
 
     /** Built per test with a clock frozen at {@code NOW}; runs inside the test's transaction. */
@@ -63,7 +64,7 @@ class MatchmakingPersistenceTest {
     @Autowired
     private JdbcPlayerDirectory playerDirectory;
     @Autowired
-    private PublishedProblemFallbackSelector problemSelector;
+    private AdaptiveProblemSelector problemSelector;
     @Autowired
     private JdbcTemplate jdbc;
     @Autowired
@@ -215,15 +216,5 @@ class MatchmakingPersistenceTest {
                 .containsEntry(coderB, new PlayerSnapshot(coderB, "Coder B", 1240))
                 .hasSize(2);
         assertThat(playerDirectory.findPlayers(List.of())).isEmpty();
-    }
-
-    @Test
-    void fallbackSelectorPicksPublishedProblemClosestToAverageElo() {
-        Long problemId = problemSelector.selectProblem(1L, 800, 2L, 800).orElseThrow();
-
-        Map<String, Object> problem = jdbc.queryForMap(
-                "SELECT status, elo_difficulty FROM problems WHERE id = ?", problemId);
-        assertThat(problem.get("status")).isEqualTo("PUBLISHED");
-        assertThat(((Number) problem.get("elo_difficulty")).intValue()).isEqualTo(800);
     }
 }
