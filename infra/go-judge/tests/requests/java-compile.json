@@ -1,0 +1,43 @@
+{
+  "cmd": [
+    {
+      "args": [
+        "/bin/sh",
+        "-c",
+        "javac -J-Xmx256m -encoding UTF-8 Main.java && jar -J-Djava.io.tmpdir=/w cfe Main.jar Main *.class"
+      ],
+      "env": [
+        "PATH=/usr/bin:/bin"
+      ],
+      "files": [
+        {
+          "content": ""
+        },
+        {
+          "name": "stdout",
+          "max": 65536
+        },
+        {
+          "name": "stderr",
+          "max": 65536
+        }
+      ],
+      "cpuLimit": 10000000000,
+      "clockLimit": 12000000000,
+      "memoryLimit": 536870912,
+      "procLimit": 128,
+      "copyIn": {
+        "Main.java": {
+          "content": "import java.util.Scanner;\npublic class Main {\n  public static void main(String[] args) {\n    Scanner in = new Scanner(System.in);\n    System.out.println(in.nextLong() + in.nextLong());\n  }\n}\n"
+        }
+      },
+      "copyOut": [
+        "stdout",
+        "stderr"
+      ],
+      "copyOutCached": [
+        "Main.jar"
+      ]
+    }
+  ]
+}
