@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, EyeOff } from 'lucide-react';
 import type {
   AdminProblemSummary,
@@ -21,7 +21,11 @@ import {
 } from '@/shared/ui';
 import { fetchProblemDetail, updateProblemStatus } from './adminApi';
 import { formatCompactDateTime, parseApiError } from './adminHelpers';
-import { DIFFICULTY_META, STATUS_META } from './problemFormSchema';
+import {
+  DIFFICULTY_META,
+  getAdminModerationActions,
+  STATUS_META,
+} from './problemFormSchema';
 
 export interface AdminProblemInspectDialogProps {
   problem: AdminProblemSummary | null;
@@ -37,6 +41,7 @@ export function AdminProblemInspectDialog({
   onClose,
   onStatusUpdated,
 }: AdminProblemInspectDialogProps) {
+  const requestSeqRef = useRef(0);
   const [detail, setDetail] = useState<ProblemDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -46,18 +51,27 @@ export function AdminProblemInspectDialog({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadDetail = useCallback(async (problemId: number) => {
+    const reqId = ++requestSeqRef.current;
     setLoading(true);
     setLoadError(null);
     setActionError(null);
     setPendingDecision(null);
     try {
       const data = await fetchProblemDetail(problemId);
+      if (requestSeqRef.current !== reqId) {
+        return;
+      }
       setDetail(data);
     } catch (err) {
+      if (requestSeqRef.current !== reqId) {
+        return;
+      }
       const parsed = parseApiError(err, 'Không thể tải chi tiết bài toán để kiểm duyệt.');
       setLoadError(parsed.message);
     } finally {
-      setLoading(false);
+      if (requestSeqRef.current === reqId) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -65,7 +79,9 @@ export function AdminProblemInspectDialog({
     if (problem) {
       void loadDetail(problem.id);
     } else {
+      requestSeqRef.current += 1;
       setDetail(null);
+      setLoading(false);
       setPendingDecision(null);
       setLoadError(null);
       setActionError(null);
@@ -96,6 +112,7 @@ export function AdminProblemInspectDialog({
   const statusMeta = STATUS_META[currentStatus];
   const diffMeta = DIFFICULTY_META[detail?.difficulty ?? problem?.difficulty ?? 'MEDIUM'];
   const sampleCases = detail?.sampleTestCases ?? [];
+  const { canPublish, canHide } = getAdminModerationActions(currentStatus);
 
   return (
     <Dialog
@@ -278,7 +295,7 @@ export function AdminProblemInspectDialog({
           <Button type="button" variant="outline" disabled={submitting} onClick={onClose}>
             Đóng
           </Button>
-          {currentStatus !== 'HIDDEN' ? (
+          {canHide ? (
             <Button
               type="button"
               variant="danger"
@@ -289,7 +306,7 @@ export function AdminProblemInspectDialog({
               Từ chối / Ẩn (HIDDEN)
             </Button>
           ) : null}
-          {currentStatus !== 'PUBLISHED' ? (
+          {canPublish ? (
             <Button
               type="button"
               variant="primary"

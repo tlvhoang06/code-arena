@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, Search, ShieldAlert, Unlock } from 'lucide-react';
+import { useAuth } from '@/core/auth';
 import type { PublicUserProfile, UpdateUserLockResponse } from '@/core/types/api';
 import {
   Badge,
@@ -39,6 +40,7 @@ interface SessionModerationLog {
  * Admin user lookup and account lock/unlock console (`GET /api/users/:id/profile` + `PATCH /api/admin/users/:id/status`).
  */
 export function AdminUserLockPanel() {
+  const { user } = useAuth();
   const [userIdInput, setUserIdInput] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -151,9 +153,10 @@ export function AdminUserLockPanel() {
           <p>
             Khi chuyển <code className="font-mono text-ink-primary">isLocked = true</code>, filter
             JWT ở Backend sẽ từ chối ngay mọi request đang dùng token của user này với mã{' '}
-            <code className="font-mono text-ink-primary">403 Forbidden</code>. Hiện MVP chưa có
-            endpoint liệt kê toàn bộ users nên Admin tra cứu theo User ID từ bảng xếp hạng hoặc
-            hàng đợi bài toán.
+            <code className="font-mono text-ink-primary">403 Forbidden</code>. Do{' '}
+            <code className="font-mono text-ink-primary">GET /api/users/:id/profile</code> không trả
+            về trạng thái <code className="font-mono text-ink-primary">isLocked</code>, UI chỉ hiển
+            thị nhãn trạng thái sau khi bạn thực hiện khóa/mở khóa trong phiên hiện tại.
           </p>
         </div>
       </div>
@@ -199,25 +202,33 @@ export function AdminUserLockPanel() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="danger"
-                size="sm"
-                onClick={() => openActionDialog('lock')}
-              >
-                <Lock className="size-3.5" aria-hidden="true" />
-                Khóa tài khoản
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openActionDialog('unlock')}
-              >
-                <Unlock className="size-3.5" aria-hidden="true" />
-                Mở khóa
-              </Button>
+            <div className="flex flex-col items-end gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={user?.id === profile.id}
+                  onClick={() => openActionDialog('lock')}
+                >
+                  <Lock className="size-3.5" aria-hidden="true" />
+                  Khóa tài khoản
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openActionDialog('unlock')}
+                >
+                  <Unlock className="size-3.5" aria-hidden="true" />
+                  Mở khóa
+                </Button>
+              </div>
+              {user?.id === profile.id ? (
+                <span className="text-[11px] text-ink-muted">
+                  Không thể tự khóa tài khoản Admin đang đăng nhập.
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -316,10 +327,16 @@ export function AdminUserLockPanel() {
 
           {dialogMode === 'lock' ? (
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="admin-lock-reason">Lý do khóa tài khoản (tùy chọn)</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="admin-lock-reason">Lý do khóa tài khoản (tùy chọn)</Label>
+                <span className="font-mono text-[11px] text-ink-muted ca-tabular">
+                  {lockReason.length}/255
+                </span>
+              </div>
               <Textarea
                 id="admin-lock-reason"
                 rows={3}
+                maxLength={255}
                 placeholder="Ví dụ: Vi phạm nội quy gian lận trong contest hoặc spam hệ thống."
                 value={lockReason}
                 onChange={(e) => setLockReason(e.target.value)}

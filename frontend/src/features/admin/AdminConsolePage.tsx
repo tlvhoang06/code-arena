@@ -48,7 +48,11 @@ import { fetchAdminProblems, updateProblemStatus } from './adminApi';
 import { formatCompactDateTime, parseApiError } from './adminHelpers';
 import { AdminProblemInspectDialog } from './AdminProblemInspectDialog';
 import { AdminUserLockPanel } from './AdminUserLockPanel';
-import { DIFFICULTY_META, STATUS_META } from './problemFormSchema';
+import {
+  DIFFICULTY_META,
+  getAdminModerationActions,
+  STATUS_META,
+} from './problemFormSchema';
 
 type AdminStatusFilter = ProblemStatus | 'ALL';
 
@@ -73,6 +77,8 @@ export function AdminConsolePage() {
 
   const [statusFilter, setStatusFilter] = useState<AdminStatusFilter>('PENDING_REVIEW');
   const [authorIdInput, setAuthorIdInput] = useState<string>('');
+  const [appliedAuthorId, setAppliedAuthorId] = useState<number | undefined>(undefined);
+  const [authorFilterError, setAuthorFilterError] = useState<string | null>(null);
   const [sort, setSort] = useState<string>('createdAt,asc');
   const [page, setPage] = useState<number>(0);
 
@@ -84,17 +90,55 @@ export function AdminConsolePage() {
   const [quickTarget, setQuickTarget] = useState<QuickDecisionTarget | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
+  const parseAuthorFilter = useCallback((raw: string): { valid: boolean; value?: number } => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { valid: true, value: undefined };
+    }
+    if (/^\d+$/.test(trimmed) && Number(trimmed) > 0) {
+      return { valid: true, value: Number(trimmed) };
+    }
+    return { valid: false };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const parsed = parseAuthorFilter(authorIdInput);
+      if (!parsed.valid) {
+        setAuthorFilterError('Author ID phải là số nguyên dương.');
+        return;
+      }
+      setAuthorFilterError(null);
+      setAppliedAuthorId((prev) => {
+        if (prev !== parsed.value) {
+          setPage(0);
+        }
+        return parsed.value;
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [authorIdInput, parseAuthorFilter]);
+
+  const handleAuthorSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseAuthorFilter(authorIdInput);
+    if (!parsed.valid) {
+      setAuthorFilterError('Author ID phải là số nguyên dương.');
+      return;
+    }
+    setAuthorFilterError(null);
+    setAppliedAuthorId(parsed.value);
+    setPage(0);
+  };
+
   const loadQueue = useCallback(async () => {
     setLoading(true);
     setErrorMessage(null);
-    const trimmedAuthor = authorIdInput.trim();
-    const parsedAuthorId =
-      trimmedAuthor && /^\d+$/.test(trimmedAuthor) ? Number(trimmedAuthor) : undefined;
 
     try {
       const response = await fetchAdminProblems({
         status: statusFilter === 'ALL' ? '' : statusFilter,
-        authorId: parsedAuthorId,
+        authorId: appliedAuthorId,
         page,
         size: 15,
         sort,
@@ -106,7 +150,7 @@ export function AdminConsolePage() {
     } finally {
       setLoading(false);
     }
-  }, [authorIdInput, page, sort, statusFilter]);
+  }, [appliedAuthorId, page, sort, statusFilter]);
 
   useEffect(() => {
     void loadQueue();
@@ -191,6 +235,7 @@ export function AdminConsolePage() {
             {data.content.map((item) => {
               const statusMeta = STATUS_META[item.status];
               const diffMeta = DIFFICULTY_META[item.difficulty];
+              const { canPublish, canHide } = getAdminModerationActions(item.status);
 
               return (
                 <TableRow key={item.id}>
@@ -257,7 +302,7 @@ export function AdminConsolePage() {
                         Chi tiết
                       </Button>
 
-                      {item.status !== 'PUBLISHED' ? (
+                      {canPublish ? (
                         <Button
                           type="button"
                           variant="secondary"
@@ -271,7 +316,7 @@ export function AdminConsolePage() {
                         </Button>
                       ) : null}
 
-                      {item.status !== 'HIDDEN' ? (
+                      {canHide ? (
                         <Button
                           type="button"
                           variant="ghost"
@@ -339,21 +384,19 @@ export function AdminConsolePage() {
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="w-36">
+                <div className="flex flex-wrap items-start gap-2">
+                  <form onSubmit={handleAuthorSubmit} className="w-40">
                     <Input
                       aria-label="Lọc theo Author ID"
-                      type="number"
-                      min={1}
+                      type="text"
+                      inputMode="numeric"
                       className="font-mono text-xs ca-tabular"
                       placeholder="Author ID..."
                       value={authorIdInput}
-                      onChange={(e) => {
-                        setAuthorIdInput(e.target.value);
-                        setPage(0);
-                      }}
+                      error={authorFilterError ?? undefined}
+                      onChange={(e) => setAuthorIdInput(e.target.value)}
                     />
-                  </div>
+                  </form>
                   <div className="w-44">
                     <Select
                       value={sort}
