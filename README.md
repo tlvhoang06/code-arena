@@ -66,8 +66,13 @@ Copy-Item .env.example .env
 
 ### Bước 2: Khởi động PostgreSQL và `go-judge` bằng Docker
 ```powershell
-docker compose up -d
+docker compose up -d --build
 ```
+Lần đầu sẽ build image sandbox (`g++`, OpenJDK 17, Python 3). Kiểm tra sandbox (cần Python 3, chạy trên Linux/WSL2):
+```bash
+python3 infra/go-judge/tests/smoke_test.py
+```
+Chi tiết: [infra/go-judge/TASK.md](infra/go-judge/TASK.md).
 
 ### Bước 3: Chạy Backend (Spring Boot)
 ```powershell
