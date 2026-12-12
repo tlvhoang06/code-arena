@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus, Trash2, Upload } from 'lucide-react';
 import type { AddTestCasesResponse, SampleTestCase } from '@/core/types/api';
 import {
@@ -36,13 +36,17 @@ function makeDraftRow(nextIndex: number): TestCaseDraftRow {
   };
 }
 
-function getNextOrderIndex(rows: TestCaseDraftRow[], sampleTestCases: SampleTestCase[]): number {
+function getNextOrderIndex(
+  rows: TestCaseDraftRow[],
+  sampleTestCases: SampleTestCase[],
+  highestKnownOrder: number
+): number {
   const existingMax = sampleTestCases.reduce((max, tc) => Math.max(max, tc.orderIndex), 0);
   const draftMax = rows.reduce((max, row) => {
     const parsed = Number(row.orderIndex);
     return Number.isInteger(parsed) && parsed > max ? parsed : max;
   }, 0);
-  return Math.max(existingMax, draftMax) + 1;
+  return Math.max(existingMax, draftMax, highestKnownOrder) + 1;
 }
 
 /**
@@ -54,8 +58,9 @@ export function TestCaseBatchPanel({
   canEdit = true,
   onUploaded,
 }: TestCaseBatchPanelProps) {
+  const maxUploadedOrderRef = useRef(0);
   const [rows, setRows] = useState<TestCaseDraftRow[]>(() => [
-    makeDraftRow(getNextOrderIndex([], sampleTestCases)),
+    makeDraftRow(getNextOrderIndex([], sampleTestCases, 0)),
   ]);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -63,7 +68,10 @@ export function TestCaseBatchPanel({
 
   const handleAddRow = () => {
     setFormError(null);
-    setRows((prev) => [...prev, makeDraftRow(getNextOrderIndex(prev, sampleTestCases))]);
+    setRows((prev) => [
+      ...prev,
+      makeDraftRow(getNextOrderIndex(prev, sampleTestCases, maxUploadedOrderRef.current)),
+    ]);
   };
 
   const handleRemoveRow = (key: string) => {
@@ -101,7 +109,10 @@ export function TestCaseBatchPanel({
         (max, tc) => Math.max(max, tc.orderIndex),
         0
       );
-      setRows([makeDraftRow(maxUploadedOrder + 1)]);
+      maxUploadedOrderRef.current = Math.max(maxUploadedOrderRef.current, maxUploadedOrder);
+      setRows([
+        makeDraftRow(getNextOrderIndex([], sampleTestCases, maxUploadedOrderRef.current)),
+      ]);
       onUploaded?.(response);
     } catch (err) {
       const parsed = parseApiError(err, 'Không thể upload batch test case.');

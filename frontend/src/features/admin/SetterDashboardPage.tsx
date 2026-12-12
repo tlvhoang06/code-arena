@@ -29,7 +29,8 @@ import {
   toast,
 } from '@/shared/ui';
 import { cn } from '@/shared/lib/cn';
-import { fetchMyProblems, submitProblemForReview } from './adminApi';
+import { useAuth } from '@/core/auth';
+import { fetchMyProblems, submitProblemForReview, updateProblemStatus } from './adminApi';
 import { formatCompactDateTime, parseApiError } from './adminHelpers';
 import { DIFFICULTY_META, STATUS_META } from './problemFormSchema';
 
@@ -47,6 +48,7 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilterValue; label: string }[] = [
  * Problem Setter workspace dashboard (`/setter`).
  */
 export function SetterDashboardPage() {
+  const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('ALL');
   const [sort, setSort] = useState<string>('updatedAt,desc');
   const [page, setPage] = useState<number>(0);
@@ -92,7 +94,11 @@ export function SetterDashboardPage() {
     }
     setSubmittingReview(true);
     try {
-      await submitProblemForReview(reviewTarget.id);
+      if (user?.role === 'ADMIN') {
+        await updateProblemStatus(reviewTarget.id, 'PENDING_REVIEW');
+      } else {
+        await submitProblemForReview(reviewTarget.id);
+      }
       toast.success(`Đã gửi duyệt bài "${reviewTarget.title}".`);
       setReviewTarget(null);
       await loadProblems();
@@ -211,7 +217,7 @@ export function SetterDashboardPage() {
                           Chỉnh sửa
                         </Link>
                       </Button>
-                      {problem.status === 'DRAFT' ? (
+                      {problem.status === 'DRAFT' && user && problem.authorId === user.id ? (
                         <Button
                           type="button"
                           variant="secondary"

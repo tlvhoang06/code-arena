@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -8,6 +8,7 @@ import {
   Save,
   Send,
 } from 'lucide-react';
+import { useAuth } from '@/core/auth';
 import type {
   AddTestCasesResponse,
   ProblemDetail,
@@ -44,6 +45,7 @@ import {
   fetchProblemDetail,
   submitProblemForReview,
   updateProblem,
+  updateProblemStatus,
 } from './adminApi';
 import { parseApiError } from './adminHelpers';
 import {
@@ -81,7 +83,9 @@ function detailToFormValues(detail: ProblemDetail): ProblemFormValues {
  */
 export function ProblemStudioPage() {
   const { problemId: problemIdParam } = useParams<{ problemId?: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const parsedProblemId =
     problemIdParam !== undefined && /^\d+$/.test(problemIdParam)
@@ -89,9 +93,12 @@ export function ProblemStudioPage() {
       : null;
   const isEditMode = parsedProblemId !== null;
   const hasInvalidIdParam = problemIdParam !== undefined && parsedProblemId === null;
+  const activeProblemIdRef = useRef<number | null>(parsedProblemId);
+  activeProblemIdRef.current = parsedProblemId;
 
   const [values, setValues] = useState<ProblemFormValues>(INITIAL_PROBLEM_FORM);
   const [slugTouched, setSlugTouched] = useState(false);
+  const [editorialDirty, setEditorialDirty] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<ProblemFormErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -113,8 +120,12 @@ export function ProblemStudioPage() {
     setLoadError(null);
     try {
       const data = await fetchProblemDetail(parsedProblemId);
+      if (activeProblemIdRef.current !== parsedProblemId) {
+        return;
+      }
       setDetail(data);
       setValues(detailToFormValues(data));
+      setEditorialDirty(false);
       setSlugTouched(true);
     } catch (err) {
       const parsed = parseApiError(err, 'Không thể tải chi tiết bài toán.');
@@ -125,24 +136,45 @@ export function ProblemStudioPage() {
   }, [parsedProblemId]);
 
   useEffect(() => {
-    if (isEditMode) {
+    const state = location.state as {
+      createdDetail?: ProblemDetail;
+      preservedEditorial?: string;
+    } | null;
+
+    if (isEditMode && parsedProblemId !== null) {
+      if (state?.createdDetail && state.createdDetail.id === parsedProblemId) {
+        setDetail(state.createdDetail);
+        setValues({
+          ...detailToFormValues(state.createdDetail),
+          editorial: state.preservedEditorial ?? '',
+        });
+        setEditorialDirty(false);
+        setSlugTouched(true);
+        setLoadError(null);
+        setLoading(false);
+        return;
+      }
       void loadProblem();
     } else {
       setDetail(null);
       setValues(INITIAL_PROBLEM_FORM);
       setSlugTouched(false);
+      setEditorialDirty(false);
       setFieldErrors({});
       setServerError(null);
       setUploadedCasesInSession(0);
       setLoading(false);
     }
-  }, [isEditMode, loadProblem]);
+  }, [isEditMode, loadProblem, location.state, parsedProblemId]);
 
   const setField = <K extends keyof ProblemFormValues>(
     field: K,
     value: ProblemFormValues[K]
   ) => {
     setServerError(null);
+    if (field === 'editorial') {
+      setEditorialDirty(true);
+    }
     setFieldErrors((prev) => {
       if (!prev[field]) {
         return prev;
@@ -163,7 +195,9 @@ export function ProblemStudioPage() {
 
   const handleSaveProblem = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    const validation = validateProblemForm(values);
+    const validation = validateProblemForm(values, {
+      omitEditorial: isEditMode && !editorialDirty,
+    });
     if (!validation.payload) {
       setFieldErrors(validation.errors);
       setActiveTab('statement');
@@ -176,13 +210,20 @@ export function ProblemStudioPage() {
     try {
       if (isEditMode && parsedProblemId !== null) {
         const updated = await updateProblem(parsedProblemId, validation.payload);
-        setDetail(updated);
+        setDetail((prev) => ({
+          ...updated,
+          sampleTestCases: updated.sampleTestCases ?? prev?.sampleTestCases,
+        }));
+        setEditorialDirty(false);
         toast.success(`Đã cập nhật bài "${updated.title}".`);
       } else {
         const created = await createProblem(validation.payload);
         setDetail(created);
         toast.success(`Đã tạo bản nháp "${created.title}" (${created.status}).`);
-        navigate(`/setter/${created.id}`, { replace: true });
+        navigate(`/setter/${created.id}`, {
+          replace: true,
+          state: { createdDetail: created, preservedEditorial: values.editorial },
+        });
       }
     } catch (err) {
       const parsed = parseApiError(err, 'Không thể lưu đề bài.');
@@ -206,7 +247,10 @@ export function ProblemStudioPage() {
     setSubmittingReview(true);
     setServerError(null);
     try {
-      const res = await submitProblemForReview(detail.id);
+      const res =
+        user?.role === 'ADMIN'
+          ? await updateProblemStatus(detail.id, 'PENDING_REVIEW')
+          : await submitProblemForReview(detail.id);
       setDetail((prev) => (prev ? { ...prev, status: res.status } : prev));
       setConfirmReviewOpen(false);
       toast.success('Đã gửi đề bài lên hàng đợi kiểm duyệt của Admin.');
@@ -226,10 +270,31 @@ export function ProblemStudioPage() {
     }
   };
 
+  const refreshProblemSamples = useCallback(async (problemId: number) => {
+    try {
+      const latest = await fetchProblemDetail(problemId);
+      if (activeProblemIdRef.current !== problemId) {
+        return;
+      }
+      setDetail((prev) =>
+        prev && prev.id === problemId
+          ? {
+              ...prev,
+              sampleTestCases: latest.sampleTestCases,
+              status: latest.status,
+              updatedAt: latest.updatedAt,
+            }
+          : latest
+      );
+    } catch {
+      // Non-fatal: batch upload already succeeded; avoid wiping in-progress form edits.
+    }
+  }, []);
+
   const handleTestCasesUploaded = (response: AddTestCasesResponse) => {
     setUploadedCasesInSession((prev) => prev + response.addedCount);
     if (parsedProblemId !== null) {
-      void loadProblem();
+      void refreshProblemSamples(parsedProblemId);
     }
   };
 
@@ -292,7 +357,9 @@ export function ProblemStudioPage() {
   const currentStatus = detail?.status ?? 'DRAFT';
   const statusMeta = STATUS_META[currentStatus];
   const diffMeta = DIFFICULTY_META[values.difficulty];
-  const canSubmitReview = Boolean(detail && detail.status === 'DRAFT');
+  const canSubmitReview = Boolean(
+    detail && detail.status === 'DRAFT' && user && detail.authorId === user.id
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -616,6 +683,13 @@ export function ProblemStudioPage() {
                 <p className="text-xs text-ink-muted">
                   Tài liệu hướng dẫn thuật toán và độ phức tạp để tham khảo sau khi hoàn tất bài.
                 </p>
+                {isEditMode && !editorialDirty ? (
+                  <p className="rounded-sm border border-border-subtle bg-subtle px-3 py-2 text-xs text-ink-secondary">
+                    API <code className="font-mono">GET /api/problems/:id</code> chưa trả về
+                    editorial cũ. Nếu không chỉnh ô này, lần lưu tiếp theo sẽ bỏ qua trường editorial
+                    để tránh ghi đè dữ liệu hiện có.
+                  </p>
+                ) : null}
                 <Textarea
                   id="problem-editorial"
                   rows={10}
