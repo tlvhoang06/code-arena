@@ -1,5 +1,7 @@
 package com.codearena.common.config;
 
+import com.codearena.common.api.ApiErrorWriter;
+import com.codearena.modules.auth.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -12,10 +14,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Baseline stateless security and RBAC configuration (NFR-04, NFR-05).
+ * Stateless JWT security and RBAC configuration (NFR-04, NFR-05).
  */
 @Configuration
 @EnableWebSecurity
@@ -23,17 +25,44 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            ApiErrorWriter apiErrorWriter
+    ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                apiErrorWriter.write(
+                                        response,
+                                        HttpStatus.UNAUTHORIZED,
+                                        "Authentication required",
+                                        request.getRequestURI()
+                                ))
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                apiErrorWriter.write(
+                                        response,
+                                        HttpStatus.FORBIDDEN,
+                                        "Access denied",
+                                        request.getRequestURI()
+                                ))
+                )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/health", "/actuator/health", "/api/auth/**", "/ws/**").permitAll()
+                        .requestMatchers(
+                                "/api/health",
+                                "/actuator/health",
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/ws/**"
+                        ).permitAll()
+                        .requestMatchers("/api/auth/logout").authenticated()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()
                 )
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
