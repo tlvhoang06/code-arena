@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  getAdminModerationActions,
   INITIAL_PROBLEM_FORM,
   slugifyTitle,
   validateProblemForm,
@@ -68,5 +69,40 @@ describe('problemFormSchema', () => {
     expect(validResult.error).toBeNull();
     expect(validResult.payload).toHaveLength(2);
     expect(validResult.payload?.[0].isSample).toBe(true);
+  });
+
+  it('omits editorial from payload when omitEditorial option is enabled', () => {
+    const omitted = validateProblemForm(
+      {
+        ...INITIAL_PROBLEM_FORM,
+        slug: 'two-sum',
+        title: 'Two Sum',
+        description: 'Add two numbers',
+        editorial: '',
+      },
+      { omitEditorial: true }
+    );
+    expect(omitted.payload).not.toBeNull();
+    expect(Object.prototype.hasOwnProperty.call(omitted.payload, 'editorial')).toBe(false);
+
+    const included = validateProblemForm({
+      ...INITIAL_PROBLEM_FORM,
+      slug: 'two-sum',
+      title: 'Two Sum',
+      description: 'Add two numbers',
+      editorial: '',
+    });
+    expect(Object.prototype.hasOwnProperty.call(included.payload, 'editorial')).toBe(true);
+    expect(included.payload?.editorial).toBeNull();
+  });
+
+  it('enforces valid Admin status transition matrix per api-contract 5.6', () => {
+    expect(getAdminModerationActions('DRAFT')).toEqual({ canPublish: false, canHide: false });
+    expect(getAdminModerationActions('PENDING_REVIEW')).toEqual({
+      canPublish: true,
+      canHide: true,
+    });
+    expect(getAdminModerationActions('PUBLISHED')).toEqual({ canPublish: false, canHide: true });
+    expect(getAdminModerationActions('HIDDEN')).toEqual({ canPublish: true, canHide: false });
   });
 });

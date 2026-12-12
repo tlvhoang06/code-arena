@@ -78,7 +78,38 @@ export function slugifyTitle(title: string): string {
     .slice(0, 120);
 }
 
-export function validateProblemForm(values: ProblemFormValues): {
+export interface AdminModerationActions {
+  canPublish: boolean;
+  canHide: boolean;
+}
+
+/**
+ * Allowed Admin moderation transitions per docs/api-contract.md §5.6.
+ * `DRAFT` cannot transition directly to `PUBLISHED` or `HIDDEN`.
+ */
+export function getAdminModerationActions(status: ProblemStatus): AdminModerationActions {
+  switch (status) {
+    case 'PENDING_REVIEW':
+      return { canPublish: true, canHide: true };
+    case 'PUBLISHED':
+      return { canPublish: false, canHide: true };
+    case 'HIDDEN':
+      return { canPublish: true, canHide: false };
+    case 'DRAFT':
+    default:
+      return { canPublish: false, canHide: false };
+  }
+}
+
+export interface ValidateProblemFormOptions {
+  /** Omit `editorial` from payload when editing an existing problem without modifying editorial. */
+  omitEditorial?: boolean;
+}
+
+export function validateProblemForm(
+  values: ProblemFormValues,
+  options: ValidateProblemFormOptions = {}
+): {
   errors: ProblemFormErrors;
   payload: UpsertProblemRequest | null;
 } {
@@ -133,7 +164,7 @@ export function validateProblemForm(values: ProblemFormValues): {
       constraintsText: values.constraintsText.trim() || null,
       sampleInput: values.sampleInput || null,
       sampleOutput: values.sampleOutput || null,
-      editorial: values.editorial.trim() || null,
+      ...(options.omitEditorial ? {} : { editorial: values.editorial.trim() || null }),
       difficulty: values.difficulty,
       eloDifficulty: elo,
       tags,
