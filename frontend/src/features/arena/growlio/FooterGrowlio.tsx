@@ -424,10 +424,10 @@ const Footer = () => {
                 <path d="M33 0L64.1769 30.5L33 61L1.82309 30.5L33 0Z" fill="var(--gr-band-accent)"/>
                 <path d="M33 13.725L49.5 30.5L33 47.275L16.5 30.5L33 13.725Z" fill="var(--gr-band-bg)"/>
               </svg>
-              <h2 className="logo-text" style={{ fontSize: '36px' }}>Growlio</h2>
+              <h2 className="logo-text" style={{ fontSize: '36px' }}>CodeArena</h2>
             </div>
             
-            <p className="copyright" style={{ position: 'relative', left: 'auto', top: 'auto', transform: 'none', textAlign: 'center', marginTop: '20px', fontSize: '14px' }}>© 2026 SMM Agency. All Rights Reserved.</p>
+            <p className="copyright" style={{ position: 'relative', left: 'auto', top: 'auto', transform: 'none', textAlign: 'center', marginTop: '20px', fontSize: '14px' }}>© 2026 CodeArena. All Rights Reserved.</p>
           </div>
         </div>
       ) : (
@@ -627,7 +627,7 @@ const Footer = () => {
             <path d="M33 0L64.1769 30.5L33 61L1.82309 30.5L33 0Z" fill="var(--gr-band-accent)"/>
             <path d="M33 13.725L49.5 30.5L33 47.275L16.5 30.5L33 13.725Z" fill="var(--gr-band-bg)"/>
           </svg>
-          <h2 className="logo-text">Growlio</h2>
+          <h2 className="logo-text">CodeArena</h2>
         </motion.div>
 
         <motion.p 
@@ -637,7 +637,7 @@ const Footer = () => {
           viewport={{ once: false, amount: 0.5 }}
           transition={{ duration: 0.6, delay: 1 }}
         >
-          © 2026 SMM Agency. All Rights Reserved.
+          © 2026 CodeArena. All Rights Reserved.
         </motion.p>
           </div>
         </div>

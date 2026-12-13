@@ -382,6 +382,7 @@ export interface MatchmakingJoinResponse {
   status: MatchmakingQueueStatus;
   joinedAt: string;
   expiresAt: string;
+  matchId?: number;
 }
 
 export interface MatchmakingLeaveResponse {

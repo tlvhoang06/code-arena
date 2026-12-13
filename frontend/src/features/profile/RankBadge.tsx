@@ -15,6 +15,7 @@ const RANK_VISUALS: Array<{ match: RegExp; visual: RankVisual }> = [
   { match: /expert/i, visual: { tone: 'brand', Icon: Sparkles } },
   { match: /specialist/i, visual: { tone: 'info', Icon: Sword } },
   { match: /pupil/i, visual: { tone: 'success', Icon: Award } },
+  { match: /apprentice/i, visual: { tone: 'info', Icon: Award } },
 ];
 
 export interface RankBadgeProps {

@@ -149,10 +149,15 @@ export function initDevMockApi(): void {
 
     if (url === '/users/me' && method === 'patch') {
       const patch = JSON.parse(String(config.data ?? '{}')) as UpdateUserProfileRequest;
+      let nextAvatarUrl = meProfile.avatarUrl;
+      if (patch.avatarUrl !== undefined && patch.avatarUrl !== null) {
+        const trimmedAvatarUrl = patch.avatarUrl.trim();
+        nextAvatarUrl = trimmedAvatarUrl.length === 0 ? null : trimmedAvatarUrl;
+      }
       meProfile = {
         ...meProfile,
         displayName: patch.displayName ?? meProfile.displayName,
-        avatarUrl: patch.avatarUrl !== undefined ? patch.avatarUrl : meProfile.avatarUrl,
+        avatarUrl: nextAvatarUrl,
         updatedAt: new Date().toISOString(),
       };
       MOCK_PUBLIC_PROFILES[7] = {

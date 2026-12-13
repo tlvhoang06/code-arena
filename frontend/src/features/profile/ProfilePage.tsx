@@ -82,16 +82,21 @@ export function ProfilePage() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      const [me, eloRes] = await Promise.all([
-        getMyProfile(),
-        getMyEloHistory({ page: 0, size: 20, sort: 'createdAt,desc' }),
-      ]);
+      const me = await getMyProfile();
       setProfile(me);
       setDisplayNameDraft(me.displayName);
       setAvatarUrlDraft(me.avatarUrl ?? '');
-      setEloPageData(eloRes);
-      setEloPage(eloRes.page);
-      setLatestEloDelta(eloRes.content[0]?.eloDelta);
+
+      try {
+        const eloRes = await getMyEloHistory({ page: 0, size: 20, sort: 'createdAt,desc' });
+        setEloPageData(eloRes);
+        setEloPage(eloRes.page);
+        setLatestEloDelta(eloRes.content[0]?.eloDelta);
+      } catch {
+        setEloPageData({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+        setEloPage(0);
+        setLatestEloDelta(undefined);
+      }
 
       try {
         const pub = await getPublicProfile(me.id);
@@ -167,7 +172,7 @@ export function ProfilePage() {
     try {
       const updated = await updateMyProfile({
         displayName: trimmedName,
-        avatarUrl: trimmedAvatar.length > 0 ? trimmedAvatar : null,
+        avatarUrl: trimmedAvatar,
       });
       setProfile(updated);
       await refreshUser();

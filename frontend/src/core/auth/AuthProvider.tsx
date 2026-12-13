@@ -42,7 +42,7 @@ const DEV_MOCK_USERS: Record<UserRole, AuthUser> = {
     displayName: 'Dev Coder',
     role: 'CODER',
     eloRating: 1420,
-    rankTitle: 'Specialist',
+    rankTitle: 'Pupil',
   },
   SETTER: {
     id: 9002,
@@ -50,7 +50,7 @@ const DEV_MOCK_USERS: Record<UserRole, AuthUser> = {
     displayName: 'Dev Setter',
     role: 'SETTER',
     eloRating: 1680,
-    rankTitle: 'Expert',
+    rankTitle: 'Specialist',
   },
   ORGANIZER: {
     id: 9003,
@@ -58,7 +58,7 @@ const DEV_MOCK_USERS: Record<UserRole, AuthUser> = {
     displayName: 'Dev Organizer',
     role: 'ORGANIZER',
     eloRating: 1550,
-    rankTitle: 'Candidate',
+    rankTitle: 'Pupil',
   },
   ADMIN: {
     id: 9004,
@@ -66,7 +66,7 @@ const DEV_MOCK_USERS: Record<UserRole, AuthUser> = {
     displayName: 'Dev Admin',
     role: 'ADMIN',
     eloRating: 1900,
-    rankTitle: 'Master',
+    rankTitle: 'Expert',
   },
 };
 

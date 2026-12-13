@@ -14,6 +14,7 @@ import type {
 } from '@/core/types/api';
 import { Toaster } from '@/shared/ui';
 import { ProfileAppRoutes, PublicUserProfilePage } from './ProfileRoutes';
+import { RankBadge } from './RankBadge';
 
 const BASE_AUTH_USER: AuthUser = {
   id: 7,
@@ -216,10 +217,16 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
       if (url === '/users/me' && config.method === 'patch') {
         patchCount += 1;
         const body = JSON.parse(String(config.data)) as { displayName?: string; avatarUrl?: string | null };
+        const nextAvatarUrl =
+          body.avatarUrl === ''
+            ? null
+            : body.avatarUrl !== undefined
+              ? body.avatarUrl
+              : meProfile.avatarUrl;
         meProfile = {
           ...meProfile,
           displayName: body.displayName ?? meProfile.displayName,
-          avatarUrl: body.avatarUrl ?? null,
+          avatarUrl: nextAvatarUrl,
         };
         return { data: meProfile, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
       }
@@ -384,5 +391,98 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: /lưu thay đổi/i })).not.toBeInTheDocument();
+  });
+
+  it('renders /profile gracefully when GET /users/me/elo-history returns 404', async () => {
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/users/me') {
+        return { data: BASE_ME_PROFILE, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/users/me/elo-history') {
+        throw new AxiosError(
+          'Not Found',
+          'ERR_BAD_REQUEST',
+          config,
+          undefined,
+          {
+            status: 404,
+            statusText: 'Not Found',
+            headers: new AxiosHeaders(),
+            config,
+            data: { message: 'Endpoint not available' },
+          }
+        );
+      }
+      if (url === '/users/7/profile') {
+        return { data: BASE_PUBLIC_PROFILE, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    renderProfileRoute('/profile');
+
+    expect(await screen.findByText('Quang Nguyen')).toBeInTheDocument();
+    expect((await screen.findAllByText('Minh Tuan')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /thử lại/i })).not.toBeInTheDocument();
+  });
+
+  it('sends empty string avatarUrl to PATCH /users/me when clearing an existing avatar', async () => {
+    const patchBodies: Array<{ displayName?: string; avatarUrl?: string | null }> = [];
+    let meProfile: UserProfile = {
+      ...BASE_ME_PROFILE,
+      avatarUrl: 'https://cdn.example.org/old-avatar.png',
+    };
+
+    httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      const url = config.url ?? '';
+      if (url === '/users/me' && config.method === 'get') {
+        return { data: meProfile, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/users/me' && config.method === 'patch') {
+        const body = JSON.parse(String(config.data)) as { displayName?: string; avatarUrl?: string | null };
+        patchBodies.push(body);
+        const nextAvatar =
+          body.avatarUrl !== undefined && body.avatarUrl !== null
+            ? body.avatarUrl.trim() || null
+            : meProfile.avatarUrl;
+        meProfile = {
+          ...meProfile,
+          displayName: body.displayName ?? meProfile.displayName,
+          avatarUrl: nextAvatar,
+        };
+        return { data: meProfile, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/users/me/elo-history') {
+        return { data: makeEloPage(0), status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (url === '/users/7/profile') {
+        return { data: BASE_PUBLIC_PROFILE, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+    };
+
+    renderProfileRoute('/profile');
+
+    fireEvent.click(await screen.findByRole('button', { name: /chỉnh sửa hồ sơ/i }));
+    fireEvent.click(screen.getByRole('button', { name: /xóa ảnh đại diện/i }));
+    fireEvent.click(screen.getByRole('button', { name: /lưu thay đổi/i }));
+
+    await waitFor(() => {
+      expect(patchBodies).toHaveLength(1);
+    });
+    expect(patchBodies[0]).toEqual({
+      displayName: 'Quang Nguyen',
+      avatarUrl: '',
+    });
+    expect(meProfile.avatarUrl).toBeNull();
+  });
+
+  it('renders Apprentice rank badge cleanly with info tone styling', () => {
+    render(<RankBadge rankTitle="Apprentice" eloRating={1280} />);
+    const badgeText = screen.getByText('Apprentice');
+    expect(badgeText).toBeInTheDocument();
+    expect(badgeText.parentElement).toHaveClass('text-info');
+    expect(screen.getByText('(1280)')).toBeInTheDocument();
   });
 });
