@@ -18,16 +18,36 @@ services:
     restart: unless-stopped
 
   go-judge:
-    image: criyle/go-judge:latest
+    build:
+      context: ./infra/go-judge
+    image: codearena/go-judge:1.14.2
     container_name: codearena-go-judge
-    privileged: true
+    privileged: true            # go-judge cần để tạo sandbox lồng bên trong
+    mem_limit: 1g               # cả container; mỗi lần chạy bài giới hạn 256MB qua memoryLimit
+    memswap_limit: 1g           # không cho dùng thêm swap
     shm_size: 256m
-    mem_limit: 1g
+    pids_limit: 512
     ports:
-      - "5050:5050"
-    command: ["-http-addr", ":5050"]
+      - "127.0.0.1:${GO_JUDGE_PORT:-5050}:5050"
+    networks:
+      - judge
+    command:
+      - -http-addr=:5050
+      - -parallelism=2
+      - -container-cred-start=10000
+      - -no-fallback            # dừng ngay nếu không tạo được cgroup
+      - -file-timeout=30m
+      - -output-limit=64m
+      - -copy-out-limit=64m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5050/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:
   codearena_pgdata:
 
+networks:
+  judge:

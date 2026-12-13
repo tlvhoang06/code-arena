@@ -1,0 +1,46 @@
+{
+  "cmd": [
+    {
+      "args": [
+        "/usr/bin/g++",
+        "-std=c++17",
+        "-O2",
+        "-o",
+        "main",
+        "main.cpp"
+      ],
+      "env": [
+        "PATH=/usr/bin:/bin"
+      ],
+      "files": [
+        {
+          "content": ""
+        },
+        {
+          "name": "stdout",
+          "max": 65536
+        },
+        {
+          "name": "stderr",
+          "max": 65536
+        }
+      ],
+      "cpuLimit": 10000000000,
+      "clockLimit": 12000000000,
+      "memoryLimit": 536870912,
+      "procLimit": 50,
+      "copyIn": {
+        "main.cpp": {
+          "content": "#include <bits/stdc++.h>\nint main(){long long a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}\n"
+        }
+      },
+      "copyOut": [
+        "stdout",
+        "stderr"
+      ],
+      "copyOutCached": [
+        "main"
+      ]
+    }
+  ]
+}
