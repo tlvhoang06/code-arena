@@ -1268,6 +1268,23 @@ Trả về trận/phòng đang diễn ra của user hiện tại, phục vụ **
 
 ---
 
+#### 7.1.5. Adaptive Problem Selection (quy tắc nội bộ — không có endpoint)
+
+Quy tắc chọn đề cho trận 1vs1 (`FR-11`, `PR-05`), dùng chung cho Matchmaking Queue (khi ghép cặp), Ready Check ([7.2.2](#722-post-apimatchesidready)) và Private Room ([7.3.8](#738-post-apiroomscodestart)). Không có API riêng; kết quả chỉ lộ ra qua `problemId` khi trận `IN_PROGRESS`.
+
+| Bước | Quy tắc |
+| :---: | :--- |
+| 1 | **ELO mục tiêu** `target = floor((ELO_A + ELO_B) / 2)` (ELO lúc ghép, tức `player_*_elo_before`). |
+| 2 | **Loại trừ tuyệt đối** các bài của **10 trận gần nhất đã bắt đầu** (`started_at IS NOT NULL`) của **từng** người chơi, ở mọi `mode` (Ranked, Private Room, Turn-based), sắp theo `created_at DESC`. Trận bị `CANCELLED` ở Ready Check chưa từng lộ đề nên **không** tính. |
+| 3 | **Ứng viên:** bài `PUBLISHED` có `elo_difficulty` trong cửa sổ `target ± w` (tính cả biên), không thuộc danh sách loại trừ. |
+| 4 | **Nới biên độ có giới hạn:** thử lần lượt `w = 100 → 200 → 400 → 800` (1 cửa sổ đầu + tối đa 3 lần nới); dừng ở cửa sổ **đầu tiên có ≥ 3 ứng viên**. Nếu tới `±800` vẫn ít hơn 3 thì dùng các ứng viên hiện có. |
+| 5 | **Chọn ngẫu nhiên đều** một bài trong tập ứng viên của cửa sổ đã chọn — độ khó vẫn sát `target` nhưng hai trận liên tiếp không luôn ra cùng một bài. |
+| 6 | **Hết đề:** nếu cửa sổ `±800` không còn ứng viên nào thì **không chọn bài** (không bao giờ dùng lại bài đã bị loại trừ). Hàng chờ vẫn tạo trận với `problem_id = NULL` và đề sẽ được chọn lại khi trận bắt đầu. |
+
+> Ví dụ: A (`1350`) gặp B (`1280`) → `target = 1315`. Nếu `±100` (`1215..1415`) chỉ còn 2 bài chưa chơi gần đây thì nới lên `±200` (`1115..1515`); giả sử có 4 bài → chọn ngẫu nhiên 1 trong 4.
+
+---
+
 ### 7.2. Match Lifecycle 1vs1
 
 #### 7.2.1. `GET /api/matches/{id}`
