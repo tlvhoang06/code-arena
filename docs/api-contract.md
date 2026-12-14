@@ -1,12 +1,14 @@
 # CodeArena — Đặc tả API Contract & WebSocket STOMP
 
-> **Phiên bản:** 1.1.0 (sửa theo Review Request Changes của PR Task #4)  
+> **Phiên bản:** 1.2.0 (chốt Match Lifecycle — Task #19)  
 > **Người phụ trách (Task #4):** Trần Nam Việt — MSSV `24120155` — Competition Engine  
 > **Nhánh Git:** `docs/api-contract`  
 > **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > Google Sheet phân công của nhóm > Proposal cũ.  
 > **Lưu ý:** Sandbox chấm bài sử dụng `criyle/go-judge`, **không phải** Judge0.
 
 > **Thay đổi so với 1.0.0:** bổ sung luồng duyệt đề (`submit-review`, `mine`, hàng đợi Admin); bổ sung bước Ready & trường `mode` cho Private Room; thêm `GET /api/matches/active` + kênh `/user/queue/matchmaking`; siết quyền xem submission & đề contest; thống nhất mã lỗi (xem [1.6](#16-bảng-quy-ước-mã-lỗi-http)); sửa số liệu ELO/Turn-based; bổ sung các quy ước xác thực, DTO, phân trang (mục 1.2, 1.4, 1.8, 1.9).
+
+> **Thay đổi so với 1.1.0 (Task #19):** chốt quy tắc phân định thắng thua `GĐ-02` (theo `submitted_at`, chờ tối đa 15s bài nộp sớm hơn còn đang chấm — mục 7.2.5); quy tắc khi **cả hai** cùng quá hạn rớt mạng/rời tab (`BOTH_DISCONNECTED`); thêm sự kiện **`MATCH_CANCELLED`** trên `/topic/match/{matchId}` (mục 9.2); Ready Check hủy trận khi không còn đề (`NO_PROBLEM_AVAILABLE`); nhịp heartbeat khuyến nghị 10s và mốc báo `OPPONENT_DISCONNECTED` 30s (mục 7.2.3); mô tả cổng tích hợp nội bộ với module `submission` (mục 7.2.7).
 
 ---
 
@@ -973,7 +975,7 @@ Nộp bài chấm bất đồng bộ. Server trả ngay `202 Accepted` với `su
 | `400` | Validation thất bại, `sourceCode` > 64 KB, cả `matchId` và `contestId` cùng có giá trị, **contest chưa bắt đầu (`UPCOMING`) hoặc đã kết thúc (`CLOSED`/quá `end_time`)** — chốt `400`, đồng bộ với mục 8.5 |
 | `403` | Chưa đăng ký contest; user không phải participant của `matchId` |
 | `404` | `problemId` không tồn tại hoặc chưa `PUBLISHED`; `matchId`/`contestId` không tồn tại |
-| `409` | **Nộp bài sai lượt trong match Turn-based** (server là nguồn sự thật về lượt — chốt `409`, đồng bộ với mục 7.4); match không ở trạng thái `IN_PROGRESS` |
+| `409` | **Nộp bài sai lượt trong match Turn-based** (server là nguồn sự thật về lượt — chốt `409`, đồng bộ với mục 7.4); match không ở trạng thái `IN_PROGRESS`; match đã hết giờ (`now >= serverEndTime`, `"Match time is over"`) — kiểm tra qua `MatchSubmissionGateway` (mục 7.2.7) |
 
 ---
 
@@ -1350,8 +1352,9 @@ Xác nhận sẵn sàng trong cửa sổ Ready Check (15 giây).
 - **Request Body:** Không có
 - **Hành vi server:**
   - Cập nhật `player_a_ready` hoặc `player_b_ready = true`.
-  - Khi cả hai đều `ready`: chuyển trạng thái `READY` → `IN_PROGRESS`, gán `problem_id` (Adaptive Problem Selection), ghi `started_at`.
-  - Quá `ready_deadline_at` (15s) mà một/cả hai chưa ready → `CANCELLED` (không đổi ELO).
+  - Hai lời gọi `ready` của hai người được tuần tự hóa bằng khóa dòng `matches` (`SELECT ... FOR UPDATE`), nên đúng **một** lời gọi chuyển trận sang `IN_PROGRESS`.
+  - Khi cả hai đều `ready`: chuyển trạng thái `READY` → `IN_PROGRESS`, ghi `started_at = now` (giờ server UTC) và lộ `problem_id`. Nếu lúc ghép cặp chưa chọn được đề (`problem_id = NULL`, mục 7.1.5 bước 6) thì chọn lại ngay lúc này; nếu **vẫn không có đề** → trận chuyển `CANCELLED` (`reason = NO_PROBLEM_AVAILABLE`, phát `MATCH_CANCELLED`), không bao giờ bắt đầu trận khi chưa có đề. Phát `PLAYER_READY`, rồi `MATCH_STARTED` (hoặc `MATCH_CANCELLED`) sau commit.
+  - Quá `ready_deadline_at` (15s) mà một/cả hai chưa ready → `CANCELLED` (`reason = READY_TIMEOUT`, không đổi ELO). Job quét mỗi giây đọc mốc `ready_deadline_at` **đã lưu trong DB** nên vẫn hủy đúng sau khi backend khởi động lại. Gọi `ready` khi đã quá mốc → `409 "Ready check has expired"`.
 
 - **Response `200 OK`:**
 
@@ -1371,7 +1374,7 @@ Xác nhận sẵn sàng trong cửa sổ Ready Check (15 giây).
 | :---: | :--- |
 | `403` | User không phải participant |
 | `404` | Match không tồn tại |
-| `409` | Trận không ở trạng thái `READY`, hoặc đã xác nhận ready rồi |
+| `409` | Trận không ở trạng thái `READY` (`"Match is not in Ready Check"`), đã xác nhận ready rồi (`"Player is already ready"`), hoặc đã quá `readyDeadlineAt` (`"Ready check has expired"`) |
 
 ---
 
@@ -1384,7 +1387,10 @@ Gửi tín hiệu duy trì kết nối (xử lý quy tắc rớt mạng).
 - **Request Body:** Không có
 - **Hành vi server:**
   - Cập nhật `lastHeartbeatAt` của player. **Trạng thái này lưu in-memory** (`ConcurrentHashMap<(matchId, userId), Instant>`) vì `V2` không có cột tương ứng; khi server khởi động lại, đặt `lastHeartbeatAt = now()` cho mọi trận `IN_PROGRESS` để cấp thời gian ân hạn.
+  - **Nhịp gửi khuyến nghị:** client gửi heartbeat mỗi **10 giây** khi đang ở màn hình trận `IN_PROGRESS`.
+  - Không nhận heartbeat **30 giây** → phát `OPPONENT_DISCONNECTED` một lần (`disconnectedAt` = lần cuối server thấy người chơi), để đối thủ hiển thị đồng hồ đếm tới mốc xử thua `disconnectedAt + 3 phút`. Heartbeat kế tiếp "bật lại" thông báo này cho lần mất kết nối sau.
   - Rớt mạng > **3 phút** (không nhận heartbeat) → xử thua cho player đó (`FORFEIT_A`/`FORFEIT_B`, `reason = OPPONENT_DISCONNECTED`).
+  - Nếu **cả hai** cùng quá hạn (rớt mạng hoặc rời tab, mục 7.2.4): người **quá hạn trước** bị xử thua; trùng đúng một thời điểm → Hòa (`DRAW`, `reason = BOTH_DISCONNECTED`). Mốc quá hạn rơi vào lúc/sau khi trận hết giờ thì áp dụng quy tắc hết giờ (mục 7.2.5).
   - **Kết hợp sự kiện ngắt kết nối STOMP (khuyến nghị):** khi `SessionDisconnectEvent` của user trong trận, server bắt đầu đếm 3 phút ngay (không chờ lỡ heartbeat); `SessionConnectedEvent` + subscribe lại `/topic/match/{matchId}` hủy bộ đếm. Heartbeat REST là cơ chế dự phòng cho trường hợp socket còn mở nhưng client treo.
 
 - **Response `200 OK`:**
@@ -1424,7 +1430,7 @@ Thông báo người chơi rời tab (focus blur).
 > `action`: `LEAVE` (rời tab) hoặc `RETURN` (quay lại tab).
 
 - **Hành vi server:**
-  - `LEAVE`: ghi `tabLeftAt = now()` (**in-memory**, `ConcurrentHashMap` như heartbeat — `V2` không có cột), bắt đầu đếm 30s. Gửi `TAB_LEAVE_WARNING` qua STOMP.
+  - `LEAVE`: ghi `tabLeftAt = now()` (**in-memory**, `ConcurrentHashMap` như heartbeat — `V2` không có cột), bắt đầu đếm 30s. Gửi `TAB_LEAVE_WARNING` qua STOMP. Gửi `LEAVE` lần nữa khi chưa `RETURN` **giữ nguyên** `tabLeftAt` cũ (không lùi được hạn 30s).
   - Nếu > **30 giây** không `RETURN` → xử như mất kết nối (xử thua, `reason = OPPONENT_TAB_LEAVE`).
   - `RETURN`: xóa `tabLeftAt`, hủy timer cảnh báo.
 
@@ -1468,12 +1474,13 @@ Chốt trận & cập nhật ELO.
 }
 ```
 
-> `reason` gợi ý: `ACCEPTED_FIRST` (nộp AC sớm hơn theo `submitted_at`), `OPPONENT_DISCONNECTED`, `OPPONENT_TAB_LEAVE`, `TIME_EXPIRED`, `FORFEIT`, `CONSECUTIVE_SKIPS` (Turn-based), `BOTH_SKIPPED` (Turn-based hòa).
+> `reason`: `ACCEPTED_FIRST` (nộp AC sớm hơn theo `submitted_at`), `OPPONENT_DISCONNECTED`, `OPPONENT_TAB_LEAVE`, `BOTH_DISCONNECTED` (cả hai quá hạn cùng lúc → hòa), `TIME_EXPIRED`, `FORFEIT`, `CONSECUTIVE_SKIPS` (Turn-based), `BOTH_SKIPPED` (Turn-based hòa). Cả `outcome` và `reason` đều **bắt buộc** (thiếu → `400`); `outcome = CANCELLED` không dùng để chốt trận → `400`.
 
 - **Thứ tự kiểm tra (Guard Order) — áp dụng cho cả luồng nội bộ và endpoint REST:**
   1. **Kiểm tra trạng thái trận trước tiên:** nếu `match.status` là `FINISHED` hoặc `CANCELLED` → trả ngay **`400 Bad Request`**, `message = "Match already completed"` (khớp kịch bản kiểm thử `TC-05`). **Không** dựa vào cờ `elo_applied` để chặn lặp, vì trận Unranked không bao giờ đặt `elo_applied = true` nên cờ này không phân biệt được "đã chốt" và "chưa chốt" với trận Unranked.
   2. Nếu `match.status` là `MATCHING`/`READY` (chưa bắt đầu) → `409 Conflict`.
   3. **Chỉ khi `match.status = IN_PROGRESS`** mới vào transaction chốt trận (bên dưới).
+  - Với **luồng nội bộ** (listener chấm bài, job quét, bộ đếm rớt mạng), bước 1–2 không trả lỗi mà là **no-op**: sự kiện đến sau một sự kiện đã chốt trận chỉ đơn giản không làm gì. Mã `400`/`409` chỉ áp dụng cho endpoint REST của `ADMIN`.
   - `elo_applied` và `UNIQUE (user_id, match_id)` trên `elo_history` chỉ là **lớp phòng thủ cuối** ở mức dữ liệu cho trận Ranked, không phải điều kiện kiểm tra chính.
 
 - **Hành vi server (một DB Transaction duy nhất, sau khi qua bước 1–2 của Guard Order):**
@@ -1483,7 +1490,14 @@ Chốt trận & cập nhật ELO.
   4. Nếu trận thuộc `private_rooms`: đặt phòng `status = 'FINISHED'`.
   5. Commit → phát `MATCH_FINISHED` qua STOMP sau commit (`@TransactionalEventListener(phase = AFTER_COMMIT)`).
 
-- **Phân định thắng bại khi cùng `ACCEPTED`:** dựa trên `submissions.submitted_at` sớm hơn.
+- **Phân định kết quả (`GĐ-01`, `GĐ-02`) — server tự quyết, xét theo thứ tự:**
+  1. **`ACCEPTED` sớm nhất theo thời điểm NỘP.** Chỉ tính bài nộp **trước** `serverEndTime` (`started_at + duration_seconds`). Người thắng là chủ của bài `ACCEPTED` có `submitted_at` sớm nhất (trùng thời điểm → `id` nhỏ hơn), **không phải** bài có kết quả chấm về trước — vì chấm bài là bất đồng bộ, bài nộp sau có thể được chấm xong trước.
+     - Nếu đối thủ còn bài nộp **sớm hơn** bài AC đó mà vẫn `QUEUED`/`RUNNING` (có thể trở thành AC sớm nhất), server **chờ** bài đó có kết quả, tối đa **15 giây** (bằng timeout của `go-judge`) tính từ `judged_at` của bài AC. Quá 15 giây, bài treo bị bỏ qua để trận không bị "đứng hình".
+     - `SYSTEM_ERROR` không phải AC và cũng không phải thua; người chơi được nộp lại.
+  2. **Xử thua do rớt mạng / rời tab** (mục 7.2.3, 7.2.4), gồm quy tắc khi cả hai cùng quá hạn.
+  3. **Hết giờ** mà không ai `ACCEPTED` → Hòa (`DRAW`, `reason = TIME_EXPIRED`). Nếu còn bài nộp trước giờ kết thúc đang được chấm, chờ tối đa 15 giây sau `serverEndTime` rồi mới chốt (bài nộp sát giờ mà AC vẫn thắng).
+  - Mọi mốc trên (`ready_deadline_at`, `started_at`, `duration_seconds`, `submitted_at`, `judged_at`) đều **đọc từ DB**, nên backend khởi động lại vẫn chốt đúng. Một job chạy mỗi giây đánh giá lại các trận `IN_PROGRESS`; ngoài ra mỗi khi một bài trong trận có kết quả, trận được đánh giá lại ngay (mục 7.2.7).
+  - **Chốt đúng một lần:** mọi nguồn (AC, hết giờ, rớt mạng) đều đi qua cùng một transaction khóa dòng `matches` rồi mới đọc lại `status` và tính lại kết quả, nên hai sự kiện đồng thời chỉ chốt trận một lần.
 
 - **Công thức ELO (chuẩn Elo, `K = 32`):**
 
@@ -1560,6 +1574,20 @@ Lịch sử biến động ELO cá nhân, có phân trang.
   "totalPages": 2
 }
 ```
+
+---
+
+#### 7.2.7. Tích hợp nội bộ với module `submission` (không có endpoint)
+
+Module `match` không gọi `go-judge` và không đọc Repository của module `submission`. Hai module giao tiếp qua interface công khai `MatchSubmissionGateway` (package `com.codearena.modules.match.engine`) mà module `submission` gọi trong `POST /api/submissions` khi có `matchId`:
+
+| Bước | Lời gọi | Ghi chú |
+| :---: | :--- | :--- |
+| 1 | `requireSubmittableProblem(matchId, userId)` → `problemId` | Gọi **trước** khi lưu submission. Ném sẵn lỗi chuẩn: `404` trận không tồn tại, `403` không phải người chơi, `409` trận không `IN_PROGRESS` hoặc đã hết giờ (`"Match time is over"`). Lượt Turn-based kiểm tra ở Task #27. |
+| 2 | `onSubmissionCreated(matchId, userId)` | Gọi **sau khi commit** submission → phát `OPPONENT_SUBMITTED` (không kèm mã nguồn, không kèm verdict). |
+| 3 | `onSubmissionJudged(matchId)` | Gọi **sau khi commit** verdict (`COMPLETED` hoặc `SYSTEM_ERROR`) → đánh giá lại trận theo mục 7.2.5. |
+
+> Bước 2 và 3 không bao giờ ném lỗi về module `submission`. Nếu lỡ một lời gọi, job quét mỗi giây vẫn chốt trận. Trong lúc module `submission` chưa có service đọc nội bộ, module `match` đọc trạng thái chấm (`status`, `verdict`, `submitted_at`, `judged_at` — không đọc `source_code`) qua một adapter JDBC chỉ-đọc, sẽ thay bằng service của module `submission` khi có.
 
 ---
 
@@ -2315,6 +2343,13 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
 | `TAB_LEAVE_WARNING` | Đối thủ rời tab (cảnh báo 30s) | `{ "matchId": 42, "userId": 2, "warningDeadline": "2026-11-30T05:30:30Z" }` |
 | `TURN_CHANGED` | Chuyển lượt (Turn-based) | `{ "matchId": 55, "turnNumber": 3, "currentTurnUserId": 2, "turnStartedAt": "2026-11-30T05:28:30Z", "turnDeadline": "2026-11-30T05:38:30Z", "previousTurnStatus": "SKIPPED", "consecutiveSkipsPlayerA": 1, "consecutiveSkipsPlayerB": 0 }` |
 | `MATCH_FINISHED` | Trận kết thúc | `{ "matchId": 42, "status": "FINISHED", "outcome": "PLAYER_A_WIN", "winnerId": 1, "reason": "ACCEPTED_FIRST", "eloChanges": { "playerA": { "eloBefore": 1350, "eloAfter": 1363, "eloDelta": 13 }, "playerB": { "eloBefore": 1280, "eloAfter": 1267, "eloDelta": -13 } } }` |
+| `MATCH_CANCELLED` | Trận bị hủy, không đổi ELO: quá hạn Ready Check 15s (`READY_TIMEOUT`) hoặc cả hai đã ready nhưng không còn đề phù hợp (`NO_PROBLEM_AVAILABLE`) | `{ "matchId": 42, "status": "CANCELLED", "outcome": "CANCELLED", "reason": "READY_TIMEOUT" }` |
+
+> **`OPPONENT_SUBMITTED`:** gửi cho cả hai người trong trận; `opponentId` là **người vừa nộp** và `submissionCount` là tổng số bài người đó đã nộp trong trận. Client bỏ qua message khi `opponentId` là chính mình.
+>
+> **`OPPONENT_DISCONNECTED`:** phát một lần khi một người chơi im lặng (không heartbeat) **30 giây**; `disconnectedAt` là lần cuối server thấy người đó, mốc xử thua là `disconnectedAt + 3 phút` (mục 7.2.3).
+>
+> **`MATCH_READY_CHECK`:** trận tạo từ hàng chờ được báo qua `MATCH_FOUND` trên `/user/queue/matchmaking` (mục 9.5) vì lúc đó client chưa biết `matchId` để subscribe; sự kiện này dành cho trận tạo từ Private Room (Task #21).
 
 > **`TURN_CHANGED` khớp với ví dụ `GET /api/matches/{id}/turns` (mục 7.4.1):** trận `55`, lượt 2 của Player A (`1`) hết giờ `SKIPPED` lúc `05:28:30` → sang lượt 3 của Player B (`2`), `turnDeadline = turnStartedAt + 10 phút = 05:38:30`.
 >
@@ -2381,6 +2416,23 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
   }
 }
 ```
+
+**Ví dụ message đầy đủ — `MATCH_CANCELLED` (quá hạn Ready Check):**
+
+```json
+{
+  "type": "MATCH_CANCELLED",
+  "serverTime": "2026-11-30T05:22:46Z",
+  "data": {
+    "matchId": 42,
+    "status": "CANCELLED",
+    "outcome": "CANCELLED",
+    "reason": "READY_TIMEOUT"
+  }
+}
+```
+
+> Nhận `MATCH_CANCELLED`, client rời màn hình trận và có thể vào lại hàng chờ (`POST /api/matches/queue/join`); trận `CANCELLED` không còn chặn join.
 
 ---
 

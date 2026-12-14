@@ -1,6 +1,8 @@
 package com.codearena.modules.match.queue;
 
+import com.codearena.modules.auth.UserPrincipal;
 import com.codearena.modules.match.exception.UnauthenticatedPlayerException;
+import com.codearena.modules.user.UserRole;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -26,6 +28,30 @@ class CurrentUserProviderTest {
                 "42", null, AuthorityUtils.createAuthorityList("ROLE_CODER")));
 
         assertThat(provider.currentUserId()).isEqualTo(42L);
+    }
+
+    @Test
+    void readsUserIdFromTheJwtPrincipalWhoseNameIsTheUsername() {
+        UserPrincipal principal = new UserPrincipal(7L, "coder_a", UserRole.CODER);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+
+        assertThat(provider.currentUserId()).isEqualTo(7L);
+        assertThat(provider.isAdmin()).isFalse();
+    }
+
+    @Test
+    void recognisesTheAdminRole() {
+        UserPrincipal principal = new UserPrincipal(6L, "admin_1", UserRole.ADMIN);
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+
+        assertThat(provider.isAdmin()).isTrue();
+    }
+
+    @Test
+    void isAdminRequiresAuthentication() {
+        assertThatThrownBy(provider::isAdmin).isInstanceOf(UnauthenticatedPlayerException.class);
     }
 
     @Test
