@@ -136,6 +136,14 @@ public class ProblemService {
                 .stream()
                 .map(SampleTestCaseResponse::from)
                 .toList();
+        if (isAuthorOrAdmin(problem, principal)) {
+            long totalTestCases = testCaseRepository.countByProblemId(problemId);
+            int maxOrderIndex = totalTestCases == 0
+                    ? 0
+                    : testCaseRepository.findMaxOrderIndexByProblemId(problemId);
+            return ProblemDetailResponse.withAuthorDetails(
+                    problem, sampleTestCases, totalTestCases, maxOrderIndex);
+        }
         return ProblemDetailResponse.withSamples(problem, sampleTestCases);
     }
 
@@ -150,13 +158,13 @@ public class ProblemService {
         }
 
         Problem problem = new Problem();
-        applyProblemFields(problem, request, slug, title, description);
+        applyProblemFields(problem, request, slug, title, description, false);
         problem.setStatus(ProblemStatus.DRAFT);
         problem.setAuthorId(principal.userId());
 
         try {
             Problem saved = problemRepository.saveAndFlush(problem);
-            return ProblemDetailResponse.withoutSamples(saved);
+            return ProblemDetailResponse.withoutSamplesForAuthor(saved);
         } catch (DataIntegrityViolationException ex) {
             throw ApiException.conflict("Problem slug already exists");
         }
@@ -179,11 +187,12 @@ public class ProblemService {
             throw ApiException.conflict("Problem slug already exists");
         }
 
-        applyProblemFields(problem, request, slug, title, description);
+        boolean preserveEditorialWhenAbsent = request.editorial() == null;
+        applyProblemFields(problem, request, slug, title, description, preserveEditorialWhenAbsent);
 
         try {
             Problem saved = problemRepository.saveAndFlush(problem);
-            return ProblemDetailResponse.withoutSamples(saved);
+            return ProblemDetailResponse.withoutSamplesForAuthor(saved);
         } catch (DataIntegrityViolationException ex) {
             throw ApiException.conflict("Problem slug already exists");
         }
@@ -339,6 +348,10 @@ public class ProblemService {
         if (problem.getStatus() == ProblemStatus.PUBLISHED) {
             return true;
         }
+        return isAuthorOrAdmin(problem, principal);
+    }
+
+    private static boolean isAuthorOrAdmin(Problem problem, UserPrincipal principal) {
         if (principal.role() == UserRole.ADMIN) {
             return true;
         }
@@ -403,7 +416,8 @@ public class ProblemService {
             UpsertProblemRequest request,
             String slug,
             String title,
-            String description
+            String description,
+            boolean preserveEditorialWhenAbsent
     ) {
         problem.setSlug(slug);
         problem.setTitle(title);
@@ -413,7 +427,11 @@ public class ProblemService {
         problem.setConstraintsText(request.constraintsText());
         problem.setSampleInput(request.sampleInput());
         problem.setSampleOutput(request.sampleOutput());
-        problem.setEditorial(request.editorial());
+        if (!preserveEditorialWhenAbsent || request.editorial() != null) {
+            problem.setEditorial(request.editorial() != null && !request.editorial().isBlank()
+                    ? request.editorial()
+                    : null);
+        }
         problem.setDifficulty(request.difficulty());
         problem.setEloDifficulty(request.eloDifficulty() != null ? request.eloDifficulty() : DEFAULT_ELO_DIFFICULTY);
         problem.setTags(request.tags() != null ? request.tags().trim() : "");

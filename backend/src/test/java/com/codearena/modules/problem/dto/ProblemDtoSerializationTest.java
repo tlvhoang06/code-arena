@@ -58,14 +58,26 @@ class ProblemDtoSerializationTest {
         problem.setDifficulty(ProblemDifficulty.EASY);
         problem.setStatus(ProblemStatus.DRAFT);
         problem.setAuthorId(10L);
+        problem.setEditorial("Use hash map");
 
         JsonNode createdJson = objectMapper.readTree(
                 objectMapper.writeValueAsString(ProblemDetailResponse.withoutSamples(problem)));
         assertThat(createdJson.has("sampleTestCases")).isFalse();
+        assertThat(createdJson.has("editorial")).isFalse();
+        assertThat(createdJson.has("testCaseCount")).isFalse();
+        assertThat(createdJson.has("maxOrderIndex")).isFalse();
 
         JsonNode detailJson = objectMapper.readTree(
                 objectMapper.writeValueAsString(ProblemDetailResponse.withSamples(problem, List.of())));
         assertThat(detailJson.has("sampleTestCases")).isTrue();
         assertThat(detailJson.get("sampleTestCases")).isEmpty();
+        assertThat(detailJson.has("editorial")).isFalse();
+
+        JsonNode authorJson = objectMapper.readTree(
+                objectMapper.writeValueAsString(
+                        ProblemDetailResponse.withAuthorDetails(problem, List.of(), 5L, 5)));
+        assertThat(authorJson.get("editorial").asText()).isEqualTo("Use hash map");
+        assertThat(authorJson.get("testCaseCount").asLong()).isEqualTo(5L);
+        assertThat(authorJson.get("maxOrderIndex").asInt()).isEqualTo(5);
     }
 }

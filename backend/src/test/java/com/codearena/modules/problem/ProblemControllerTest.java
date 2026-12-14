@@ -205,9 +205,26 @@ class ProblemControllerTest {
         mockMvc.perform(put("/api/problems/{id}", problemId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + setter1Token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(createPayload.replace("PTest Binary Search", "PTest Binary Search Updated")))
+                        .content("""
+                                {
+                                  "slug": "ptest-binary-search",
+                                  "title": "PTest Binary Search Updated",
+                                  "description": "Find index of target",
+                                  "inputFormat": "n and target",
+                                  "outputFormat": "index or -1",
+                                  "constraintsText": "1 <= n <= 10^5",
+                                  "sampleInput": "3 2\\n1 2 3",
+                                  "sampleOutput": "1",
+                                  "difficulty": "EASY",
+                                  "eloDifficulty": 800,
+                                  "tags": "binary-search,array",
+                                  "timeLimitMs": 1000,
+                                  "memoryLimitMb": 256
+                                }
+                                """))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("PTest Binary Search Updated"));
+                .andExpect(jsonPath("$.title").value("PTest Binary Search Updated"))
+                .andExpect(jsonPath("$.editorial").value("Binary search"));
 
         mockMvc.perform(post("/api/problems/{id}/submit-review", problemId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + setter1Token))
@@ -257,6 +274,13 @@ class ProblemControllerTest {
                                 """))
                 .andExpect(status().isConflict());
         assertThat(testCaseRepository.countByProblemId(problemId)).isEqualTo(2L);
+
+        mockMvc.perform(get("/api/problems/{id}", problemId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + setter1Token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editorial").value("Binary search"))
+                .andExpect(jsonPath("$.testCaseCount").value(2))
+                .andExpect(jsonPath("$.maxOrderIndex").value(2));
 
         mockMvc.perform(get("/api/problems/mine?status=DRAFT")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + setter1Token))
@@ -342,7 +366,10 @@ class ProblemControllerTest {
         mockMvc.perform(get("/api/problems/{id}", pending.getId())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + coderToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PUBLISHED"));
+                .andExpect(jsonPath("$.status").value("PUBLISHED"))
+                .andExpect(jsonPath("$.editorial").doesNotExist())
+                .andExpect(jsonPath("$.testCaseCount").doesNotExist())
+                .andExpect(jsonPath("$.maxOrderIndex").doesNotExist());
     }
 
     private User saveUser(String username, String displayName, UserRole role) {

@@ -47,8 +47,11 @@ class ProblemServiceTest {
     @Test
     void getProblemDetailEnforcesVisibilityRulesByRoleAndAuthor() {
         Problem draft = createProblem(10L, "draft-prob", 50L, ProblemStatus.DRAFT);
+        draft.setEditorial("Secret author editorial");
         when(problemRepository.findById(10L)).thenReturn(Optional.of(draft));
         when(testCaseRepository.findByProblemIdAndSampleTrueOrderByOrderIndexAsc(10L)).thenReturn(List.of());
+        when(testCaseRepository.countByProblemId(10L)).thenReturn(4L);
+        when(testCaseRepository.findMaxOrderIndexByProblemId(10L)).thenReturn(7);
 
         UserPrincipal coder = new UserPrincipal(99L, "coder", UserRole.CODER);
         UserPrincipal otherSetter = new UserPrincipal(51L, "other_setter", UserRole.SETTER);
@@ -57,8 +60,52 @@ class ProblemServiceTest {
 
         assertApiStatus(() -> problemService.getProblemDetail(10L, coder), HttpStatus.NOT_FOUND);
         assertApiStatus(() -> problemService.getProblemDetail(10L, otherSetter), HttpStatus.NOT_FOUND);
-        assertThat(problemService.getProblemDetail(10L, authorSetter).id()).isEqualTo(10L);
-        assertThat(problemService.getProblemDetail(10L, admin).id()).isEqualTo(10L);
+
+        var authorView = problemService.getProblemDetail(10L, authorSetter);
+        assertThat(authorView.id()).isEqualTo(10L);
+        assertThat(authorView.editorial()).isEqualTo("Secret author editorial");
+        assertThat(authorView.testCaseCount()).isEqualTo(4L);
+        assertThat(authorView.maxOrderIndex()).isEqualTo(7);
+
+        var adminView = problemService.getProblemDetail(10L, admin);
+        assertThat(adminView.id()).isEqualTo(10L);
+        assertThat(adminView.editorial()).isEqualTo("Secret author editorial");
+
+        draft.setStatus(ProblemStatus.PUBLISHED);
+        var coderPublishedView = problemService.getProblemDetail(10L, coder);
+        assertThat(coderPublishedView.editorial()).isNull();
+        assertThat(coderPublishedView.testCaseCount()).isNull();
+        assertThat(coderPublishedView.maxOrderIndex()).isNull();
+
+        var otherSetterPublishedView = problemService.getProblemDetail(10L, otherSetter);
+        assertThat(otherSetterPublishedView.editorial()).isNull();
+    }
+
+    @Test
+    void updateProblemPreservesExistingEditorialWhenOmittedFromRequest() {
+        Problem existing = createProblem(15L, "two-sum", 10L, ProblemStatus.DRAFT);
+        existing.setEditorial("Original editorial");
+        when(problemRepository.findById(15L)).thenReturn(Optional.of(existing));
+        when(problemRepository.existsBySlugAndIdNot("two-sum", 15L)).thenReturn(false);
+        when(problemRepository.saveAndFlush(any(Problem.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserPrincipal setter = new UserPrincipal(10L, "setter_1", UserRole.SETTER);
+        UpsertProblemRequest omitEditorialRequest = new UpsertProblemRequest(
+                "two-sum", "Two Sum Updated", "Updated desc",
+                null, null, null, null, null, null,
+                ProblemDifficulty.EASY, 900, "array", 1000, 256
+        );
+
+        var updated = problemService.updateProblem(15L, omitEditorialRequest, setter);
+        assertThat(updated.editorial()).isEqualTo("Original editorial");
+
+        UpsertProblemRequest clearEditorialRequest = new UpsertProblemRequest(
+                "two-sum", "Two Sum Updated", "Updated desc",
+                null, null, null, null, null, "",
+                ProblemDifficulty.EASY, 900, "array", 1000, 256
+        );
+        var cleared = problemService.updateProblem(15L, clearEditorialRequest, setter);
+        assertThat(cleared.editorial()).isNull();
     }
 
     @Test

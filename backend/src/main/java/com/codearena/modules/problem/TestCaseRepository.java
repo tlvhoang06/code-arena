@@ -25,6 +25,9 @@ public interface TestCaseRepository extends JpaRepository<TestCase, Long> {
             @Param("orderIndexes") Collection<Integer> orderIndexes
     );
 
+    @Query("select coalesce(max(tc.orderIndex), 0) from TestCase tc where tc.problemId = :problemId")
+    int findMaxOrderIndexByProblemId(@Param("problemId") Long problemId);
+
     @Query("select tc.problemId as problemId, count(tc.id) as totalCount "
             + "from TestCase tc where tc.problemId in :problemIds group by tc.problemId")
     List<ProblemTestCaseCount> countByProblemIds(@Param("problemIds") Collection<Long> problemIds);
