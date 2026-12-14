@@ -922,7 +922,7 @@ Hàng đợi/danh sách đề cho Admin (dùng `?status=PENDING_REVIEW` để l�
 
 ## 6. Module 4 — Submission & `go-judge` (`/api/submissions`)
 
-> **Phụ trách Backend:** Hưng · Sandbox: `criyle/go-judge` (không phải Judge0).
+> **Phụ trách Backend:** Hưng (Contest `8.1–8.5`) · Hoàng (Leaderboard `8.6–8.7`, Task #26) · Sandbox: `criyle/go-judge` (không phải Judge0).
 
 ### 6.1. `POST /api/submissions`
 
@@ -1997,7 +1997,7 @@ Lấy danh sách lượt đấu Turn-based.
 
 ## 8. Module 6 — Contest & Leaderboard (`/api/contests`, `/api/leaderboard`)
 
-> **Phụ trách Backend:** Hưng
+> **Phụ trách Backend:** Hưng (Contest `8.1–8.5`) · Hoàng (Leaderboard `8.6–8.7`, Task #26)
 
 ### 8.1. `GET /api/contests`
 
@@ -2207,6 +2207,8 @@ Cập nhật kỳ thi (chỉ khi `UPCOMING`).
 
 ### 8.6. `GET /api/leaderboard`
 
+> **Phụ trách Backend:** Hoàng (Task #26)
+
 Global ELO Leaderboard (tất cả user), có phân trang.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
@@ -2240,6 +2242,8 @@ Global ELO Leaderboard (tất cả user), có phân trang.
 ---
 
 ### 8.7. `GET /api/contests/{id}/leaderboard`
+
+> **Phụ trách Backend:** Hoàng (Task #26)
 
 Bảng xếp hạng contest, sắp xếp theo `total_score DESC, penalty_minutes ASC`.
 

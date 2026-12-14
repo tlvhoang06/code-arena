@@ -44,7 +44,7 @@ erDiagram
 | `users` | `auth`, `user` | **Hoàng** | Tài khoản, mật khẩu BCrypt (cost ≥ 10), phân quyền RBAC (`CODER`, `SETTER`, `ORGANIZER`, `ADMIN`), điểm ELO, thống kê thắng/thua/hòa, khóa tài khoản (`is_locked`). |
 | `problems`, `test_cases` | `problem` | **Hoàng** | Ngân hàng đề bài, độ khó ELO cho Adaptive Selection, giới hạn thời gian/bộ nhớ (`<= 256MB`), quy trình duyệt `DRAFT -> PENDING_REVIEW -> PUBLISHED / HIDDEN`, bộ test Input/Output. |
 | `submissions` | `submission` | **Hưng** | Hàng đợi chấm bất đồng bộ (`QUEUED -> RUNNING -> COMPLETED / SYSTEM_ERROR`), ngôn ngữ (`CPP17`, `JAVA17`, `PYTHON3`), verdict từ `go-judge`, lưu `submitted_at` để phân định thắng thua. |
-| `contests`, `contest_problems`, `contest_participants` | `contest` | **Hưng** | Quản lý kỳ thi (`UPCOMING -> ACTIVE -> CLOSED`), gán bài thi & thang điểm, tính tổng điểm + `penalty_minutes` cho Leaderboard realtime. |
+| `contests`, `contest_problems`, `contest_participants` | `contest` | **Hưng** (Contest) · **Hoàng** (Leaderboard #26) | Quản lý kỳ thi (`UPCOMING -> ACTIVE -> CLOSED`), gán bài thi & thang điểm, tính tổng điểm + `penalty_minutes` cho Leaderboard realtime. |
 | `matches`, `match_turns`, `private_rooms`, `private_room_kicked_users`, `matchmaking_queue`, `elo_history` | `match` | **Việt** | Hàng chờ tìm trận (±100, nới +50/15s, tối đa 3 phút), vòng đời trận 1vs1 (`MATCHING -> READY -> IN_PROGRESS -> FINISHED / CANCELLED`), lượt đấu Turn-based (10 phút/lượt), phòng riêng Room Code 6 ký tự (mặc định Unranked, Kick list) và lịch sử biến động ELO. |
 
 ---

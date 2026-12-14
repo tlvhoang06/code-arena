@@ -1,5 +1,6 @@
 /**
- * Contest module — Owner: Nguyen Gia Hung (contest lifecycle, scoring, global & contest leaderboards).
+ * Contest & Leaderboard modules — Owners: Nguyen Gia Hung (contest lifecycle, scoring),
+ * Truong Le Vu Hoang (global & contest leaderboards, Task #26).
  */
 package com.codearena.modules.contest;
 
