@@ -50,9 +50,9 @@ code-arena/
 
 | Thành viên | MSSV | Vai trò & Phạm vi chính |
 | :--- | :--- | :--- |
-| **Trương Lê Vũ Hoàng** | `24120056` | **Nhóm trưởng**, Git/CI, PostgreSQL ERD, Module `auth`, `user`, `problem` & Admin/Setter UI |
+| **Trương Lê Vũ Hoàng** | `24120056` | **Nhóm trưởng**, Git/CI, PostgreSQL ERD, Module `auth`, `user`, `problem`, `leaderboard` (BE), Admin/Setter UI & Deploy VPS |
 | **Nguyễn Ngọc Quang** | `24120127` | **Frontend Lead & QA**, React SPA Shell, Practice + Monaco Editor, 1vs1 & Private Room UI, E2E Test |
-| **Nguyễn Gia Hưng** | `24120185` | **Sandbox & Contest**, Docker `go-judge`, `submission` pipeline, `contest` & `leaderboard` (BE+FE), Load Test |
+| **Nguyễn Gia Hưng** | `24120185` | **Sandbox & Contest**, Docker `go-judge`, `submission` pipeline, `contest` (BE+FE), `leaderboard` (FE), Integration & Load Test |
 | **Trần Nam Việt** | `24120155` | **Competition Engine**, API Contract, Matchmaking ELO, Adaptive Selection, `match` (1vs1, Private Room, Turn-based BE+FE), Unit Test |
 
 ---
