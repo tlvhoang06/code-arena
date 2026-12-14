@@ -1,5 +1,6 @@
 package com.codearena.modules.match.entity;
 
+import com.codearena.modules.match.exception.MatchConflictException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -123,6 +124,91 @@ public class Match {
         match.createdAt = createdAt;
         match.readyDeadlineAt = readyDeadlineAt;
         return match;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Lifecycle (Task #19). Every status change goes through transitionTo(), which enforces the
+    // MatchStatus state machine; an illegal move is a 409. Callers hold the row lock
+    // (MatchRepository#findByIdForUpdate) so two threads can never both pass the check.
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Marks one player ready during the Ready Check.
+     *
+     * @return {@code true} when both players are now ready
+     */
+    public boolean markReady(long userId) {
+        requireStatus(MatchStatus.READY, "Match is not in Ready Check");
+        if (isReady(userId)) {
+            throw new MatchConflictException("Player is already ready");
+        }
+        if (playerAId == userId) {
+            playerAReady = true;
+        } else if (playerBId == userId) {
+            playerBReady = true;
+        } else {
+            throw new IllegalArgumentException("User " + userId + " is not a player of match " + id);
+        }
+        return bothReady();
+    }
+
+    public boolean isReady(long userId) {
+        if (playerAId == userId) {
+            return playerAReady;
+        }
+        return playerBId == userId && playerBReady;
+    }
+
+    public boolean bothReady() {
+        return playerAReady && playerBReady;
+    }
+
+    /** READY → IN_PROGRESS: the problem is revealed and the server clock of the match starts. */
+    public void start(long problemId, Instant now) {
+        transitionTo(MatchStatus.IN_PROGRESS);
+        this.problemId = problemId;
+        this.startedAt = now;
+    }
+
+    /** READY/IN_PROGRESS → CANCELLED. A cancelled match never changes ELO. */
+    public void cancel(Instant now) {
+        transitionTo(MatchStatus.CANCELLED);
+        this.outcome = MatchOutcome.CANCELLED;
+        this.winnerId = null;
+        this.endedAt = now;
+    }
+
+    /** IN_PROGRESS → FINISHED with a final result; the winner is derived from the outcome. */
+    public void finish(MatchOutcome outcome, Instant now) {
+        if (outcome == null || outcome == MatchOutcome.CANCELLED) {
+            throw new IllegalArgumentException("A finished match needs a win/draw/forfeit outcome");
+        }
+        transitionTo(MatchStatus.FINISHED);
+        this.outcome = outcome;
+        this.winnerId = outcome.winnerId(playerAId, playerBId);
+        this.endedAt = now;
+    }
+
+    /** Server-side end of the match ({@code started_at + duration_seconds}); {@code null} before start. */
+    public Instant serverEndTime() {
+        return startedAt == null ? null : startedAt.plusSeconds(durationSeconds);
+    }
+
+    public boolean isCompleted() {
+        return status != null && status.isTerminal();
+    }
+
+    private void transitionTo(MatchStatus target) {
+        if (status == null || !status.canTransitionTo(target)) {
+            throw new MatchConflictException("Invalid match status transition: " + status + " -> " + target);
+        }
+        this.status = target;
+    }
+
+    private void requireStatus(MatchStatus expected, String message) {
+        if (status != expected) {
+            throw new MatchConflictException(message);
+        }
     }
 
     public boolean involves(long userId) {
