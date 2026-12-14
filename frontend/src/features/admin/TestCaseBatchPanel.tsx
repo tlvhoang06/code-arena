@@ -21,6 +21,7 @@ import { type TestCaseDraftRow, validateTestCaseBatch } from './problemFormSchem
 export interface TestCaseBatchPanelProps {
   problemId: number;
   sampleTestCases: SampleTestCase[];
+  maxOrderIndex?: number;
   canEdit?: boolean;
   onUploaded?: (response: AddTestCasesResponse) => void;
 }
@@ -55,12 +56,13 @@ function getNextOrderIndex(
 export function TestCaseBatchPanel({
   problemId,
   sampleTestCases,
+  maxOrderIndex = 0,
   canEdit = true,
   onUploaded,
 }: TestCaseBatchPanelProps) {
   const maxUploadedOrderRef = useRef(0);
   const [rows, setRows] = useState<TestCaseDraftRow[]>(() => [
-    makeDraftRow(getNextOrderIndex([], sampleTestCases, 0)),
+    makeDraftRow(getNextOrderIndex([], sampleTestCases, maxOrderIndex)),
   ]);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -70,7 +72,13 @@ export function TestCaseBatchPanel({
     setFormError(null);
     setRows((prev) => [
       ...prev,
-      makeDraftRow(getNextOrderIndex(prev, sampleTestCases, maxUploadedOrderRef.current)),
+      makeDraftRow(
+        getNextOrderIndex(
+          prev,
+          sampleTestCases,
+          Math.max(maxUploadedOrderRef.current, maxOrderIndex)
+        )
+      ),
     ]);
   };
 
@@ -111,7 +119,13 @@ export function TestCaseBatchPanel({
       );
       maxUploadedOrderRef.current = Math.max(maxUploadedOrderRef.current, maxUploadedOrder);
       setRows([
-        makeDraftRow(getNextOrderIndex([], sampleTestCases, maxUploadedOrderRef.current)),
+        makeDraftRow(
+          getNextOrderIndex(
+            [],
+            sampleTestCases,
+            Math.max(maxUploadedOrderRef.current, maxOrderIndex)
+          )
+        ),
       ]);
       onUploaded?.(response);
     } catch (err) {
