@@ -455,6 +455,39 @@ describe('Setter & Admin workspace features', () => {
     );
   });
 
+  it('ProblemStudioPage loads editorial, testCaseCount, and maxOrderIndex when author metadata is present', async () => {
+    httpClient.defaults.adapter = async (config) => {
+      const url = config.url ?? '';
+      if (url === '/users/me') {
+        return okResponse(SETTER_USER, config);
+      }
+      if (url === '/problems/1' && config.method === 'get') {
+        return okResponse(
+          {
+            ...SAMPLE_PROBLEM_DETAIL,
+            editorial: 'Author-only editorial from BE',
+            testCaseCount: 10,
+            maxOrderIndex: 10,
+          },
+          config
+        );
+      }
+      throw apiError(config, 404, `Unexpected ${url}`, 'Not Found');
+    };
+
+    renderWithProviders('/setter/1');
+
+    expect(await screen.findByText(/Đã có 10 test case \(1 sample\)/i)).toBeInTheDocument();
+
+    activateTab(screen.getByRole('tab', { name: /Editorial & Gợi ý/i }));
+    expect(screen.getByLabelText(/Lời giải chi tiết/i)).toHaveValue(
+      'Author-only editorial from BE'
+    );
+
+    activateTab(screen.getByRole('tab', { name: /Bộ Test Case/i }));
+    expect(screen.getByLabelText('Order Index')).toHaveValue(11);
+  });
+
   it('AdminConsolePage enforces transition rules, avoids stale inspect race, and prevents self-lock', async () => {
     const approveMock = vi.fn();
     const lockMock = vi.fn();

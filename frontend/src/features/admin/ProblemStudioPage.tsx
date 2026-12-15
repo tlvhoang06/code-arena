@@ -69,7 +69,7 @@ function detailToFormValues(detail: ProblemDetail): ProblemFormValues {
     constraintsText: detail.constraintsText ?? '',
     sampleInput: detail.sampleInput ?? '',
     sampleOutput: detail.sampleOutput ?? '',
-    editorial: '',
+    editorial: detail.editorial ?? '',
     difficulty: detail.difficulty,
     eloDifficulty: String(detail.eloDifficulty),
     tags: detail.tags ?? '',
@@ -281,6 +281,8 @@ export function ProblemStudioPage() {
           ? {
               ...prev,
               sampleTestCases: latest.sampleTestCases,
+              testCaseCount: latest.testCaseCount,
+              maxOrderIndex: latest.maxOrderIndex,
               status: latest.status,
               updatedAt: latest.updatedAt,
             }
@@ -304,18 +306,23 @@ export function ProblemStudioPage() {
     const hasIdentity = Boolean(values.slug.trim() && values.title.trim());
     const hasStatement = Boolean(values.description.trim());
     const hasSampleIo = Boolean(values.sampleInput.trim() && values.sampleOutput.trim());
-    const knownCases = uploadedCasesInSession + sampleCases.length;
+    const knownCases = Math.max(
+      detail?.testCaseCount ?? 0,
+      uploadedCasesInSession + sampleCases.length
+    );
     return [
       { label: 'Slug & tiêu đề hợp lệ', ok: hasIdentity },
       { label: 'Nội dung đề bài & giới hạn', ok: hasStatement },
       { label: 'Ví dụ Sample I/O cho đề', ok: hasSampleIo },
       {
         label:
-          uploadedCasesInSession > 0
-            ? `Đã nạp thêm ${uploadedCasesInSession} test trong phiên`
-            : detail
-              ? `${sampleCases.length} sample test hiển thị`
-              : 'Lưu DRAFT trước khi nạp test',
+          detail?.testCaseCount !== undefined
+            ? `Đã có ${knownCases} test case (${sampleCases.length} sample)`
+            : uploadedCasesInSession > 0
+              ? `Đã nạp thêm ${uploadedCasesInSession} test trong phiên`
+              : detail
+                ? `${sampleCases.length} sample test hiển thị`
+                : 'Lưu DRAFT trước khi nạp test',
         ok: knownCases > 0,
       },
     ];
@@ -648,6 +655,7 @@ export function ProblemStudioPage() {
                   <TestCaseBatchPanel
                     problemId={detail.id}
                     sampleTestCases={sampleCases}
+                    maxOrderIndex={detail.maxOrderIndex}
                     onUploaded={handleTestCasesUploaded}
                   />
                 ) : (
@@ -683,11 +691,10 @@ export function ProblemStudioPage() {
                 <p className="text-xs text-ink-muted">
                   Tài liệu hướng dẫn thuật toán và độ phức tạp để tham khảo sau khi hoàn tất bài.
                 </p>
-                {isEditMode && !editorialDirty ? (
+                {isEditMode && !editorialDirty && detail?.editorial == null ? (
                   <p className="rounded-sm border border-border-subtle bg-subtle px-3 py-2 text-xs text-ink-secondary">
-                    API <code className="font-mono">GET /api/problems/:id</code> chưa trả về
-                    editorial cũ. Nếu không chỉnh ô này, lần lưu tiếp theo sẽ bỏ qua trường editorial
-                    để tránh ghi đè dữ liệu hiện có.
+                    Chưa có editorial (hoặc không chỉnh ô này): lần lưu tiếp theo sẽ giữ nguyên dữ
+                    liệu editorial hiện có trong database.
                   </p>
                 ) : null}
                 <Textarea

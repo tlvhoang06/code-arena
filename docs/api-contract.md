@@ -575,6 +575,9 @@ Chi tiết bài toán, kèm sample test cases (`is_sample = true`).
   "approvedAt": "2026-11-15T10:00:00Z",
   "createdAt": "2026-11-01T00:00:00Z",
   "updatedAt": "2026-11-15T10:00:00Z",
+  "editorial": "Dùng tìm kiếm nhị phân... (chỉ trả về cho tác giả hoặc ADMIN)",
+  "testCaseCount": 12,
+  "maxOrderIndex": 12,
   "sampleTestCases": [
     {
       "id": 1,
@@ -587,6 +590,8 @@ Chi tiết bài toán, kèm sample test cases (`is_sample = true`).
   ]
 }
 ```
+
+> **Lưu ý:** Các trường `editorial`, `testCaseCount` và `maxOrderIndex` chỉ được trả về khi người gọi là **tác giả bài toán** (`SETTER` chủ đề) hoặc `ADMIN`, phục vụ màn hình chỉnh sửa & upload test case; người dùng thường sẽ không nhận các trường này.
 
 **Lỗi nghiệp vụ:**
 
@@ -652,7 +657,7 @@ Cập nhật bài toán (chỉ chủ sở hữu hoặc `ADMIN`).
 
 - **Quyền truy cập:** `SETTER` (chỉ bài mình tạo), `ADMIN`
 - **Path Params:** `id` — `BIGINT`
-- **Request Body:** Giống `POST /api/problems` (gửi đầy đủ các trường).
+- **Request Body:** Giống `POST /api/problems` (gửi đầy đủ các trường). Riêng `editorial`: nếu vắng mặt/`null` thì giữ nguyên giá trị cũ trong DB; gửi chuỗi rỗng `""` để xóa.
 - **Response `200 OK`:** Trả về đối tượng problem đã cập nhật.
 
 **Lỗi nghiệp vụ:**
@@ -728,6 +733,8 @@ Upload bộ test cases cho bài toán. Endpoint này **chỉ dùng để thêm m
   ]
 }
 ```
+
+> **Lưu ý:** Các trường `editorial`, `testCaseCount` và `maxOrderIndex` chỉ được trả về khi người gọi là **tác giả bài toán** (`SETTER` chủ đề) hoặc `ADMIN`, phục vụ màn hình chỉnh sửa & upload test case; người dùng thường sẽ không nhận các trường này.
 
 **Lỗi nghiệp vụ:**
 
