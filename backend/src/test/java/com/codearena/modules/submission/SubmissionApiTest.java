@@ -1,9 +1,11 @@
 package com.codearena.modules.submission;
 
+import com.codearena.modules.auth.UserPrincipal;
 import com.codearena.modules.submission.judge.GoJudgeClient;
 import com.codearena.modules.submission.judge.GoJudgeCommand;
 import com.codearena.modules.submission.judge.GoJudgeException;
 import com.codearena.modules.submission.judge.GoJudgeResult;
+import com.codearena.modules.user.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
@@ -115,7 +118,7 @@ class SubmissionApiTest {
         mvc.perform(get("/api/submissions/{id}", submission).with(as(otherCoder)))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/submissions/{id}", submission)
-                        .with(SecurityMockMvcRequestPostProcessors.user("999").roles("ADMIN")))
+                        .with(as(999, UserRole.ADMIN)))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/submissions/{id}", submission))
                 .andExpect(status().isUnauthorized());
@@ -180,7 +183,14 @@ class SubmissionApiTest {
     }
 
     private static RequestPostProcessor as(long userId) {
-        return SecurityMockMvcRequestPostProcessors.user(String.valueOf(userId)).roles("CODER");
+        return as(userId, UserRole.CODER);
+    }
+
+    /** Same principal type the JWT filter creates, so the test covers how the controller reads the id. */
+    private static RequestPostProcessor as(long userId, UserRole role) {
+        UserPrincipal principal = new UserPrincipal(userId, "user" + userId, role);
+        return SecurityMockMvcRequestPostProcessors.authentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
     }
 
     private long id(String sql) {
