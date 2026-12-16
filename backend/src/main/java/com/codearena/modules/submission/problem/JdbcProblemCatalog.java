@@ -3,7 +3,11 @@ package com.codearena.modules.submission.problem;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 // Named explicitly: the match module has a class with the same simple name, so the default bean name collides.
@@ -42,5 +46,20 @@ class JdbcProblemCatalog implements ProblemCatalog {
                         rs.getInt("order_index"), rs.getString("input_data"), rs.getString("expected_output")),
                 problemId
         );
+    }
+
+    @Override
+    public Map<Long, String> findTitles(Collection<Long> problemIds) {
+        if (problemIds.isEmpty()) {
+            return Map.of();
+        }
+        String placeholders = String.join(",", Collections.nCopies(problemIds.size(), "?"));
+        Map<Long, String> titles = new HashMap<>();
+        jdbc.query("SELECT id, title FROM problems WHERE id IN (" + placeholders + ")",
+                rs -> {
+                    titles.put(rs.getLong("id"), rs.getString("title"));
+                },
+                problemIds.toArray());
+        return titles;
     }
 }

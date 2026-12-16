@@ -1,5 +1,7 @@
 package com.codearena.modules.submission.domain;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,4 +29,11 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
     @Query("select s.id from Submission s "
             + "where s.status = com.codearena.modules.submission.domain.SubmissionStatus.QUEUED order by s.id")
     List<Long> findQueuedIds();
+
+    /** The history of one user; the {@code Pageable} decides the order. */
+    @Query(value = "select new com.codearena.modules.submission.domain.SubmissionSummary("
+            + "s.id, s.problemId, s.language, s.status, s.verdict, s.executionTimeMs, s.memoryUsedKb, "
+            + "s.matchId, s.contestId, s.submittedAt) from Submission s where s.userId = :userId",
+            countQuery = "select count(s) from Submission s where s.userId = :userId")
+    Page<SubmissionSummary> findHistory(@Param("userId") long userId, Pageable pageable);
 }

@@ -1,6 +1,8 @@
 package com.codearena.modules.submission.problem;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -16,4 +18,7 @@ public interface ProblemCatalog {
 
     /** Test cases ordered by {@code order_index}. */
     List<JudgeTestCase> findTestCases(long problemId);
+
+    /** Titles by problem id, for ids that exist. */
+    Map<Long, String> findTitles(Collection<Long> problemIds);
 }
