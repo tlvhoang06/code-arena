@@ -6,7 +6,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
-@Repository
+// Named explicitly: the match module has a class with the same simple name, so the default bean name collides.
+@Repository("submissionProblemCatalog")
 class JdbcProblemCatalog implements ProblemCatalog {
 
     private final JdbcTemplate jdbc;
