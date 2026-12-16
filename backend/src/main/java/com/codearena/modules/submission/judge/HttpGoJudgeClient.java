@@ -19,8 +19,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * REST adapter for go-judge. Connection failures and 5xx answers are retried (NFR-07);
- * a timeout is not, so an unresponsive judge fails a submission after one timeout (U003 A8).
+ * REST adapter for go-judge. Every call gets {@code timeout-seconds} (15 by default) to connect and to
+ * answer. Connection failures and 5xx answers are retried up to {@code max-retries} (3) times (NFR-07,
+ * U003 A9). A timeout is not retried, so an unresponsive judge fails the submission after one timeout
+ * (U003 A8). Whatever goes wrong surfaces as {@link GoJudgeException}, which the worker records as a
+ * system error, never as a verdict about the code.
  */
 @Component
 class HttpGoJudgeClient implements GoJudgeClient {

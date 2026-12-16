@@ -28,6 +28,11 @@ public record GoJudgeResult(
         return ACCEPTED.equals(status);
     }
 
+    /** go-judge always lists a collected stream, even an empty one, so a missing one means a broken answer. */
+    public boolean hasOutput(String name) {
+        return files != null && files.containsKey(name);
+    }
+
     public String output(String name) {
         return files == null ? "" : files.getOrDefault(name, "");
     }

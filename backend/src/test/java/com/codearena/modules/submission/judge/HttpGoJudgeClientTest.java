@@ -64,6 +64,51 @@ class HttpGoJudgeClientTest {
         assertThat(calls).hasValue(1);
     }
 
+    @Test
+    void recoversWhenALaterAttemptSucceeds() {
+        server.createContext("/run", exchange -> {
+            int status = calls.incrementAndGet() <= 2 ? 503 : 200;
+            reply(exchange, status, "[{\"status\":\"Accepted\",\"files\":{\"stdout\":\"ok\"}}]");
+        });
+        server.start();
+
+        GoJudgeResult result = client(5).run(COMMAND);
+
+        assertThat(result.output("stdout")).isEqualTo("ok");
+        assertThat(calls).hasValue(3);
+    }
+
+    @Test
+    void doesNotRetryARejectedRequest() {
+        respond(400, "bad command", 0);
+
+        assertThatThrownBy(() -> client(5).run(COMMAND)).isInstanceOf(GoJudgeException.class);
+        assertThat(calls).hasValue(1);
+    }
+
+    @Test
+    void anUnreadableAnswerIsAnErrorNeverAResult() {
+        respond(200, "<html>proxy error</html>", 0);
+
+        assertThatThrownBy(() -> client(5).run(COMMAND)).isInstanceOf(GoJudgeException.class);
+        assertThat(calls).hasValue(1);
+    }
+
+    @Test
+    void givesUpWhenNothingListensAfterThreeRetries() throws IOException {
+        int port;
+        try (var socket = new java.net.ServerSocket(0, 0, InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        }
+        HttpGoJudgeClient closed = new HttpGoJudgeClient("http://127.0.0.1:" + port, 5, 3);
+
+        long started = System.nanoTime();
+        assertThatThrownBy(() -> closed.run(COMMAND)).isInstanceOf(GoJudgeException.class);
+
+        // 200 + 400 + 600 ms of pauses between the four attempts.
+        assertThat((System.nanoTime() - started) / 1_000_000).isGreaterThanOrEqualTo(1_200);
+    }
+
     private void respond(int status, String body, long delayMillis) {
         server.createContext("/run", exchange -> {
             calls.incrementAndGet();
@@ -72,13 +117,18 @@ class HttpGoJudgeClientTest {
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
             }
-            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(status, bytes.length);
-            exchange.getResponseBody().write(bytes);
-            exchange.close();
+            reply(exchange, status, body);
         });
         server.start();
+    }
+
+    private static void reply(com.sun.net.httpserver.HttpExchange exchange, int status, String body)
+            throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
     }
 
     private HttpGoJudgeClient client(int timeoutSeconds) {

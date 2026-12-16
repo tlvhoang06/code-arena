@@ -132,7 +132,10 @@ public class Judge {
         }
         String status = result.status() == null ? "" : result.status();
         return switch (status) {
-            case GoJudgeResult.ACCEPTED -> OutputComparator.matches(result.output("stdout"), test.expectedOutput())
+            // Without the stdout stream an empty answer would match an empty expected output: never an AC.
+            case GoJudgeResult.ACCEPTED -> !result.hasOutput("stdout")
+                    ? Verdict.SYSTEM_ERROR
+                    : OutputComparator.matches(result.output("stdout"), test.expectedOutput())
                     ? Verdict.ACCEPTED
                     : Verdict.WRONG_ANSWER;
             case "Time Limit Exceeded" -> Verdict.TIME_LIMIT_EXCEEDED;

@@ -129,6 +129,27 @@ class JudgeTest {
     }
 
     @Test
+    void anAcceptedRunWithoutItsStdoutIsNeverAnAcceptedAnswer() {
+        JudgeTestCase emptyExpected = new JudgeTestCase(1, "1 2", "");
+        goJudge.answer(compiled("main"),
+                new GoJudgeResult("Accepted", 0, null, 1, 1024, Map.of("stderr", ""), null, null));
+
+        JudgeOutcome outcome = judge.judge(Language.CPP17, "code", PROBLEM, List.of(emptyExpected));
+
+        assertThat(outcome.verdict()).isEqualTo(Verdict.SYSTEM_ERROR);
+        assertThat(outcome.passedTestCases()).isZero();
+    }
+
+    @Test
+    void anEmptyStdoutIsStillAValidAnswerWhenNothingIsExpected() {
+        goJudge.answer(compiled("main"), ran("Accepted", "", 1, 1024));
+
+        JudgeOutcome outcome = judge.judge(Language.CPP17, "code", PROBLEM, List.of(new JudgeTestCase(1, "", "")));
+
+        assertThat(outcome.verdict()).isEqualTo(Verdict.ACCEPTED);
+    }
+
+    @Test
     void treatsAProblemWithoutTestsAsSystemError() {
         assertThat(judge.judge(Language.CPP17, "code", PROBLEM, List.of()).verdict())
                 .isEqualTo(Verdict.SYSTEM_ERROR);
