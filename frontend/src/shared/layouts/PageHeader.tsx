@@ -32,7 +32,7 @@ export function PageHeader({
     <div className="flex flex-col gap-3 border-b border-border-subtle pb-4">
       {breadcrumbs && breadcrumbs.length > 0 ? (
         <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-ink-muted">
             {breadcrumbs.map((crumb, index) => {
               const isLast = index === breadcrumbs.length - 1;
               return (
@@ -65,17 +65,17 @@ export function PageHeader({
         </nav>
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col items-start gap-6">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary text-balance">
+          <h1 className="text-[clamp(3rem,7vw,6.5rem)] font-normal leading-[0.95] tracking-[-0.03em] text-ink-primary text-balance [overflow-wrap:anywhere]">
             {title}
           </h1>
           {description ? (
-            <p className="mt-1 text-sm text-ink-muted">{description}</p>
+            <p className="mt-6 max-w-xl text-lg text-ink-muted text-pretty">{description}</p>
           ) : null}
         </div>
         {actions ? (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-3">{actions}</div>
         ) : null}
       </div>
     </div>

@@ -1,0 +1,223 @@
+/*
+ * Editorial style shared by every page: ledger rows, asymmetric grids and
+ * monospace labels. Colours and fonts come from the tokens in theme.css.
+ */
+:root {
+  --ink: var(--ca-text-primary);
+  --ink-soft: var(--ca-text-muted);
+  --accent: var(--ca-brand);
+  --warn: var(--ca-warning);
+  --danger: var(--ca-danger);
+  --border: var(--ca-border-strong);
+  --font-display: var(--ca-font-sans);
+}
+
+.ed-label,
+thead th {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ed-label-warn {
+  color: var(--warn);
+}
+
+.ed-label-accent {
+  color: var(--accent);
+}
+
+.ed-title {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.ed-title-pane {
+  font-size: clamp(3rem, 4.5vw, 5rem);
+}
+
+.ed-lede {
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  max-width: 34rem;
+  text-wrap: pretty;
+}
+
+/* PageHeader without its bottom rule, inside a split layout */
+.ed-bare > div {
+  border-bottom: 0;
+}
+
+/* Asymmetric grids */
+.ed-split,
+.ed-hero,
+.ed-row {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 768px) {
+  .ed-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ed-split {
+    gap: 5rem;
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .ed-hero {
+    gap: 5rem;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .ed-side {
+    border-left: 1px solid var(--border);
+    padding-left: 3rem;
+  }
+}
+
+/* Contest ledger */
+.ed-ledger {
+  border-bottom: 1px solid var(--border);
+}
+
+.ed-row {
+  border-top: 1px solid var(--border);
+  padding-block: 2.5rem;
+}
+
+.ed-row-title {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-block: 0.75rem;
+}
+
+.ed-link:hover,
+.ed-link:focus-visible {
+  color: var(--accent);
+}
+
+.ed-link:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.ed-row-tight {
+  padding-block: 1.25rem;
+  align-items: center;
+}
+
+/* Countdown */
+.ed-digits {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ed-digits-inline {
+  font-size: 1rem;
+}
+
+.ed-digits-block {
+  font-size: 1.5rem;
+}
+
+.ed-digits-hero {
+  font-size: clamp(2rem, 3.5vw, 3rem);
+}
+
+[data-urgency='soon'] .ed-digits {
+  color: var(--warn);
+}
+
+[data-urgency='critical'] .ed-digits {
+  color: var(--danger);
+}
+
+.ed-tablist {
+  align-items: stretch;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  margin-top: 2.5rem;
+  padding: 0;
+}
+
+.ed-tab {
+  border-bottom: 1px solid var(--border);
+  color: var(--ink-soft);
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  justify-content: flex-start;
+  letter-spacing: 0.08em;
+  padding: 0.875rem 0;
+  text-transform: uppercase;
+}
+
+.ed-tab:hover {
+  color: var(--ink);
+}
+
+.ed-tab[data-state='active'] {
+  background: transparent;
+  border-bottom: 3px solid var(--ink);
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.ed-panel {
+  margin-top: 0;
+}
+
+.ed-facts > div {
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.75rem;
+}
+
+.ed-facts dd {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-table > div {
+  background: transparent;
+  border: 0;
+  border-block: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.ed-table thead {
+  background: transparent;
+}
+
+.ed-table td {
+  padding-block: 1.25rem;
+}
+
+.ed-banner {
+  border-bottom: 1px solid var(--warn);
+  color: var(--ink);
+}

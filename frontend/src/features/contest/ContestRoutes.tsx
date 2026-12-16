@@ -1,38 +1,17 @@
-import { Route, Routes, useParams } from 'react-router-dom';
-import { AppFeatureStub, WorkspaceFeatureStub } from '@/core/router/FeatureStub';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AppFeatureStub } from '@/core/router/FeatureStub';
+import { ContestDetailPage } from './ContestDetailPage';
+import { ContestListPage } from './ContestListPage';
 
 /**
  * Nested AppShell routes for public/authenticated Contest browsing (`/contests/*`).
  */
 export function ContestAppRoutes() {
-  const stubElement = (
-    <AppFeatureStub
-      title="Kỳ thi lập trình (Contests)"
-      description="Danh sách kỳ thi đang diễn ra, sắp tới và đã kết thúc theo thời gian thực."
-      owner="Nguyễn Gia Hưng"
-      taskId="Task FE-06"
-      apiContractRef="docs/api-contract.md · §6 Contests"
-      sectionTitle="Contests"
-    />
-  );
-
   return (
     <Routes>
-      <Route index element={stubElement} />
-      <Route
-        path=":contestId"
-        element={
-          <AppFeatureStub
-            title="Chi tiết kỳ thi Contest"
-            description="Danh sách bài tập trong kỳ thi, thời gian làm bài và bảng xếp hạng Contest."
-            owner="Nguyễn Gia Hưng"
-            taskId="Task FE-06"
-            apiContractRef="docs/api-contract.md · §6 Contests"
-            sectionTitle="Contest Detail"
-          />
-        }
-      />
-      <Route path="*" element={stubElement} />
+      <Route index element={<ContestListPage />} />
+      <Route path=":contestId" element={<ContestDetailPage />} />
+      <Route path="*" element={<Navigate to="/contests" replace />} />
     </Routes>
   );
 }
@@ -57,25 +36,5 @@ export function ContestManageRoutes() {
       <Route index element={stubElement} />
       <Route path="*" element={stubElement} />
     </Routes>
-  );
-}
-
-/**
- * Full-viewport Contest problem solving workspace (`/contests/:contestId/problems/:problemId`).
- */
-export function ContestWorkspacePage() {
-  const { contestId, problemId } = useParams<{ contestId: string; problemId: string }>();
-
-  return (
-    <WorkspaceFeatureStub
-      modeLabel="CONTEST"
-      title={`Contest #${contestId ?? '1'} · Bài ${problemId ?? '1'}`}
-      backTo="/contests"
-      backLabel="Contests"
-      owner="Nguyễn Gia Hưng"
-      taskId="Task FE-06"
-      apiContractRef="docs/api-contract.md · §6 Contest Submissions"
-      centerLabel="Contest Timer"
-    />
   );
 }

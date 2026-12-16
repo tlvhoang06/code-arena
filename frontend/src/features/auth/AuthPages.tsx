@@ -60,7 +60,7 @@ export function LoginPage() {
                 </span>
                 <div>
                   <CardTitle>
-                    <h1 className="text-xl font-bold tracking-tight">Đăng nhập CodeArena</h1>
+                    <h1 className="text-4xl font-normal leading-[0.95] tracking-[-0.03em]">Đăng nhập CodeArena</h1>
                   </CardTitle>
                   <CardDescription>
                     Phụ trách: Nguyễn Ngọc Quang · Task FE-02 · docs/api-contract.md
@@ -153,7 +153,7 @@ export function RegisterPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <CardTitle>
-                  <h1 className="text-xl font-bold tracking-tight">Đăng ký tài khoản</h1>
+                  <h1 className="text-4xl font-normal leading-[0.95] tracking-[-0.03em]">Đăng ký tài khoản</h1>
                 </CardTitle>
                 <CardDescription>
                   Phụ trách: Nguyễn Ngọc Quang · Task FE-02 · docs/api-contract.md
