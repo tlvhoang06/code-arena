@@ -36,61 +36,65 @@
 }
 
 :root {
-  --ca-bg-app: #0d1015;
-  --ca-bg-subtle: #131720;
-  --ca-bg-surface: #181d27;
-  --ca-bg-elevated: #202736;
+  --ca-bg-app: #0b0b0b;
+  --ca-bg-subtle: #121212;
+  --ca-bg-surface: #171717;
+  --ca-bg-elevated: #1f1f1f;
 
-  --ca-border-subtle: rgba(255, 255, 255, 0.08);
-  --ca-border-muted: rgba(255, 255, 255, 0.14);
-  --ca-border-strong: rgba(255, 255, 255, 0.24);
+  --ca-border-subtle: rgba(255, 255, 255, 0.1);
+  --ca-border-muted: rgba(255, 255, 255, 0.18);
+  --ca-border-strong: rgba(255, 255, 255, 0.34);
 
-  --ca-text-primary: #f1f5f9;
-  --ca-text-secondary: #cbd5e1;
-  --ca-text-muted: #94a3b8;
+  --ca-text-primary: #fafafa;
+  --ca-text-secondary: #d6d6d6;
+  --ca-text-muted: #a3a3a3;
 
-  --ca-brand: #22c55e;
-  --ca-brand-hover: #16a34a;
-  --ca-brand-lip: #15803d;
-  --ca-brand-soft: rgba(34, 197, 94, 0.14);
-  --ca-brand-foreground: #052e16;
+  --ca-brand: #c8953a;
+  --ca-brand-hover: #c8953a;
+  --ca-brand-lip: transparent;
+  --ca-brand-soft: rgba(200, 149, 58, 0.16);
+  --ca-brand-foreground: #0b0b0b;
 
-  --ca-success: #22c55e;
-  --ca-warning: #f59e0b;
+  --ca-success: #c8953a;
+  --ca-warning: #d9822b;
   --ca-danger: #f43f5e;
-  --ca-info: #06b6d4;
-  --ca-purple: #a855f7;
+  --ca-info: #d6d6d6;
+  --ca-purple: #b9a27c;
 
-  --ca-radius-sm: 4px;
-  --ca-radius-md: 6px;
-  --ca-radius-lg: 8px;
+  --ca-radius-sm: 0px;
+  --ca-radius-md: 0px;
+  --ca-radius-lg: 0px;
 
-  --ca-font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --ca-font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ca-font-sans: 'Fraunces', Georgia, serif;
+  --ca-font-mono: 'JetBrains Mono', 'Space Mono', ui-monospace, monospace;
 
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
-  --ca-bg-app: #f4f6f9;
-  --ca-bg-subtle: #eef2f6;
+  --ca-bg-app: #ffffff;
+  --ca-bg-subtle: #f5f5f5;
   --ca-bg-surface: #ffffff;
-  --ca-bg-elevated: #f8fafc;
+  --ca-bg-elevated: #f5f5f5;
 
-  --ca-border-subtle: rgba(15, 23, 42, 0.08);
-  --ca-border-muted: rgba(15, 23, 42, 0.14);
-  --ca-border-strong: rgba(15, 23, 42, 0.24);
+  --ca-border-subtle: rgba(0, 0, 0, 0.1);
+  --ca-border-muted: rgba(0, 0, 0, 0.18);
+  --ca-border-strong: rgba(0, 0, 0, 0.34);
 
-  --ca-text-primary: #0f172a;
-  --ca-text-secondary: #334155;
-  --ca-text-muted: #64748b;
+  --ca-text-primary: #0d0d0d;
+  --ca-text-secondary: #2e2e2e;
+  --ca-text-muted: #5c5c5c;
 
-  --ca-brand: #16a34a;
-  --ca-brand-hover: #15803d;
-  --ca-brand-lip: #166534;
-  --ca-brand-soft: rgba(22, 163, 74, 0.12);
+  --ca-brand: #855b12;
+  --ca-brand-hover: #855b12;
+  --ca-brand-lip: transparent;
+  --ca-brand-soft: rgba(133, 91, 18, 0.12);
   --ca-brand-foreground: #ffffff;
 
+  --ca-success: #855b12;
+  --ca-warning: #a04f0a;
+  --ca-info: #2e2e2e;
+  --ca-purple: #6e5a3a;
   color-scheme: light;
 }
 
