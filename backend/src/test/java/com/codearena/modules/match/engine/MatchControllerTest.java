@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
@@ -27,6 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static com.codearena.modules.match.engine.EngineTestData.MATCH_ID;
 import static com.codearena.modules.match.engine.EngineTestData.NOW;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -210,6 +213,24 @@ class MatchControllerTest {
                         .content("{\"outcome\":\"DRAW\",\"reason\":\"TIME_EXPIRED\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Match already completed"));
+        // TC-05 / NFR-06: an idempotency error is a business error, never retried.
+        verify(matchFinalizer, times(1)).finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED);
+    }
+
+    @Test
+    void adminFinishIsRetriedAfterADeadlock() throws Exception {
+        when(matchFinalizer.finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED))
+                .thenThrow(new CannotAcquireLockException("deadlock detected"))
+                .thenReturn(new FinishResponse(MATCH_ID, MatchStatus.FINISHED, MatchOutcome.DRAW, null, true,
+                        1347, 1283, -3, 3, NOW));
+
+        mockMvc.perform(post("/api/matches/42/finish").with(user("6").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"outcome\":\"DRAW\",\"reason\":\"TIME_EXPIRED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.playerAEloDelta").value(-3))
+                .andExpect(jsonPath("$.playerBEloDelta").value(3));
+        verify(matchFinalizer, times(2)).finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED);
     }
 
     @Test

@@ -1,12 +1,15 @@
 package com.codearena.modules.match.engine;
 
+import com.codearena.common.api.ApiException;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
 import com.codearena.modules.match.exception.MatchConflictException;
+import com.codearena.modules.match.exception.MatchExceptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static com.codearena.modules.match.engine.EngineTestData.NOW;
 import static com.codearena.modules.match.engine.EngineTestData.OUTSIDER;
@@ -181,5 +184,33 @@ class MatchLifecycleStateMachineTest {
         assertThat(MatchOutcome.forfeitOf(match, PLAYER_A)).isEqualTo(MatchOutcome.FORFEIT_A);
         assertThat(MatchOutcome.forfeitOf(match, PLAYER_B)).isEqualTo(MatchOutcome.FORFEIT_B);
         assertThat(MatchOutcome.CANCELLED.winnerId(PLAYER_A, PLAYER_B)).isNull();
+    }
+
+    @Test
+    void eloIsRecordedOnceOnAFinishedRankedMatch() {
+        Match match = inProgressMatch(NOW);
+        match.finish(MatchOutcome.PLAYER_A_WIN, NOW.plusSeconds(100));
+
+        match.recordEloSettlement(1363, 1267);
+
+        assertThat(match.isEloApplied()).isTrue();
+        assertThat(match.getPlayerAEloAfter()).isEqualTo(1363);
+        assertThat(match.getPlayerBEloAfter()).isEqualTo(1267);
+        assertThatThrownBy(() -> match.recordEloSettlement(1363, 1267))
+                .isInstanceOf(ApiException.class)
+                .hasMessage(MatchExceptions.ALREADY_COMPLETED);
+    }
+
+    @Test
+    void eloIsNeverRecordedOnAMatchThatIsNotFinishedOrNotRanked() {
+        Match running = inProgressMatch(NOW);
+        Match unranked = inProgressMatch(NOW);
+        unranked.finish(MatchOutcome.DRAW, NOW.plusSeconds(100));
+        ReflectionTestUtils.setField(unranked, "ranked", false);
+
+        assertThatThrownBy(() -> running.recordEloSettlement(1363, 1267)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> unranked.recordEloSettlement(1347, 1283)).isInstanceOf(IllegalStateException.class);
+        assertThat(running.isEloApplied()).isFalse();
+        assertThat(unranked.getPlayerAEloAfter()).isNull();
     }
 }

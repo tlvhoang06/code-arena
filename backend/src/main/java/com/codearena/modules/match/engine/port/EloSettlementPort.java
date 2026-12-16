@@ -12,8 +12,9 @@ import com.codearena.modules.match.entity.Match;
  * {@code elo_applied = true}) and must not call the network or STOMP: the engine broadcasts
  * {@code MATCH_FINISHED} with the returned changes after commit.
  *
- * <p>While no bean implements this port, ranked matches finish with {@code elo_applied = false} and
- * {@code eloChanges = null}.
+ * <p>Implemented by {@link com.codearena.modules.match.elo.EloSettlementService}. The engine looks the bean up
+ * lazily, so the lifecycle still works (ranked matches finish with {@code elo_applied = false} and
+ * {@code eloChanges = null}) in a context that has no implementation, such as a sliced test.
  */
 public interface EloSettlementPort {
 

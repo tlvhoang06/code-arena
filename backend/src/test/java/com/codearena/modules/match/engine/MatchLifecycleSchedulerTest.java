@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.CannotAcquireLockException;
 
 import java.time.Instant;
 import java.util.List;
@@ -25,11 +26,13 @@ import static com.codearena.modules.match.engine.EngineTestData.PLAYER_A;
 import static com.codearena.modules.match.engine.EngineTestData.PLAYER_B;
 import static com.codearena.modules.match.engine.EngineTestData.accepted;
 import static com.codearena.modules.match.engine.EngineTestData.clockAt;
+import static com.codearena.modules.match.engine.EngineTestData.directRetry;
 import static com.codearena.modules.match.engine.EngineTestData.inProgressMatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -54,8 +57,8 @@ class MatchLifecycleSchedulerTest {
     }
 
     private MatchLifecycleScheduler schedulerAt(Instant now) {
-        return new MatchLifecycleScheduler(matchRepository, submissionLedger, matchFinalizer, presenceTracker,
-                eventPublisher, clockAt(now));
+        return new MatchLifecycleScheduler(matchRepository, submissionLedger, matchFinalizer, directRetry(),
+                presenceTracker, eventPublisher, clockAt(now));
     }
 
     @Test
@@ -131,6 +134,22 @@ class MatchLifecycleSchedulerTest {
         assertThat(captor.getValue().type()).isEqualTo(MatchTopicPayloads.OPPONENT_DISCONNECTED);
         assertThat(captor.getValue().data())
                 .isEqualTo(new MatchTopicPayloads.OpponentDisconnected(MATCH_ID, PLAYER_A, NOW));
+    }
+
+    @Test
+    void settlementIsRetriedOnATemporaryDatabaseFailureOnly() {
+        Match match = inProgressMatch(NOW);
+        Instant end = NOW.plusSeconds(1800);                    // time over, nothing pending → finish
+        presenceTracker.heartbeat(MATCH_ID, PLAYER_A, end);
+        presenceTracker.heartbeat(MATCH_ID, PLAYER_B, end);
+        when(matchRepository.findByStatusOrderByIdAsc(MatchStatus.IN_PROGRESS)).thenReturn(List.of(match));
+        when(submissionLedger.findByMatches(List.of(MATCH_ID))).thenReturn(Map.of());
+        when(matchFinalizer.settle(MATCH_ID))
+                .thenThrow(new CannotAcquireLockException("could not serialize access"))
+                .thenReturn(MatchDecision.finish(MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED));
+
+        assertThat(schedulerAt(end).settleRunningMatches()).isEqualTo(1);
+        verify(matchFinalizer, times(2)).settle(MATCH_ID);
     }
 
     @Test
