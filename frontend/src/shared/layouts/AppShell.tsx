@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { fetchHealth } from '@/core/api/httpClient';
-import { DevRoleSwitcher, useAuth } from '@/core/auth';
+import { useAuth } from '@/core/auth';
 import { useTheme } from '@/core/theme/ThemeProvider';
 import type { HealthResponse, UserRole } from '@/core/types/api';
 import { cn } from '@/shared/lib/cn';
@@ -39,6 +39,8 @@ export interface AppShellProps {
   width?: AppShellWidth;
   /** Optional contextual sidebar rendered beside the main content area. */
   aside?: ReactNode;
+  /** Extra header controls, rendered before the theme switcher. */
+  headerActions?: ReactNode;
   /** Optional page content; falls back to `<Outlet />` when omitted. */
   children?: ReactNode;
 }
@@ -70,7 +72,12 @@ const WIDTH_CONTAINER_CLASSES: Record<AppShellWidth, string> = {
  * Renders a sticky `h-14` top bar with role-aware links, API health indicator,
  * Dark/Light theme switcher, and fluid container width variants.
  */
-export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
+export function AppShell({
+  width = 'fluid',
+  aside,
+  headerActions,
+  children,
+}: AppShellProps) {
   const { user, status, hasRole, logout, sessionNotice, clearSessionNotice } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -149,10 +156,10 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                     end={item.to === '/'}
                     className={({ isActive }) =>
                       cn(
-                        'shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                        'shrink-0 border-b-2 px-2 py-1.5 font-mono text-xs uppercase tracking-[0.08em] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-ink-primary',
                         isActive
-                          ? 'bg-brand-soft text-brand'
-                          : 'text-ink-secondary hover:bg-elevated hover:text-ink-primary'
+                          ? 'border-ink-primary font-bold text-ink-primary'
+                          : 'border-transparent text-ink-muted hover:text-ink-primary'
                       )
                     }
                   >
@@ -168,7 +175,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                   <button
                     type="button"
                     aria-label={healthText}
-                    className="hidden sm:inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="hidden xl:inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <Badge
                       data-testid="backend-status"
@@ -193,6 +200,8 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                       : 'Checking backend health…'}
                 </TooltipContent>
               </Tooltip>
+
+              {headerActions}
 
               <Button
                 type="button"
@@ -309,13 +318,6 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
           )}
         </div>
 
-        {import.meta.env.DEV ? (
-          <div className="border-t border-border-subtle bg-subtle/60 py-2">
-            <div className={cn('flex justify-end', chromeContainerClass)}>
-              <DevRoleSwitcher />
-            </div>
-          </div>
-        ) : null}
       </div>
     </TooltipProvider>
   );

@@ -10,6 +10,7 @@ import {
   ContestWorkspacePage,
 } from '@/features/contest';
 import { LeaderboardAppRoutes } from '@/features/leaderboard';
+import { NotificationBell } from '@/features/notifications';
 import { PracticeAppRoutes, PracticeWorkspacePage } from '@/features/practice';
 import { PrivateRoomAppRoutes } from '@/features/private-room';
 import { ProfileAppRoutes, PublicUserProfilePage } from '@/features/profile';
@@ -57,7 +58,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Browsing and management routes hosted inside AppShell */}
-      <Route element={<AppShell />}>
+      <Route element={<AppShell headerActions={<NotificationBell />} />}>
         <Route path="/" element={<ArenaLandingPage />} />
         <Route path="/arena" element={<ArenaLandingPage />} />
 
