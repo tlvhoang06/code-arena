@@ -4,6 +4,7 @@ import com.codearena.modules.match.engine.adapter.JdbcMatchSubmissionLedger;
 import com.codearena.modules.match.engine.port.EloSettlementPort;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord.JudgeState;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
@@ -96,7 +97,7 @@ class MatchEnginePersistenceTest {
 
     private MatchFinalizer finalizerAt(Instant now) {
         return new MatchFinalizer(matchRepository, privateRoomRepository, ledger, presenceTracker, noElo,
-                eventPublisher, clockAt(now));
+                mock(TurnBasedPort.class), eventPublisher, clockAt(now));
     }
 
     private MatchLifecycleService lifecycleAt(Instant now) {

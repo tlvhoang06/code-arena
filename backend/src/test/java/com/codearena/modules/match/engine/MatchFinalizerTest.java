@@ -8,6 +8,8 @@ import com.codearena.modules.match.engine.port.EloSettlementPort;
 import com.codearena.modules.match.engine.port.EloSettlementPort.EloSettlement;
 import com.codearena.modules.match.engine.port.EloSettlementPort.PlayerEloChange;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
+import com.codearena.modules.match.engine.port.MatchSubmissionRecord;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
@@ -39,9 +41,12 @@ import static com.codearena.modules.match.engine.EngineTestData.accepted;
 import static com.codearena.modules.match.engine.EngineTestData.clockAt;
 import static com.codearena.modules.match.engine.EngineTestData.inProgressMatch;
 import static com.codearena.modules.match.engine.EngineTestData.readyMatch;
+import static com.codearena.modules.match.engine.EngineTestData.turnBasedMatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -63,6 +68,8 @@ class MatchFinalizerTest {
     @Mock
     private EloSettlementPort eloSettlement;
     @Mock
+    private TurnBasedPort turnBased;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private MatchPresenceTracker presenceTracker;
@@ -76,7 +83,7 @@ class MatchFinalizerTest {
 
     private MatchFinalizer finalizerAt(Instant now) {
         return new MatchFinalizer(matchRepository, privateRoomRepository, submissionLedger, presenceTracker,
-                eloProvider, eventPublisher, clockAt(now));
+                eloProvider, turnBased, eventPublisher, clockAt(now));
     }
 
     private MatchTopicMessage publishedMessage() {
@@ -199,6 +206,39 @@ class MatchFinalizerTest {
         finalizer.finishByAdmin(MATCH_ID, MatchOutcome.PLAYER_B_WIN, MatchFinishReason.FORFEIT);
 
         assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.FINISHED);
+        assertThat(room.getLastActivityAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void privateRoomOfACancelledMatchIsReleasedToo() {
+        // A room must never stay IN_PROGRESS once its match is over: both players would stay "busy" forever.
+        Match match = readyMatch(NOW);
+        ReflectionTestUtils.setField(match, "privateRoomId", 7L);
+        PrivateRoom room = new PrivateRoom("A3B7K9", PLAYER_A, NOW);
+        room.setStatus(PrivateRoomStatus.IN_PROGRESS);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.of(room));
+
+        assertThat(finalizerAt(NOW.plusSeconds(15)).cancelExpiredReadyCheck(MATCH_ID)).isTrue();
+
+        assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.FINISHED);
+        assertThat(room.getLastActivityAt()).isEqualTo(NOW.plusSeconds(15));
+    }
+
+    @Test
+    void privateRoomThatIsNotInProgressIsLeftAlone() {
+        Match match = inProgressMatch(NOW);
+        ReflectionTestUtils.setField(match, "privateRoomId", 7L);
+        ReflectionTestUtils.setField(match, "ranked", false);
+        PrivateRoom room = new PrivateRoom("A3B7K9", PLAYER_A, NOW.minusSeconds(60));
+        room.setStatus(PrivateRoomStatus.CLOSED);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.of(room));
+
+        finalizer.finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED);
+
+        assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.CLOSED);
+        assertThat(room.getLastActivityAt()).isEqualTo(NOW.minusSeconds(60));
     }
 
     @Test
@@ -289,5 +329,84 @@ class MatchFinalizerTest {
         when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.empty());
         assertThat(finalizer.cancelExpiredReadyCheck(MATCH_ID)).isFalse();
         verifyNoInteractions(eventPublisher);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Task #27: a TURN_BASED match is decided by the turn engine, under the same lock
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void turnBasedMatchIsDecidedByTheTurnEngineAndFinishedHere() {
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        List<MatchSubmissionRecord> submissions = List.of(accepted(10, PLAYER_B, LATER.minusSeconds(5), LATER));
+        when(submissionLedger.findByMatch(MATCH_ID)).thenReturn(submissions);
+        MatchDecision win = MatchDecision.finish(MatchOutcome.PLAYER_B_WIN, MatchFinishReason.ACCEPTED_FIRST);
+        when(turnBased.advance(eq(match), eq(submissions), any(), any(), eq(LATER))).thenReturn(win);
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThat(finalizer.settle(MATCH_ID)).isEqualTo(win);
+
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+        assertThat(match.getWinnerId()).isEqualTo(PLAYER_B);
+        verify(turnBased).closeOpenTurn(match, LATER);
+        assertThat(publishedMessage().data()).isEqualTo(new MatchTopicPayloads.MatchFinished(MATCH_ID,
+                MatchStatus.FINISHED, MatchOutcome.PLAYER_B_WIN, PLAYER_B, MatchFinishReason.ACCEPTED_FIRST, null));
+    }
+
+    @Test
+    void turnChangeKeepsTheMatchRunning() {
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(submissionLedger.findByMatch(MATCH_ID)).thenReturn(List.of());
+        when(turnBased.advance(eq(match), eq(List.of()), any(), any(), eq(LATER))).thenReturn(MatchDecision.nextTurn());
+
+        assertThat(finalizer.settle(MATCH_ID)).isEqualTo(MatchDecision.nextTurn());
+
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
+        verify(turnBased, never()).closeOpenTurn(any(), any());
+        verifyNoInteractions(eventPublisher, privateRoomRepository);
+    }
+
+    @Test
+    void turnBasedMatchIsNeverJudgedByTheOneVersusOneClock() {
+        // Past the nominal serverEndTime (NOW + 3600s): only the turn engine may end a TURN_BASED match.
+        Match match = turnBasedMatch(NOW);
+        Instant pastNominalEnd = NOW.plusSeconds(3700);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(submissionLedger.findByMatch(MATCH_ID)).thenReturn(List.of());
+        when(turnBased.advance(eq(match), eq(List.of()), any(), any(), eq(pastNominalEnd)))
+                .thenReturn(MatchDecision.keepPlaying());
+
+        assertThat(finalizerAt(pastNominalEnd).settle(MATCH_ID)).isEqualTo(MatchDecision.keepPlaying());
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void adminFinishOfATurnBasedMatchClosesItsOpenTurn() {
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.empty());
+
+        finalizer.finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.FORFEIT);
+
+        verify(turnBased).closeOpenTurn(match, LATER);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+    }
+
+    @Test
+    void oneVersusOneMatchesNeverTouchTheTurnEngine() {
+        Match match = inProgressMatch(NOW);
+        presenceTracker.heartbeat(MATCH_ID, PLAYER_A, LATER);
+        presenceTracker.heartbeat(MATCH_ID, PLAYER_B, LATER);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(submissionLedger.findByMatch(MATCH_ID)).thenReturn(
+                List.of(accepted(10, PLAYER_A, LATER.minusSeconds(5), LATER.minusSeconds(2))));
+        when(eloProvider.getIfAvailable()).thenReturn(null);
+
+        finalizer.settle(MATCH_ID);
+
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+        verifyNoInteractions(turnBased);
     }
 }

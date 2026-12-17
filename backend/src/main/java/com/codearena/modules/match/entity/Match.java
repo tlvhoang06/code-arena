@@ -127,6 +127,74 @@ public class Match {
         return match;
     }
 
+    /**
+     * Match of a Private Room started by its host (Task #21, api-contract 7.3.8). Both players already
+     * confirmed "ready" in the room lobby, so the 15s Ready Check is skipped, but the match still walks the
+     * state machine MATCHING → READY → IN_PROGRESS within this call (both ready flags {@code true},
+     * {@code started_at = now}, no {@code ready_deadline_at}). {@code is_ranked} comes from the room: only a
+     * room where both players agreed to a ranked match changes ELO.
+     */
+    public static Match privateRoomStarted(
+            long privateRoomId,
+            long hostId,
+            int hostElo,
+            long guestId,
+            int guestElo,
+            boolean ranked,
+            int durationSeconds,
+            long problemId,
+            Instant now
+    ) {
+        return privateRoomStarted(MatchMode.PRIVATE_ROOM, privateRoomId, hostId, hostElo, guestId, guestElo, ranked,
+                durationSeconds, problemId, now);
+    }
+
+    /**
+     * Same as {@link #privateRoomStarted(long, long, int, long, int, boolean, int, long, Instant)} with an explicit
+     * {@code matches.mode}: {@link MatchMode#PRIVATE_ROOM} for a SOLO room, {@link MatchMode#TURN_BASED} for a
+     * TURN_BASED room (Task #27). The turns of a TURN_BASED match live in {@code match_turns}; the match row
+     * itself walks the same state machine as any other match.
+     */
+    public static Match privateRoomStarted(
+            MatchMode mode,
+            long privateRoomId,
+            long hostId,
+            int hostElo,
+            long guestId,
+            int guestElo,
+            boolean ranked,
+            int durationSeconds,
+            long problemId,
+            Instant now
+    ) {
+        if (mode != MatchMode.PRIVATE_ROOM && mode != MatchMode.TURN_BASED) {
+            throw new IllegalArgumentException("A private room match is PRIVATE_ROOM or TURN_BASED, not " + mode);
+        }
+        if (hostId == guestId) {
+            throw new IllegalArgumentException("A player cannot be matched against themselves");
+        }
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("durationSeconds must be positive");
+        }
+        Match match = new Match();
+        match.mode = mode;
+        match.ranked = ranked;
+        match.status = MatchStatus.MATCHING;
+        match.playerAId = hostId;
+        match.playerBId = guestId;
+        match.playerAEloBefore = hostElo;
+        match.playerBEloBefore = guestElo;
+        match.privateRoomId = privateRoomId;
+        match.durationSeconds = durationSeconds;
+        match.createdAt = now;
+
+        match.transitionTo(MatchStatus.READY);
+        match.playerAReady = true;
+        match.playerBReady = true;
+        match.start(problemId, now);
+        return match;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Lifecycle (Task #19). Every status change goes through transitionTo(), which enforces the
     // MatchStatus state machine; an illegal move is a 409. Callers hold the row lock
@@ -219,6 +287,11 @@ public class Match {
 
     public boolean isCompleted() {
         return status != null && status.isTerminal();
+    }
+
+    /** Players take turns ({@code match_turns}, Task #27) instead of racing on the same clock. */
+    public boolean isTurnBased() {
+        return mode == MatchMode.TURN_BASED;
     }
 
     private void transitionTo(MatchStatus target) {

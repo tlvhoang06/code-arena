@@ -3,6 +3,7 @@ package com.codearena.modules.match.engine;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord.JudgeState;
 import com.codearena.modules.match.entity.Match;
+import com.codearena.modules.match.entity.MatchMode;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
@@ -52,6 +53,14 @@ final class EngineTestData {
         match.markReady(PLAYER_A);
         match.markReady(PLAYER_B);
         match.start(PROBLEM_ID, startedAt);
+        return match;
+    }
+
+    /** IN_PROGRESS TURN_BASED match of room 7 started at {@code startedAt} (Task #27), unranked. */
+    static Match turnBasedMatch(Instant startedAt) {
+        Match match = Match.privateRoomStarted(MatchMode.TURN_BASED, 7L, PLAYER_A, 1350, PLAYER_B, 1280, false, 3600,
+                PROBLEM_ID, startedAt);
+        match.setId(MATCH_ID);
         return match;
     }
 

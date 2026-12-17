@@ -11,6 +11,7 @@ import com.codearena.modules.match.engine.dto.TabLeaveResponse;
 import com.codearena.modules.match.engine.event.MatchTopicMessage;
 import com.codearena.modules.match.engine.port.EloSettlementPort;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.MatchOutcome;
@@ -72,6 +73,8 @@ class MatchLifecycleServiceTest {
     @Mock
     private ObjectProvider<EloSettlementPort> eloProvider;
     @Mock
+    private TurnBasedPort turnBased;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private MatchPresenceTracker presenceTracker;
@@ -83,7 +86,7 @@ class MatchLifecycleServiceTest {
 
     private MatchLifecycleService serviceAt(Instant now) {
         MatchFinalizer finalizer = new MatchFinalizer(matchRepository, privateRoomRepository, submissionLedger,
-                presenceTracker, eloProvider, eventPublisher, clockAt(now));
+                presenceTracker, eloProvider, turnBased, eventPublisher, clockAt(now));
         return new MatchLifecycleService(matchRepository, playerDirectory, problemSelector, finalizer,
                 presenceTracker, eventPublisher, clockAt(now));
     }
