@@ -1,6 +1,6 @@
 # CodeArena — Đặc tả API Contract & WebSocket STOMP
 
-> **Phiên bản:** 1.3.0 (chốt ELO & Idempotency — Task #20)  
+> **Phiên bản:** 1.4.0 (chốt Private Room — Task #21)  
 > **Người phụ trách (Task #4):** Trần Nam Việt — MSSV `24120155` — Competition Engine  
 > **Nhánh Git:** `docs/api-contract`  
 > **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > Google Sheet phân công của nhóm > Proposal cũ.  
@@ -11,6 +11,8 @@
 > **Thay đổi so với 1.1.0 (Task #19):** chốt quy tắc phân định thắng thua `GĐ-02` (theo `submitted_at`, chờ tối đa 15s bài nộp sớm hơn còn đang chấm — mục 7.2.5); quy tắc khi **cả hai** cùng quá hạn rớt mạng/rời tab (`BOTH_DISCONNECTED`); thêm sự kiện **`MATCH_CANCELLED`** trên `/topic/match/{matchId}` (mục 9.2); Ready Check hủy trận khi không còn đề (`NO_PROBLEM_AVAILABLE`); nhịp heartbeat khuyến nghị 10s và mốc báo `OPPONENT_DISCONNECTED` 30s (mục 7.2.3); mô tả cổng tích hợp nội bộ với module `submission` (mục 7.2.7).
 
 > **Thay đổi so với 1.2.0 (Task #20):** làm rõ cách tính ELO khi chốt trận (mục 7.2.5): ELO đầu vào là giá trị đang lưu trong `users` (đọc dưới khóa dòng), `eloDelta` luôn bằng `eloAfter − eloBefore` (kể cả khi bị chặn ở 0), chính sách **retry tối đa 3 lần** chỉ cho lỗi CSDL tạm thời; `elo_history.created_at` = `matches.ended_at` (mục 7.2.6). Không đổi endpoint hay JSON.
+
+> **Thay đổi so với 1.3.0 (Task #21):** chốt hành vi Private Room (mục 7.3): `isRanked` khi tạo phòng chỉ ghi nhận đồng ý của Host; `mode = TURN_BASED` trả `400` cho tới Task #27 (chưa có cột `private_rooms.mode`); quy tắc **rate-limit chống dò mã phòng** (`429` + header `Retry-After`, áp dụng cho mọi endpoint nhận room code); join lại phòng mình đang là guest là no-op; rời phòng đã `FINISHED`/`CLOSED` là no-op; `start` khi hết đề phù hợp → `409` (phòng giữ `READY`); trận của phòng kết thúc **hoặc bị hủy** đều đưa phòng về `FINISHED`; trận tạo từ phòng **không** có Ready Check nên không phát `MATCH_READY_CHECK` (mục 9.2).
 
 ---
 
@@ -132,7 +134,7 @@ Mọi lỗi REST đều trả về cấu trúc thống nhất bởi `GlobalExcep
 | `403` | `Forbidden` | Không đủ quyền RBAC, không phải chủ sở hữu/participant, tài khoản bị khóa (`is_locked = true`), user bị kick khỏi phòng, chưa đăng ký contest |
 | `404` | `Not Found` | Tài nguyên không tồn tại **hoặc cố tình ẩn với người không có quyền xem** (đề chưa `PUBLISHED`, submission của người khác) |
 | `409` | `Conflict` | Xung đột **trạng thái hiện tại** của tài nguyên: user đang trong queue/trận, chuyển trạng thái không hợp lệ, sai lượt Turn-based, trùng khóa duy nhất (`username`, `email`, `slug`, `orderIndex`) |
-| `429` | `Too Many Requests` | Vượt giới hạn tần suất (rate-limit join room chống brute-force) |
+| `429` | `Too Many Requests` | Vượt giới hạn tần suất (rate-limit chống dò room code, mục 7.3.3); kèm header `Retry-After` (giây) |
 | `500` | `Internal Server Error` | Lỗi hệ thống không mong đợi |
 
 **Quy ước thống nhất cho các tình huống dễ nhầm (áp dụng xuyên suốt tài liệu):**
@@ -191,7 +193,7 @@ Các điểm dưới đây là **giả định của hợp đồng API** mà `V2
 | Tách `/api/auth/logout` khỏi `permitAll` | Sửa `SecurityConfig` (mục 1.2) | #7 |
 | Cấp role `SETTER`/`ORGANIZER`/`ADMIN` | Seed Data / quản trị CSDL trực tiếp, không có endpoint (mục 1.3) | #6 |
 | `lastHeartbeatAt`, `tabLeftAt`, bộ đếm hết hạn | Lưu **in-memory** (`ConcurrentHashMap`) vì `V2` không có cột tương ứng (mục 7.2.3, 7.2.4). `consecutiveSkips*` **không lưu**, suy ra từ `match_turns` | #7–#10 |
-| `private_rooms.mode` (`SOLO` \| `TURN_BASED`) | `V2` **chưa có cột `mode`** cho `private_rooms` → cần Flyway **`V3`**: `ALTER TABLE private_rooms ADD COLUMN mode VARCHAR(20) NOT NULL DEFAULT 'SOLO' CHECK (mode IN ('SOLO','TURN_BASED'))` (mục 7.3) | #7–#10 |
+| `private_rooms.mode` (`SOLO` \| `TURN_BASED`) | `V2` **chưa có cột `mode`** cho `private_rooms` → cần một Flyway migration mới (số phiên bản theo quy ước của nhóm, Hoàng duyệt): `ALTER TABLE private_rooms ADD COLUMN mode VARCHAR(20) NOT NULL DEFAULT 'SOLO' CHECK (mode IN ('SOLO','TURN_BASED'))` (mục 7.3). **Task #21 chỉ hỗ trợ `SOLO`** (mọi phòng trả `mode = "SOLO"`, tạo phòng `TURN_BASED` → `400`); migration và phòng `TURN_BASED` thuộc Task #27 | #27 |
 | `matchId` của queue đã ghép | `matchmaking_queue` ở `V2` **không có cột `match_id`**; BE suy ra `matchId` bằng cách tra bảng `matches` (trận `SOLO_RANKED` mới nhất của user có `created_at >= joined_at`) — không cần schema mới (mục 7.1) | #7–#10 |
 
 ---
@@ -1631,9 +1633,13 @@ Module `match` không gọi `go-judge` và không đọc Repository của module
 | `PATCH .../ranked-consent` | Phòng `WAITING` hoặc `READY` | Nếu **`isRanked` đổi giá trị** → reset `hostReady`/`guestReady` = `false` và về `WAITING` (cả hai phải xác nhận lại cấu hình mới) |
 | `POST .../start` (Host) | **Chỉ khi phòng `READY`** | `READY` → **`IN_PROGRESS`** |
 | Host `leave` hoặc 15 phút không hoạt động | Phòng `WAITING`/`READY` | → **`CLOSED`** |
-| Trận kết thúc (`/finish` nội bộ) | Phòng `IN_PROGRESS` | → `FINISHED` |
+| Trận kết thúc **hoặc bị hủy** (chốt nội bộ) | Phòng `IN_PROGRESS` | → `FINISHED` (cùng transaction chốt trận) |
 
-Mọi thao tác ở trên đều cập nhật `last_activity_at`.
+Mọi thao tác ở trên đều cập nhật `last_activity_at`. Mọi thay đổi trạng thái phòng chạy trong một transaction khóa dòng `private_rooms` (`SELECT ... FOR UPDATE`) rồi mới đọc trạng thái, nên hai thao tác đồng thời trên cùng một phòng (hai guest cùng join, kick đua với ready...) được xếp hàng và chỉ một bên thắng.
+
+**Một user chỉ ở một nơi:** tại một thời điểm, user chỉ có thể ở **một** trong: hàng chờ (`SEARCHING`), một trận `READY`/`IN_PROGRESS`, một phòng `WAITING`/`READY`/`IN_PROGRESS`. Tạo phòng, join phòng và join hàng chờ của cùng một user được xếp hàng bằng khóa dòng `users`, nên hai tab bấm cùng lúc cũng không thể đưa user vào hai nơi.
+
+**Chống dò room code (áp dụng cho mọi endpoint nhận room code: 7.3.2 → 7.3.8):** mỗi request nêu một room code **không tồn tại** (`404`) được tính là một lần đoán sai. Giới hạn cửa sổ trượt: **5 lần sai/phút/user** và **20 lần sai/phút/IP** (cấu hình `app.room.guess-limit.*`). Khi user hoặc IP chạm giới hạn, mọi request nêu room code của user/IP đó trả **`429`** kèm header `Retry-After: <giây>` cho tới khi lần sai cũ nhất ra khỏi cửa sổ. Request thành công không được tính và không xóa bộ đếm. `GET /api/rooms/{code}` cũng được tính, nếu không đây sẽ là đường dò mã không giới hạn.
 
 #### 7.3.1. `POST /api/rooms`
 
@@ -1650,15 +1656,15 @@ Tạo phòng riêng mới.
 }
 ```
 
-> `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`. **`mode`**: `"SOLO"` \| `"TURN_BASED"`, mặc định `"SOLO"`; giá trị khác → `400`.
+> Body có thể bỏ trống (dùng toàn bộ giá trị mặc định). `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`; `true` chỉ **ghi nhận đồng ý Ranked của Host** (`hostRankedAgreed = true`), phòng vẫn `isRanked = false` cho tới khi Guest cũng đồng ý (7.3.7). **`mode`**: `"SOLO"` \| `"TURN_BASED"`, mặc định `"SOLO"`; giá trị khác → `400`. **`TURN_BASED` → `400` (`"Room mode TURN_BASED is not supported yet"`) cho tới Task #27.**
 >
 > **Ánh xạ sang `matches.mode`** khi Host `start`: `SOLO` → `PRIVATE_ROOM`; `TURN_BASED` → `TURN_BASED`.
 >
 > **Phụ thuộc schema:** `private_rooms` ở `V2` **chưa có cột `mode`** → cần Flyway `V3` thêm cột (xem [1.9](#19-phụ-thuộc-hạ-tầng--task-liên-quan)).
 
 - **Hành vi server:**
-  - Sinh `room_code` 6 ký tự duy nhất bằng `SecureRandom` (loại bỏ ký tự dễ nhầm `0/O`, `1/I`).
-  - Nếu trùng → sinh lại.
+  - Sinh `room_code` 6 ký tự duy nhất bằng `SecureRandom` từ bảng 32 ký tự `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (chữ hoa + số, loại bỏ ký tự dễ nhầm `0/O`, `1/I`) → 32⁶ ≈ 1,07 tỷ mã.
+  - Nếu trùng → sinh lại (tối đa 10 lần; trùng khi ghi do tranh chấp hiếm hoi → `409`, client gửi lại).
   - `status = 'WAITING'`, `host_id = currentUser`, `last_activity_at = NOW()`.
   - Phòng tự hết hạn sau **15 phút** không hoạt động (dựa trên `last_activity_at`).
   - User đang `SEARCHING` trong queue hoặc đang có trận/phòng khác → `409`.
@@ -1688,8 +1694,8 @@ Tạo phòng riêng mới.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | `durationMinutes` ngoài 5–120, hoặc `mode` không hợp lệ |
-| `409` | User đang trong queue / trận / phòng khác |
+| `400` | `durationMinutes` ngoài 5–120, `mode` không hợp lệ, hoặc `mode = TURN_BASED` (chưa hỗ trợ) |
+| `409` | User đang `SEARCHING` trong queue (`"User is in matchmaking queue"`), có trận `READY`/`IN_PROGRESS` (`"User already has an active match"`), hoặc đang ở phòng khác (`"User is already in a private room"`) |
 
 ---
 
@@ -1700,12 +1706,14 @@ Xem thông tin phòng.
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Path Params:** `code` — `VARCHAR(6)` room code
 - **Response `200 OK`:** Trả về đối tượng room đầy đủ (cấu trúc giống response `POST /api/rooms`, gồm `mode`, `hostReady`, `guestReady`, `status`).
+- Room code không phân biệt hoa thường và được cắt khoảng trắng (`a3b7k9` = `A3B7K9`).
 
 **Lỗi nghiệp vụ:**
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `404` | Room code không tồn tại |
+| `404` | Room code không tồn tại (tính là một lần đoán sai) |
+| `429` | Vượt giới hạn dò room code (xem đầu mục 7.3) |
 
 ---
 
@@ -1722,12 +1730,17 @@ Tham gia phòng bằng room code.
 }
 ```
 
-- **Hành vi server:**
-  - Kiểm tra `private_room_kicked_users`: chặn user bị kick → `403`.
-  - Chặn host tự join → `400`.
-  - Chặn phòng đã có guest hoặc trạng thái không phải `WAITING` → `409`.
-  - **Rate-limit** chống brute-force → `429`.
-  - Cập nhật `guest_id = currentUser`, `last_activity_at = NOW()`; `hostReady`/`guestReady` đều `false`, phòng giữ `WAITING` (cần `POST .../ready` để sang `READY`).
+> `roomCode`: đúng 6 chữ/số, không phân biệt hoa thường, được cắt khoảng trắng; sai định dạng → `400` (không tính là lần đoán).
+
+- **Hành vi server (kiểm tra theo đúng thứ tự):**
+  1. **Rate-limit** chống dò mã (xem đầu mục 7.3) → `429`.
+  2. Room code không tồn tại → `404` (tính là một lần đoán sai).
+  3. Người gọi **đã là guest** của chính phòng này → `200` trả phòng hiện tại, không đổi gì (chống double-click).
+  4. Kiểm tra `private_room_kicked_users`: chặn user bị kick → `403`.
+  5. Chặn host tự join → `400`.
+  6. Chặn phòng đã có guest hoặc trạng thái không phải `WAITING` → `409`.
+  7. User đang bận nơi khác (queue `SEARCHING` / trận / phòng khác) → `409` (thông điệp như 7.3.1).
+  - Cập nhật `guest_id = currentUser`, `last_activity_at = NOW()`; `hostReady`/`guestReady` đều `false`, `guestRankedAgreed = false`, phòng giữ `WAITING` (cần `POST .../ready` để sang `READY`).
   - Phát `PLAYER_JOINED` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:** Trả về đối tượng room đầy đủ với `guestId` đã được gán.
@@ -1736,11 +1749,11 @@ Tham gia phòng bằng room code.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | Host tự join vào phòng mình tạo |
+| `400` | Host tự join vào phòng mình tạo; `roomCode` thiếu hoặc sai định dạng |
 | `403` | User bị kick khỏi phòng (có trong `private_room_kicked_users`) |
 | `404` | Room code không tồn tại |
-| `409` | Phòng đã đầy (đã có guest), hoặc phòng không ở trạng thái `WAITING` |
-| `429` | Vượt giới hạn tần suất join (chống brute-force room code) |
+| `409` | Phòng đã đầy (đã có guest), phòng không ở trạng thái `WAITING`, hoặc user đang ở queue/trận/phòng khác |
+| `429` | Vượt giới hạn dò room code (5 lần sai/phút/user, 20 lần sai/phút/IP), kèm `Retry-After` |
 
 ---
 
@@ -1754,6 +1767,7 @@ Rời khỏi phòng (Guest hoặc Host — Host rời thì phòng bị `CLOSED`)
 - **Hành vi server:**
   - Guest rời: đặt `guest_id = NULL`, xóa các trạng thái ready/ranked consent của guest (và reset `hostReady = false`, `is_ranked = false`); phòng trở về `WAITING` nếu đang `READY`.
   - Host rời: chuyển `status = 'CLOSED'`.
+  - Phòng đã `FINISHED`/`CLOSED`: không đổi gì, trả `200` với `roomStatus` hiện tại (idempotent, không phát sự kiện).
   - Phát `PLAYER_LEFT` qua STOMP `/topic/room/{roomCode}`.
 
 - **Response `200 OK`:**
@@ -1774,6 +1788,7 @@ Rời khỏi phòng (Guest hoặc Host — Host rời thì phòng bị `CLOSED`)
 | `403` | User không phải host hoặc guest của phòng |
 | `404` | Room code không tồn tại |
 | `409` | Trận đã bắt đầu (`IN_PROGRESS`) — không thể rời |
+| `429` | Vượt giới hạn dò room code |
 
 ---
 
@@ -1806,7 +1821,8 @@ Host kick guest ra khỏi phòng.
 | `400` | Phòng chưa có guest để kick |
 | `403` | Người gọi không phải Host |
 | `404` | Room code không tồn tại |
-| `409` | Trận đã bắt đầu — không thể kick |
+| `409` | Trận đã bắt đầu, hoặc phòng đã `FINISHED`/`CLOSED` — không thể kick |
+| `429` | Vượt giới hạn dò room code |
 
 ---
 
@@ -1849,6 +1865,7 @@ Host/Guest bật/tắt trạng thái **Sẵn sàng** trong phòng (PA02 `U002` b
 | `403` | User không phải host hoặc guest |
 | `404` | Room code không tồn tại |
 | `409` | Phòng chưa có guest, hoặc không ở trạng thái `WAITING`/`READY` (đã `IN_PROGRESS`/`FINISHED`/`CLOSED`) |
+| `429` | Vượt giới hạn dò room code |
 
 ---
 
@@ -1894,6 +1911,9 @@ Cả Host và Guest đồng ý/từ chối bật `Ranked`. Chỉ khi **cả hai*
 | `403` | User không phải host hoặc guest |
 | `404` | Room code không tồn tại |
 | `409` | Phòng không ở trạng thái `WAITING` hoặc `READY` (đã `IN_PROGRESS`/`FINISHED`/`CLOSED`) |
+| `429` | Vượt giới hạn dò room code |
+
+> Host có thể đồng ý Ranked ngay khi phòng chưa có guest. Guest rời/bị kick → `guestRankedAgreed = false`, `isRanked = false`; đồng ý của Host được giữ.
 
 ---
 
@@ -1909,7 +1929,9 @@ Host bắt đầu trận trong phòng.
   - Tạo bản ghi `matches`: `player_a_id = host`, `player_b_id = guest`, `private_room_id = room.id`, `is_ranked = room.is_ranked`, `duration_seconds = room.durationMinutes × 60`, `player_*_elo_before` = ELO hiện tại; **`mode` = `PRIVATE_ROOM` nếu `room.mode = SOLO`, `TURN_BASED` nếu `room.mode = TURN_BASED`**. Chọn đề theo Adaptive Problem Selection.
   - Vì cả hai đã `ready` ở phòng chờ nên **bỏ qua Ready Check 15s**: trong cùng transaction `matches` đi qua `MATCHING` → `READY` → `IN_PROGRESS` (`player_a_ready = player_b_ready = true`, `started_at = now()`). Nếu `TURN_BASED`: tạo lượt đầu tiên ngẫu nhiên trong `match_turns` (xem 7.4).
   - Phòng chuyển `READY` → `IN_PROGRESS`.
-  - Phát `ROOM_MATCH_STARTED` qua STOMP `/topic/room/{roomCode}` (sau commit).
+  - Không còn đề phù hợp (Adaptive Problem Selection trả rỗng) → `409` `"No eligible problem is available for this match"`, **không** tạo trận, phòng giữ `READY` để Host thử lại.
+  - Phát `ROOM_MATCH_STARTED` qua STOMP `/topic/room/{roomCode}` và `MATCH_STARTED` qua `/topic/match/{matchId}` (sau commit). Client lấy `matchId` từ `ROOM_MATCH_STARTED`/response rồi subscribe `/topic/match/{matchId}` và gọi `GET /api/matches/{matchId}`.
+  - Từ đây trận do Match Lifecycle (7.2) quản lý: heartbeat, tab-leave, phân định thắng thua, ELO (chỉ khi `isRanked = true`). Khi trận kết thúc hoặc bị hủy, phòng tự chuyển `IN_PROGRESS` → `FINISHED`.
 
 - **Response `200 OK`:**
 
@@ -1928,7 +1950,8 @@ Host bắt đầu trận trong phòng.
 | :---: | :--- |
 | `403` | Người gọi không phải Host |
 | `404` | Room code không tồn tại |
-| `409` | Phòng **không ở trạng thái `READY`**: chưa đủ 2 người, chưa ready hết (`WAITING`), hoặc đã bắt đầu/đã đóng (`IN_PROGRESS`/`FINISHED`/`CLOSED`) |
+| `409` | Phòng **không ở trạng thái `READY`**: chưa đủ 2 người, chưa ready hết (`WAITING`), hoặc đã bắt đầu/đã đóng (`IN_PROGRESS`/`FINISHED`/`CLOSED`); không còn đề phù hợp; một người chơi đang có trận khác |
+| `429` | Vượt giới hạn dò room code |
 
 ---
 
@@ -2368,7 +2391,7 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
 >
 > **`OPPONENT_DISCONNECTED`:** phát một lần khi một người chơi im lặng (không heartbeat) **30 giây**; `disconnectedAt` là lần cuối server thấy người đó, mốc xử thua là `disconnectedAt + 3 phút` (mục 7.2.3).
 >
-> **`MATCH_READY_CHECK`:** trận tạo từ hàng chờ được báo qua `MATCH_FOUND` trên `/user/queue/matchmaking` (mục 9.5) vì lúc đó client chưa biết `matchId` để subscribe; sự kiện này dành cho trận tạo từ Private Room (Task #21).
+> **`MATCH_READY_CHECK`:** trận tạo từ hàng chờ được báo qua `MATCH_FOUND` trên `/user/queue/matchmaking` (mục 9.5) vì lúc đó client chưa biết `matchId` để subscribe. Trận tạo từ Private Room **bỏ qua Ready Check** (cả hai đã ready ở phòng chờ, mục 7.3.8) nên cũng **không** phát sự kiện này; hiện chưa luồng nào phát `MATCH_READY_CHECK` (giữ lại cho luồng có Ready Check sau này).
 
 > **`TURN_CHANGED` khớp với ví dụ `GET /api/matches/{id}/turns` (mục 7.4.1):** trận `55`, lượt 2 của Player A (`1`) hết giờ `SKIPPED` lúc `05:28:30` → sang lượt 3 của Player B (`2`), `turnDeadline = turnStartedAt + 10 phút = 05:38:30`.
 >
@@ -2462,7 +2485,7 @@ Cập nhật trạng thái Lobby Private Room.
 | Event Type | Khi nào | Payload mẫu |
 | :--- | :--- | :--- |
 | `PLAYER_JOINED` | Guest vào phòng | `{ "roomCode": "A3B7K9", "guestId": 2, "guestDisplayName": "Coder B" }` |
-| `PLAYER_LEFT` | Một người rời phòng | `{ "roomCode": "A3B7K9", "userId": 2, "role": "GUEST", "roomStatus": "WAITING" }` |
+| `PLAYER_LEFT` | Một người rời phòng (`role = "HOST"` → `roomStatus = "CLOSED"`) | `{ "roomCode": "A3B7K9", "userId": 2, "role": "GUEST", "roomStatus": "WAITING" }` |
 | `PLAYER_KICKED` | Guest bị Host kick | `{ "roomCode": "A3B7K9", "kickedUserId": 2, "kickedDisplayName": "Coder B", "roomStatus": "WAITING" }` |
 | `ROOM_READY_UPDATED` | Host/Guest bật/tắt Ready (`POST .../ready`) | `{ "roomCode": "A3B7K9", "hostReady": true, "guestReady": true, "roomStatus": "READY" }` |
 | `RANKED_CONSENT_UPDATED` | Thay đổi đồng ý Ranked | `{ "roomCode": "A3B7K9", "hostRankedAgreed": true, "guestRankedAgreed": false, "isRanked": false, "hostReady": false, "guestReady": false, "roomStatus": "WAITING" }` |

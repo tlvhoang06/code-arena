@@ -51,7 +51,12 @@ public class QueueRegistrar {
 
     @Transactional
     public MatchmakingQueueEntry register(long userId, Instant now) {
-        // Lock the user's queue row FIRST. If a sweep is pairing this row right now, we wait for its
+        // Lock the user row first (Task #21): queue join, room create and room join of the same user are
+        // serialized, so a user can never end up both SEARCHING and in a private room.
+        PlayerSnapshot player = playerDirectory.lockPlayer(userId)
+                .orElseThrow(() -> new UnauthenticatedPlayerException("Authenticated user no longer exists"));
+
+        // Then lock the user's queue row. If a sweep is pairing this row right now, we wait for its
         // commit; the active-match check below then runs after that commit (READ COMMITTED: each
         // statement sees data committed before it starts) and sees the new READY match → 409.
         // Checking the match before taking the lock would miss an uncommitted match and let us
@@ -67,9 +72,6 @@ public class QueueRegistrar {
         if (existing.isPresent() && existing.get().isSearching() && now.isBefore(existing.get().getExpiresAt())) {
             throw new MatchConflictException(ALREADY_QUEUED_MESSAGE);
         }
-
-        PlayerSnapshot player = playerDirectory.findPlayer(userId)
-                .orElseThrow(() -> new UnauthenticatedPlayerException("Authenticated user no longer exists"));
 
         // Upsert by user_id: re-use the old MATCHED/CANCELLED/EXPIRED row (user_id is UNIQUE).
         MatchmakingQueueEntry entry = existing.orElseGet(() -> new MatchmakingQueueEntry(userId));
