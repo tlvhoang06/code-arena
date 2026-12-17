@@ -13,6 +13,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
@@ -27,6 +28,7 @@ import static com.codearena.modules.match.engine.EngineTestData.PLAYER_A;
 import static com.codearena.modules.match.engine.EngineTestData.PLAYER_B;
 import static com.codearena.modules.match.engine.EngineTestData.PROBLEM_ID;
 import static com.codearena.modules.match.engine.EngineTestData.clockAt;
+import static com.codearena.modules.match.engine.EngineTestData.directRetry;
 import static com.codearena.modules.match.engine.EngineTestData.inProgressMatch;
 import static com.codearena.modules.match.engine.EngineTestData.pending;
 import static com.codearena.modules.match.engine.EngineTestData.readyMatch;
@@ -34,6 +36,7 @@ import static com.codearena.modules.match.engine.EngineTestData.rejected;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -51,7 +54,8 @@ class MatchSubmissionHandlerTest {
     private ApplicationEventPublisher eventPublisher;
 
     private MatchSubmissionHandler handlerAt(Instant now) {
-        return new MatchSubmissionHandler(matchRepository, submissionLedger, matchFinalizer, eventPublisher, clockAt(now));
+        return new MatchSubmissionHandler(matchRepository, submissionLedger, matchFinalizer, directRetry(),
+                eventPublisher, clockAt(now));
     }
 
     @Test
@@ -123,6 +127,17 @@ class MatchSubmissionHandlerTest {
         handlerAt(NOW).onSubmissionJudged(MATCH_ID);
 
         verify(matchFinalizer).settle(MATCH_ID);
+    }
+
+    @Test
+    void verdictSettlementIsRetriedAfterADeadlock() {
+        when(matchFinalizer.settle(MATCH_ID))
+                .thenThrow(new CannotAcquireLockException("deadlock detected"))
+                .thenReturn(MatchDecision.keepPlaying());
+
+        handlerAt(NOW).onSubmissionJudged(MATCH_ID);
+
+        verify(matchFinalizer, times(2)).settle(MATCH_ID);
     }
 
     @Test

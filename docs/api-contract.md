@@ -1,6 +1,6 @@
 # CodeArena — Đặc tả API Contract & WebSocket STOMP
 
-> **Phiên bản:** 1.2.0 (chốt Match Lifecycle — Task #19)  
+> **Phiên bản:** 1.3.0 (chốt ELO & Idempotency — Task #20)  
 > **Người phụ trách (Task #4):** Trần Nam Việt — MSSV `24120155` — Competition Engine  
 > **Nhánh Git:** `docs/api-contract`  
 > **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > Google Sheet phân công của nhóm > Proposal cũ.  
@@ -9,6 +9,8 @@
 > **Thay đổi so với 1.0.0:** bổ sung luồng duyệt đề (`submit-review`, `mine`, hàng đợi Admin); bổ sung bước Ready & trường `mode` cho Private Room; thêm `GET /api/matches/active` + kênh `/user/queue/matchmaking`; siết quyền xem submission & đề contest; thống nhất mã lỗi (xem [1.6](#16-bảng-quy-ước-mã-lỗi-http)); sửa số liệu ELO/Turn-based; bổ sung các quy ước xác thực, DTO, phân trang (mục 1.2, 1.4, 1.8, 1.9).
 
 > **Thay đổi so với 1.1.0 (Task #19):** chốt quy tắc phân định thắng thua `GĐ-02` (theo `submitted_at`, chờ tối đa 15s bài nộp sớm hơn còn đang chấm — mục 7.2.5); quy tắc khi **cả hai** cùng quá hạn rớt mạng/rời tab (`BOTH_DISCONNECTED`); thêm sự kiện **`MATCH_CANCELLED`** trên `/topic/match/{matchId}` (mục 9.2); Ready Check hủy trận khi không còn đề (`NO_PROBLEM_AVAILABLE`); nhịp heartbeat khuyến nghị 10s và mốc báo `OPPONENT_DISCONNECTED` 30s (mục 7.2.3); mô tả cổng tích hợp nội bộ với module `submission` (mục 7.2.7).
+
+> **Thay đổi so với 1.2.0 (Task #20):** làm rõ cách tính ELO khi chốt trận (mục 7.2.5): ELO đầu vào là giá trị đang lưu trong `users` (đọc dưới khóa dòng), `eloDelta` luôn bằng `eloAfter − eloBefore` (kể cả khi bị chặn ở 0), chính sách **retry tối đa 3 lần** chỉ cho lỗi CSDL tạm thời; `elo_history.created_at` = `matches.ended_at` (mục 7.2.6). Không đổi endpoint hay JSON.
 
 ---
 
@@ -1516,7 +1518,11 @@ R'_A = max(0, R_A + Δ_A)                          R'_B = max(0, R_B + Δ_B)   /
 ```
 
   - `K = 32` cố định; làm tròn bằng `Math.round()` (half-up về `+∞`), **tính riêng cho từng người** rồi cộng vào `elo_rating`. Do tính riêng, tổng `Δ_A + Δ_B` có thể lệch ±1 khi phần thập phân đúng `.5` — chấp nhận được.
+  - `R_A`, `R_B` là `elo_rating` **đang lưu trong `users`**, đọc bằng `SELECT ... FOR UPDATE` (khóa theo thứ tự `id` tăng dần) trong chính transaction chốt trận — không dùng ảnh chụp `player_*_elo_before`. Mỗi người chỉ có tối đa một trận đang diễn ra nên bình thường hai giá trị này bằng nhau.
+  - `eloDelta` (trong response, `MATCH_FINISHED.eloChanges` và `elo_history.elo_delta`) luôn bằng **`eloAfter − eloBefore`**: khi bị chặn ở 0 thì là mức thay đổi thực tế (VD `10 → 0` là `−10`, không phải `−16`).
+  - Thống kê: thắng (kể cả đối thủ `FORFEIT`) → `wins_count + 1`; thua (kể cả mình `FORFEIT`) → `losses_count + 1`; hòa → `draws_count + 1`. Chỉ trận Ranked mới cập nhật thống kê. `rank_title` không đổi ở bước này.
   - Trận `CANCELLED` không đổi ELO.
+  - **Retry:** nếu transaction chốt trận thất bại vì lỗi CSDL **tạm thời** (deadlock `40P01`, serialization failure `40001`, hết thời gian chờ khóa, mất/không lấy được kết nối), server chạy lại **toàn bộ** transaction (khóa → quyết định → ELO → commit) trong một transaction mới, **tối đa 3 lần** (nghỉ 50 / 100 / 200 ms). **Không bao giờ** retry lỗi nghiệp vụ (`400 "Match already completed"`, `404`, `409`) hay vi phạm ràng buộc dữ liệu.
   - **Ví dụ `1350` (A) vs `1280` (B):** `E_A = 1 / (1 + 10^((1280−1350)/400)) ≈ 0.5994`, `E_B ≈ 0.4006`.
 
 | Kết quả | `Δ_A` (1350) | `Δ_B` (1280) | Tính toán |
@@ -1581,6 +1587,8 @@ Lịch sử biến động ELO cá nhân, có phân trang.
   "totalPages": 2
 }
 ```
+
+> Chỉ trả lịch sử của chính người gọi (lấy từ JWT). Mỗi trận Ranked tạo đúng một dòng cho mỗi người chơi; `createdAt` = thời điểm kết thúc trận (`matches.ended_at`), `eloDelta = eloAfter − eloBefore`. Thứ tự phụ: cùng `createdAt`/`eloDelta` thì `id` giảm dần, để phân trang không lặp/bỏ sót. `sort` ngoài whitelist (`createdAt`, `eloDelta`) → `400`; thiếu JWT → `401`.
 
 ---
 

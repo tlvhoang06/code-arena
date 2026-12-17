@@ -49,6 +49,7 @@ public class MatchLifecycleScheduler {
     private final MatchRepository matchRepository;
     private final MatchSubmissionLedger submissionLedger;
     private final MatchFinalizer matchFinalizer;
+    private final TransientFailureRetry retry;
     private final MatchPresenceTracker presenceTracker;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
@@ -58,16 +59,19 @@ public class MatchLifecycleScheduler {
             MatchRepository matchRepository,
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
+            TransientFailureRetry retry,
             MatchPresenceTracker presenceTracker,
             ApplicationEventPublisher eventPublisher
     ) {
-        this(matchRepository, submissionLedger, matchFinalizer, presenceTracker, eventPublisher, Clock.systemUTC());
+        this(matchRepository, submissionLedger, matchFinalizer, retry, presenceTracker, eventPublisher,
+                Clock.systemUTC());
     }
 
     MatchLifecycleScheduler(
             MatchRepository matchRepository,
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
+            TransientFailureRetry retry,
             MatchPresenceTracker presenceTracker,
             ApplicationEventPublisher eventPublisher,
             Clock clock
@@ -75,6 +79,7 @@ public class MatchLifecycleScheduler {
         this.matchRepository = matchRepository;
         this.submissionLedger = submissionLedger;
         this.matchFinalizer = matchFinalizer;
+        this.retry = retry;
         this.presenceTracker = presenceTracker;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -136,7 +141,7 @@ public class MatchLifecycleScheduler {
                         presenceTracker.forfeitDeadline(match, match.getPlayerBId()),
                         now
                 );
-                if (decision.isFinish() && matchFinalizer.settle(match.getId()).isFinish()) {
+                if (decision.isFinish() && settle(match.getId()).isFinish()) {
                     finished++;
                 }
             } catch (RuntimeException ex) {
@@ -147,6 +152,11 @@ public class MatchLifecycleScheduler {
             log.info("Match sweep: {} match(es) finished", finished);
         }
         return finished;
+    }
+
+    /** Finishes (and applies the ELO of) one match, retrying temporary database failures. */
+    private MatchDecision settle(long matchId) {
+        return retry.execute("settle match " + matchId, () -> matchFinalizer.settle(matchId));
     }
 
     private void announceSilentPlayers(Match match, Instant now) {

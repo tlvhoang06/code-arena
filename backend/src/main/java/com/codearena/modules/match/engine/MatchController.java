@@ -28,15 +28,18 @@ public class MatchController {
 
     private final MatchLifecycleService lifecycleService;
     private final MatchFinalizer matchFinalizer;
+    private final TransientFailureRetry retry;
     private final CurrentUserProvider currentUserProvider;
 
     public MatchController(
             MatchLifecycleService lifecycleService,
             MatchFinalizer matchFinalizer,
+            TransientFailureRetry retry,
             CurrentUserProvider currentUserProvider
     ) {
         this.lifecycleService = lifecycleService;
         this.matchFinalizer = matchFinalizer;
+        this.retry = retry;
         this.currentUserProvider = currentUserProvider;
     }
 
@@ -62,11 +65,13 @@ public class MatchController {
 
     /**
      * Testing/operations only (api-contract 7.2.5): in play, matches are finished by the server itself
-     * ({@link MatchFinalizer#settle}). Every role other than ADMIN gets 403.
+     * ({@link MatchFinalizer#settle}). Every role other than ADMIN gets 403. A deadlock or lost connection
+     * is retried (at most 3 times); a business error such as {@code 400 "Match already completed"} never is.
      */
     @PostMapping("/{id}/finish")
     @PreAuthorize("hasRole('ADMIN')")
     public FinishResponse finish(@PathVariable("id") long id, @Valid @RequestBody FinishRequest request) {
-        return matchFinalizer.finishByAdmin(id, request.outcome(), request.reason());
+        return retry.execute("finish match " + id,
+                () -> matchFinalizer.finishByAdmin(id, request.outcome(), request.reason()));
     }
 }

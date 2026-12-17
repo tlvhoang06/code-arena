@@ -1,6 +1,7 @@
 package com.codearena.modules.match.entity;
 
 import com.codearena.modules.match.exception.MatchConflictException;
+import com.codearena.modules.match.exception.MatchExceptions;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -187,6 +188,28 @@ public class Match {
         this.outcome = outcome;
         this.winnerId = outcome.winnerId(playerAId, playerBId);
         this.endedAt = now;
+    }
+
+    /**
+     * Records the ELO result of a ranked FINISHED match (Task #20): both ratings after the update and
+     * {@code elo_applied = true}. Callers hold the row lock, inside the transaction that finished the match.
+     *
+     * @throws com.codearena.common.api.ApiException 400 {@code "Match already completed"} if ELO was already
+     *         applied: the match-level idempotency flag (NFR-06), checked before {@code elo_history}'s
+     *         {@code UNIQUE (user_id, match_id)}
+     * @throws IllegalStateException if the match is not a FINISHED ranked match (programming error)
+     */
+    public void recordEloSettlement(int playerAEloAfter, int playerBEloAfter) {
+        if (eloApplied) {
+            throw MatchExceptions.alreadyCompleted();
+        }
+        if (status != MatchStatus.FINISHED || !ranked) {
+            throw new IllegalStateException("ELO is only applied to a FINISHED ranked match (match " + id
+                    + " is " + status + ", ranked=" + ranked + ")");
+        }
+        this.playerAEloAfter = playerAEloAfter;
+        this.playerBEloAfter = playerBEloAfter;
+        this.eloApplied = true;
     }
 
     /** Server-side end of the match ({@code started_at + duration_seconds}); {@code null} before start. */

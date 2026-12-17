@@ -3,6 +3,7 @@ package com.codearena.modules.match.engine;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord.JudgeState;
 import com.codearena.modules.match.entity.Match;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -26,6 +27,11 @@ final class EngineTestData {
 
     static Clock clockAt(Instant instant) {
         return Clock.fixed(instant, ZoneOffset.UTC);
+    }
+
+    /** Retry helper without a real transaction and without pauses, for unit tests of its callers. */
+    static TransientFailureRetry directRetry() {
+        return new TransientFailureRetry(TransactionOperations.withoutTransaction(), millis -> { });
     }
 
     /** READY match created at {@code createdAt}, Ready Check deadline 15s later, problem 5 pre-selected. */

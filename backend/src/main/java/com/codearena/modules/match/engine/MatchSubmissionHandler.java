@@ -30,6 +30,7 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
     private final MatchRepository matchRepository;
     private final MatchSubmissionLedger submissionLedger;
     private final MatchFinalizer matchFinalizer;
+    private final TransientFailureRetry retry;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -38,21 +39,24 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
             MatchRepository matchRepository,
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
+            TransientFailureRetry retry,
             ApplicationEventPublisher eventPublisher
     ) {
-        this(matchRepository, submissionLedger, matchFinalizer, eventPublisher, Clock.systemUTC());
+        this(matchRepository, submissionLedger, matchFinalizer, retry, eventPublisher, Clock.systemUTC());
     }
 
     MatchSubmissionHandler(
             MatchRepository matchRepository,
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
+            TransientFailureRetry retry,
             ApplicationEventPublisher eventPublisher,
             Clock clock
     ) {
         this.matchRepository = matchRepository;
         this.submissionLedger = submissionLedger;
         this.matchFinalizer = matchFinalizer;
+        this.retry = retry;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
@@ -91,7 +95,8 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
     @Override
     public void onSubmissionJudged(long matchId) {
         try {
-            matchFinalizer.settle(matchId);
+            // New transaction per attempt: correct even when called from an after-commit callback.
+            retry.execute("settle match " + matchId, () -> matchFinalizer.settle(matchId));
         } catch (RuntimeException ex) {
             log.warn("Could not settle match {} after a verdict; the scheduler retries", matchId, ex);
         }
