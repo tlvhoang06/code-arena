@@ -127,6 +127,49 @@ public class Match {
         return match;
     }
 
+    /**
+     * Match of a Private Room started by its host (Task #21, api-contract 7.3.8). Both players already
+     * confirmed "ready" in the room lobby, so the 15s Ready Check is skipped, but the match still walks the
+     * state machine MATCHING → READY → IN_PROGRESS within this call (both ready flags {@code true},
+     * {@code started_at = now}, no {@code ready_deadline_at}). {@code is_ranked} comes from the room: only a
+     * room where both players agreed to a ranked match changes ELO.
+     */
+    public static Match privateRoomStarted(
+            long privateRoomId,
+            long hostId,
+            int hostElo,
+            long guestId,
+            int guestElo,
+            boolean ranked,
+            int durationSeconds,
+            long problemId,
+            Instant now
+    ) {
+        if (hostId == guestId) {
+            throw new IllegalArgumentException("A player cannot be matched against themselves");
+        }
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("durationSeconds must be positive");
+        }
+        Match match = new Match();
+        match.mode = MatchMode.PRIVATE_ROOM;
+        match.ranked = ranked;
+        match.status = MatchStatus.MATCHING;
+        match.playerAId = hostId;
+        match.playerBId = guestId;
+        match.playerAEloBefore = hostElo;
+        match.playerBEloBefore = guestElo;
+        match.privateRoomId = privateRoomId;
+        match.durationSeconds = durationSeconds;
+        match.createdAt = now;
+
+        match.transitionTo(MatchStatus.READY);
+        match.playerAReady = true;
+        match.playerBReady = true;
+        match.start(problemId, now);
+        return match;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Lifecycle (Task #19). Every status change goes through transitionTo(), which enforces the
     // MatchStatus state machine; an illegal move is a 409. Callers hold the row lock

@@ -10,7 +10,6 @@ import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
-import com.codearena.modules.match.entity.PrivateRoomStatus;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.exception.MatchExceptions;
 import com.codearena.modules.match.repository.MatchRepository;
@@ -40,8 +39,9 @@ import java.time.Instant;
  * <p><b>After commit only.</b> {@code MATCH_FINISHED}/{@code MATCH_CANCELLED} are published as
  * {@link MatchTopicMessage}s, which {@link MatchTopicPublisher} sends after commit.
  *
- * <p>Lock order: {@code matches} row first, then its {@code private_rooms} row. Code that locks both (Task
- * #21) must use the same order to avoid deadlocks.
+ * <p>Lock order: {@code matches} row first, then its {@code private_rooms} row. Code that locks both must use
+ * the same order to avoid deadlocks. Starting a room's match (Task #21) locks the room and then only
+ * <i>inserts</i> a new {@code matches} row, which no other transaction can hold yet.
  */
 @Service
 public class MatchFinalizer {
@@ -159,6 +159,7 @@ public class MatchFinalizer {
      */
     void cancel(Match match, MatchCancelReason reason, Instant now) {
         match.cancel(now);
+        releasePrivateRoom(match, now);
         presenceTracker.forget(match.getId());
         eventPublisher.publishEvent(new MatchTopicMessage(match.getId(), MatchTopicPayloads.MATCH_CANCELLED,
                 new MatchTopicPayloads.MatchCancelled(match.getId(), match.getStatus(), match.getOutcome(), reason)));
@@ -179,16 +180,25 @@ public class MatchFinalizer {
             }
         }
 
-        if (match.getPrivateRoomId() != null) {
-            privateRoomRepository.findById(match.getPrivateRoomId())
-                    .filter(room -> room.getStatus() == PrivateRoomStatus.IN_PROGRESS)
-                    .ifPresent(room -> room.setStatus(PrivateRoomStatus.FINISHED));
-        }
+        releasePrivateRoom(match, now);
 
         presenceTracker.forget(match.getId());
         eventPublisher.publishEvent(new MatchTopicMessage(match.getId(), MatchTopicPayloads.MATCH_FINISHED,
                 new MatchTopicPayloads.MatchFinished(match.getId(), match.getStatus(), match.getOutcome(),
                         match.getWinnerId(), reason, elo)));
         return elo;
+    }
+
+    /**
+     * The match of a Private Room ended (finished or cancelled): its room goes IN_PROGRESS → FINISHED in the
+     * same transaction (Task #21). Without this, a room stuck IN_PROGRESS would keep both players "busy"
+     * forever (no queue, no new room). Lock order: the caller already holds the {@code matches} row; the room
+     * row is only locked by the UPDATE at flush time, i.e. {@code matches} → {@code private_rooms}.
+     */
+    private void releasePrivateRoom(Match match, Instant now) {
+        if (match.getPrivateRoomId() != null) {
+            privateRoomRepository.findById(match.getPrivateRoomId())
+                    .ifPresent(room -> room.finishMatch(now));
+        }
     }
 }

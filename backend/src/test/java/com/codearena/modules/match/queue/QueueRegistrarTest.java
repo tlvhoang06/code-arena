@@ -55,6 +55,10 @@ class QueueRegistrarTest {
     @InjectMocks
     private QueueRegistrar registrar;
 
+    private void lockedPlayer() {
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1200)));
+    }
+
     private void noActiveMatchOrRoom() {
         when(matchRepository.findActiveMatchOf(USER_ID)).thenReturn(Optional.empty());
         when(privateRoomRepository.findActiveRoomOf(USER_ID)).thenReturn(Optional.empty());
@@ -64,7 +68,7 @@ class QueueRegistrarTest {
     void createsSearchingEntryWithEloSnapshotAndThreeMinuteExpiry() {
         noActiveMatchOrRoom();
         when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.empty());
-        when(playerDirectory.findPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1350)));
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1350)));
         when(queueRepository.saveAndFlush(any(MatchmakingQueueEntry.class))).thenAnswer(invocation -> {
             MatchmakingQueueEntry saved = invocation.getArgument(0);
             saved.setId(1L);
@@ -87,7 +91,7 @@ class QueueRegistrarTest {
         noActiveMatchOrRoom();
         MatchmakingQueueEntry old = withStatus(9L, USER_ID, 1200, NOW.minusSeconds(600), QueueStatus.MATCHED);
         when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(old));
-        when(playerDirectory.findPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1216)));
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1216)));
         when(queueRepository.saveAndFlush(old)).thenReturn(old);
 
         MatchmakingQueueEntry entry = registrar.register(USER_ID, NOW);
@@ -104,7 +108,7 @@ class QueueRegistrarTest {
         noActiveMatchOrRoom();
         MatchmakingQueueEntry stale = searching(9L, USER_ID, 1200, NOW.minusSeconds(181));
         when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.of(stale));
-        when(playerDirectory.findPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1200)));
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1200)));
         when(queueRepository.saveAndFlush(stale)).thenReturn(stale);
 
         assertThat(registrar.register(USER_ID, NOW).getJoinedAt()).isEqualTo(NOW);
@@ -112,6 +116,7 @@ class QueueRegistrarTest {
 
     @Test
     void rejectsWith409WhenAlreadySearching() {
+        lockedPlayer();
         noActiveMatchOrRoom();
         when(queueRepository.findByUserIdForUpdate(USER_ID))
                 .thenReturn(Optional.of(searching(9L, USER_ID, 1200, NOW.minusSeconds(10))));
@@ -124,6 +129,7 @@ class QueueRegistrarTest {
 
     @Test
     void rejectsWith409WhenUserHasActiveMatch() {
+        lockedPlayer();
         when(matchRepository.findActiveMatchOf(USER_ID))
                 .thenReturn(Optional.of(readyMatch(42L, USER_ID, 1200, 2L, 1250, NOW)));
 
@@ -134,14 +140,17 @@ class QueueRegistrarTest {
     }
 
     @Test
-    void locksTheQueueRowBeforeCheckingForAnActiveMatch() {
+    void locksTheUserRowThenTheQueueRowBeforeCheckingForAnActiveMatch() {
+        lockedPlayer();
         noActiveMatchOrRoom();
         when(queueRepository.findByUserIdForUpdate(USER_ID))
                 .thenReturn(Optional.of(searching(9L, USER_ID, 1200, NOW.minusSeconds(10))));
 
         assertThatThrownBy(() -> registrar.register(USER_ID, NOW)).isInstanceOf(MatchConflictException.class);
 
-        InOrder inOrder = inOrder(queueRepository, matchRepository, privateRoomRepository);
+        // users → matchmaking_queue: the same order as room create/join, which lock the user row too.
+        InOrder inOrder = inOrder(playerDirectory, queueRepository, matchRepository, privateRoomRepository);
+        inOrder.verify(playerDirectory).lockPlayer(USER_ID);
         inOrder.verify(queueRepository).findByUserIdForUpdate(USER_ID);
         inOrder.verify(matchRepository).findActiveMatchOf(USER_ID);
         inOrder.verify(privateRoomRepository).findActiveRoomOf(USER_ID);
@@ -149,6 +158,7 @@ class QueueRegistrarTest {
 
     @Test
     void rejoinRightAfterASweepPairedTheRowDoesNotResetItToSearching() {
+        lockedPlayer();
         // The sweep paired the user at the 3-minute boundary: once the row lock is granted the row is
         // MATCHED and the READY match is committed, so the join must be rejected and the row kept.
         MatchmakingQueueEntry pairedBySweep =
@@ -166,6 +176,7 @@ class QueueRegistrarTest {
 
     @Test
     void rejectsWith409WhenUserIsInActivePrivateRoom() {
+        lockedPlayer();
         when(matchRepository.findActiveMatchOf(USER_ID)).thenReturn(Optional.empty());
         when(privateRoomRepository.findActiveRoomOf(USER_ID))
                 .thenReturn(Optional.of(new PrivateRoom("A3B7K9", USER_ID, NOW)));
@@ -180,7 +191,7 @@ class QueueRegistrarTest {
     void concurrentFirstJoinHittingUniqueConstraintBecomes409() {
         noActiveMatchOrRoom();
         when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.empty());
-        when(playerDirectory.findPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1200)));
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.of(new PlayerSnapshot(USER_ID, "Coder A", 1200)));
         when(queueRepository.saveAndFlush(any(MatchmakingQueueEntry.class)))
                 .thenThrow(new DataIntegrityViolationException("uq user_id"));
 
@@ -236,11 +247,10 @@ class QueueRegistrarTest {
 
     @Test
     void unknownUserIsUnauthenticated() {
-        noActiveMatchOrRoom();
-        when(queueRepository.findByUserIdForUpdate(USER_ID)).thenReturn(Optional.empty());
-        when(playerDirectory.findPlayer(USER_ID)).thenReturn(Optional.empty());
+        when(playerDirectory.lockPlayer(USER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> registrar.register(USER_ID, NOW))
                 .isInstanceOf(UnauthenticatedPlayerException.class);
+        verifyNoInteractions(queueRepository, matchRepository, privateRoomRepository);
     }
 }

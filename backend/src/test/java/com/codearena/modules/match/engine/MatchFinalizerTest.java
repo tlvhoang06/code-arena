@@ -199,6 +199,39 @@ class MatchFinalizerTest {
         finalizer.finishByAdmin(MATCH_ID, MatchOutcome.PLAYER_B_WIN, MatchFinishReason.FORFEIT);
 
         assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.FINISHED);
+        assertThat(room.getLastActivityAt()).isEqualTo(LATER);
+    }
+
+    @Test
+    void privateRoomOfACancelledMatchIsReleasedToo() {
+        // A room must never stay IN_PROGRESS once its match is over: both players would stay "busy" forever.
+        Match match = readyMatch(NOW);
+        ReflectionTestUtils.setField(match, "privateRoomId", 7L);
+        PrivateRoom room = new PrivateRoom("A3B7K9", PLAYER_A, NOW);
+        room.setStatus(PrivateRoomStatus.IN_PROGRESS);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.of(room));
+
+        assertThat(finalizerAt(NOW.plusSeconds(15)).cancelExpiredReadyCheck(MATCH_ID)).isTrue();
+
+        assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.FINISHED);
+        assertThat(room.getLastActivityAt()).isEqualTo(NOW.plusSeconds(15));
+    }
+
+    @Test
+    void privateRoomThatIsNotInProgressIsLeftAlone() {
+        Match match = inProgressMatch(NOW);
+        ReflectionTestUtils.setField(match, "privateRoomId", 7L);
+        ReflectionTestUtils.setField(match, "ranked", false);
+        PrivateRoom room = new PrivateRoom("A3B7K9", PLAYER_A, NOW.minusSeconds(60));
+        room.setStatus(PrivateRoomStatus.CLOSED);
+        when(matchRepository.findByIdForUpdate(MATCH_ID)).thenReturn(Optional.of(match));
+        when(privateRoomRepository.findById(7L)).thenReturn(Optional.of(room));
+
+        finalizer.finishByAdmin(MATCH_ID, MatchOutcome.DRAW, MatchFinishReason.TIME_EXPIRED);
+
+        assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.CLOSED);
+        assertThat(room.getLastActivityAt()).isEqualTo(NOW.minusSeconds(60));
     }
 
     @Test

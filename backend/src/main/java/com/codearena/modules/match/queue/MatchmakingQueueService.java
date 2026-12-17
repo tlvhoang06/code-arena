@@ -34,8 +34,9 @@ import java.time.Instant;
 public class MatchmakingQueueService {
 
     /**
-     * {@code private_rooms.mode} does not exist in V2. Task #21 adds it, defaulting to SOLO, in the next free
-     * Flyway version (V6+ per the team's numbering, not V3; see api-contract 1.9).
+     * {@code private_rooms.mode} does not exist in V2 and Task #21 only supports SOLO rooms. Task #27 adds the
+     * column, defaulting to SOLO, in the next free Flyway version (V6+ per the team's numbering, not V3; see
+     * api-contract 1.9) together with TURN_BASED rooms.
      */
     static final String DEFAULT_ROOM_MODE = "SOLO";
 
