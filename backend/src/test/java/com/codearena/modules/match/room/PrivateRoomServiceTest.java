@@ -10,6 +10,7 @@ import com.codearena.modules.match.entity.MatchmakingQueueEntry;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomKick;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.exception.RoomCodeGuessLimitException;
 import com.codearena.modules.match.exception.UnauthenticatedPlayerException;
@@ -29,6 +30,8 @@ import com.codearena.modules.match.room.dto.RoomResponse;
 import com.codearena.modules.match.room.dto.RoomStartResponse;
 import com.codearena.modules.match.room.dto.RoomTopicPayloads;
 import com.codearena.modules.match.room.event.RoomTopicMessage;
+import com.codearena.modules.match.turnbased.TurnBasedEngine;
+import com.codearena.modules.match.turnbased.TurnBasedRules;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -56,6 +59,7 @@ import static com.codearena.modules.match.room.RoomTestData.OUTSIDER;
 import static com.codearena.modules.match.room.RoomTestData.ROOM_ID;
 import static com.codearena.modules.match.room.RoomTestData.clockAt;
 import static com.codearena.modules.match.room.RoomTestData.readyRoom;
+import static com.codearena.modules.match.room.RoomTestData.readyTurnBasedRoom;
 import static com.codearena.modules.match.room.RoomTestData.roomInStatus;
 import static com.codearena.modules.match.room.RoomTestData.roomWithGuest;
 import static com.codearena.modules.match.room.RoomTestData.waitingRoom;
@@ -99,6 +103,8 @@ class PrivateRoomServiceTest {
     @Mock
     private RoomCodeGuessLimiter guessLimiter;
     @Mock
+    private TurnBasedEngine turnEngine;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private PrivateRoomService service;
@@ -106,7 +112,8 @@ class PrivateRoomServiceTest {
     @BeforeEach
     void setUp() {
         service = new PrivateRoomService(roomRepository, kickRepository, matchRepository, queueRepository,
-                playerDirectory, problemSelector, codeGenerator, guessLimiter, eventPublisher, clockAt(LATER));
+                playerDirectory, problemSelector, codeGenerator, guessLimiter, turnEngine, eventPublisher,
+                clockAt(LATER));
     }
 
     private void roomLocked(PrivateRoom room) {
@@ -235,12 +242,20 @@ class PrivateRoomServiceTest {
         }
 
         @Test
-        void turnBasedIsRefusedUntilTask27() {
-            Throwable thrown = catchThrowable(
-                    () -> service.create(HOST, new CreateRoomRequest(30, false, RoomMode.TURN_BASED)));
+        void turnBasedRoomStoresItsModeAndTheLengthOfSixTurns() {
+            // Task #27: durationMinutes does not apply to TURN_BASED, the turn rules set the length (6 × 10').
+            when(playerDirectory.lockPlayer(HOST)).thenReturn(Optional.of(HOST_PLAYER));
+            notBusy(HOST);
+            when(codeGenerator.next()).thenReturn(CODE);
+            when(roomRepository.saveAndFlush(any(PrivateRoom.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-            assertApiError(thrown, HttpStatus.BAD_REQUEST, PrivateRoomService.TURN_BASED_UNSUPPORTED);
-            verifyNoInteractions(playerDirectory, roomRepository);
+            RoomResponse room = service.create(HOST, new CreateRoomRequest(15, true, RoomMode.TURN_BASED));
+
+            assertThat(room.mode()).isEqualTo(RoomMode.TURN_BASED);
+            assertThat(room.durationMinutes()).isEqualTo(TurnBasedRules.MATCH_DURATION_MINUTES).isEqualTo(60);
+            assertThat(room.hostRankedAgreed()).isTrue();
+            assertThat(room.isRanked()).isFalse();
+            assertThat(room.status()).isEqualTo(PrivateRoomStatus.WAITING);
         }
 
         @Test
@@ -681,6 +696,39 @@ class PrivateRoomServiceTest {
                     new RoomTopicMessage(CODE, RoomTopicPayloads.ROOM_MATCH_STARTED,
                             new RoomTopicPayloads.RoomMatchStarted(CODE, 50L, MatchMode.PRIVATE_ROOM,
                                     PrivateRoomStatus.IN_PROGRESS)));
+            // A SOLO room has no turns.
+            verifyNoInteractions(turnEngine);
+        }
+
+        @Test
+        void turnBasedRoomStartsATurnBasedMatchAndThenOpensItsFirstTurn() {
+            PrivateRoom room = readyTurnBasedRoom();
+            startable(room);
+            when(problemSelector.selectProblem(HOST, 1200, GUEST, 1240)).thenReturn(Optional.of(5L));
+            when(matchRepository.saveAndFlush(any(Match.class))).thenAnswer(invocation -> {
+                Match saved = invocation.getArgument(0);
+                saved.setId(52L);
+                return saved;
+            });
+
+            RoomStartResponse response = service.start(CODE, HOST, IP);
+
+            assertThat(response.matchId()).isEqualTo(52L);
+            ArgumentCaptor<Match> saved = ArgumentCaptor.forClass(Match.class);
+            verify(matchRepository).saveAndFlush(saved.capture());
+            Match match = saved.getValue();
+            assertThat(match.getMode()).isEqualTo(MatchMode.TURN_BASED);
+            assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
+            assertThat(match.getDurationSeconds()).isEqualTo(TurnBasedRules.MATCH_DURATION_SECONDS).isEqualTo(3600);
+            // MATCH_STARTED first, then turn 1 (its TURN_CHANGED is published by the turn engine).
+            InOrder order = inOrder(eventPublisher, turnEngine);
+            order.verify(eventPublisher).publishEvent(new MatchTopicMessage(52L, MatchTopicPayloads.MATCH_STARTED,
+                    new MatchTopicPayloads.MatchStarted(52L, 5L, MatchMode.TURN_BASED, LATER,
+                            LATER.plusSeconds(3600), 3600)));
+            order.verify(turnEngine).openFirstTurn(match, LATER);
+            verify(eventPublisher).publishEvent(new RoomTopicMessage(CODE, RoomTopicPayloads.ROOM_MATCH_STARTED,
+                    new RoomTopicPayloads.RoomMatchStarted(CODE, 52L, MatchMode.TURN_BASED,
+                            PrivateRoomStatus.IN_PROGRESS)));
         }
 
         @Test
@@ -798,7 +846,8 @@ class PrivateRoomServiceTest {
 
         private PrivateRoomService serviceAt(Instant now) {
             return new PrivateRoomService(roomRepository, kickRepository, matchRepository, queueRepository,
-                    playerDirectory, problemSelector, codeGenerator, guessLimiter, eventPublisher, clockAt(now));
+                    playerDirectory, problemSelector, codeGenerator, guessLimiter, turnEngine, eventPublisher,
+                    clockAt(now));
         }
     }
 

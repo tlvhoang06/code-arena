@@ -76,6 +76,11 @@ public class PrivateRoom {
     @Column(name = "guest_ready", nullable = false)
     private boolean guestReady;
 
+    /** {@code private_rooms.mode}, added by V6 (Task #27); rooms created before it are SOLO. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode", nullable = false, length = 20)
+    private RoomMode mode = RoomMode.SOLO;
+
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes = DEFAULT_DURATION_MINUTES;
 
@@ -101,17 +106,28 @@ public class PrivateRoom {
         this.createdAt = now;
     }
 
+    /** A new WAITING {@link RoomMode#SOLO SOLO} room; see {@link #open(String, long, RoomMode, int, boolean, Instant)}. */
+    public static PrivateRoom open(String roomCode, long hostId, int durationMinutes, boolean hostWantsRanked,
+                                   Instant now) {
+        return open(roomCode, hostId, RoomMode.SOLO, durationMinutes, hostWantsRanked, now);
+    }
+
     /**
      * A new WAITING room hosted by {@code hostId} (api-contract 7.3.1). {@code is_ranked} always starts
      * {@code false}: asking for a ranked room only records the host's consent, the guest still has to agree.
+     * The mode is fixed for the life of the room.
      */
-    public static PrivateRoom open(String roomCode, long hostId, int durationMinutes, boolean hostWantsRanked,
-                                   Instant now) {
+    public static PrivateRoom open(String roomCode, long hostId, RoomMode mode, int durationMinutes,
+                                   boolean hostWantsRanked, Instant now) {
+        if (mode == null) {
+            throw new IllegalArgumentException("A room needs a mode");
+        }
         if (durationMinutes < MIN_DURATION_MINUTES || durationMinutes > MAX_DURATION_MINUTES) {
             throw ApiException.badRequest("durationMinutes must be between " + MIN_DURATION_MINUTES
                     + " and " + MAX_DURATION_MINUTES);
         }
         PrivateRoom room = new PrivateRoom(roomCode, hostId, now);
+        room.mode = mode;
         room.durationMinutes = durationMinutes;
         room.hostRankedAgreed = hostWantsRanked;
         room.ranked = false;
@@ -340,6 +356,10 @@ public class PrivateRoom {
 
     public boolean isGuestReady() {
         return guestReady;
+    }
+
+    public RoomMode getMode() {
+        return mode;
     }
 
     public Integer getDurationMinutes() {

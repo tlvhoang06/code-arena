@@ -7,6 +7,7 @@ import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomKick;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.exception.UnauthenticatedPlayerException;
 import com.codearena.modules.match.queue.port.PlayerDirectory;
@@ -25,6 +26,8 @@ import com.codearena.modules.match.room.dto.RoomResponse;
 import com.codearena.modules.match.room.dto.RoomStartResponse;
 import com.codearena.modules.match.room.dto.RoomTopicPayloads;
 import com.codearena.modules.match.room.event.RoomTopicMessage;
+import com.codearena.modules.match.turnbased.TurnBasedEngine;
+import com.codearena.modules.match.turnbased.TurnBasedRules;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -53,7 +56,9 @@ import java.util.Optional;
  * <p><b>Start reuses the match engine.</b> The room creates a {@code PRIVATE_ROOM} match through
  * {@link Match#privateRoomStarted} (state machine of Task #19, Ready Check skipped because both players are
  * ready in the lobby); from then on the match is played, settled and ELO-rated (ranked rooms only) by the
- * engine, and {@code MatchFinalizer} moves the room to FINISHED when the match ends.
+ * engine, and {@code MatchFinalizer} moves the room to FINISHED when the match ends. A {@link RoomMode#TURN_BASED}
+ * room (Task #27) creates a {@code TURN_BASED} match instead and opens its first turn in the same transaction
+ * ({@link TurnBasedEngine#openFirstTurn}).
  *
  * <p><b>Room codes.</b> Every request that names an unknown code counts as a guess for
  * {@link RoomCodeGuessLimiter} (429 once over the limit). STOMP messages are published as
@@ -75,7 +80,6 @@ public class PrivateRoomService {
     static final String PLAYER_BUSY = "A player of this room already has an active match";
     static final String NO_PROBLEM = "No eligible problem is available for this match";
     static final String CODE_COLLISION = "Could not allocate a room code; please retry";
-    static final String TURN_BASED_UNSUPPORTED = "Room mode TURN_BASED is not supported yet";
 
     private final PrivateRoomRepository roomRepository;
     private final PrivateRoomKickRepository kickRepository;
@@ -85,6 +89,7 @@ public class PrivateRoomService {
     private final ProblemSelectorPort problemSelector;
     private final RoomCodeGenerator codeGenerator;
     private final RoomCodeGuessLimiter guessLimiter;
+    private final TurnBasedEngine turnEngine;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -98,10 +103,11 @@ public class PrivateRoomService {
             ProblemSelectorPort problemSelector,
             RoomCodeGenerator codeGenerator,
             RoomCodeGuessLimiter guessLimiter,
+            TurnBasedEngine turnEngine,
             ApplicationEventPublisher eventPublisher
     ) {
         this(roomRepository, kickRepository, matchRepository, queueRepository, playerDirectory, problemSelector,
-                codeGenerator, guessLimiter, eventPublisher, Clock.systemUTC());
+                codeGenerator, guessLimiter, turnEngine, eventPublisher, Clock.systemUTC());
     }
 
     PrivateRoomService(
@@ -113,6 +119,7 @@ public class PrivateRoomService {
             ProblemSelectorPort problemSelector,
             RoomCodeGenerator codeGenerator,
             RoomCodeGuessLimiter guessLimiter,
+            TurnBasedEngine turnEngine,
             ApplicationEventPublisher eventPublisher,
             Clock clock
     ) {
@@ -124,24 +131,27 @@ public class PrivateRoomService {
         this.problemSelector = problemSelector;
         this.codeGenerator = codeGenerator;
         this.guessLimiter = guessLimiter;
+        this.turnEngine = turnEngine;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
     /**
      * {@code POST /api/rooms} (7.3.1): a WAITING room hosted by the caller, with a fresh unique code. A user who
-     * is searching in the queue, has an active match or is already in a room gets 409.
+     * is searching in the queue, has an active match or is already in a room gets 409. A TURN_BASED room ignores
+     * {@code durationMinutes}: its length comes from the turn rules ({@link TurnBasedRules#MATCH_DURATION_MINUTES}).
      */
     @Transactional
     public RoomResponse create(long userId, CreateRoomRequest request) {
-        if (request.modeOrDefault() != RoomMode.SOLO) {
-            throw ApiException.badRequest(TURN_BASED_UNSUPPORTED);
-        }
         requireKnownPlayer(playerDirectory.lockPlayer(userId));
         Instant now = clock.instant();
         requireNotBusy(userId, now);
 
-        PrivateRoom room = PrivateRoom.open(newUniqueCode(), userId, request.durationOrDefault(),
+        RoomMode mode = request.modeOrDefault();
+        int durationMinutes = mode == RoomMode.TURN_BASED
+                ? TurnBasedRules.MATCH_DURATION_MINUTES
+                : request.durationOrDefault();
+        PrivateRoom room = PrivateRoom.open(newUniqueCode(), userId, mode, durationMinutes,
                 request.rankedRequested(), now);
         try {
             return RoomResponse.of(roomRepository.saveAndFlush(room));
@@ -263,10 +273,11 @@ public class PrivateRoomService {
     }
 
     /**
-     * {@code POST /api/rooms/{code}/start} (7.3.8), host only, room READY. Creates the IN_PROGRESS
-     * {@code PRIVATE_ROOM} match (problem chosen by Adaptive Problem Selection, ELO snapshot taken now,
-     * {@code is_ranked} from the room) and moves the room to IN_PROGRESS, in one transaction. No eligible
-     * problem → 409 and the room stays READY, so the host can try again.
+     * {@code POST /api/rooms/{code}/start} (7.3.8), host only, room READY. Creates the IN_PROGRESS match
+     * ({@code PRIVATE_ROOM} for a SOLO room, {@code TURN_BASED} with its randomly drawn first turn for a TURN_BASED
+     * room; problem chosen by Adaptive Problem Selection, ELO snapshot taken now, {@code is_ranked} from the room)
+     * and moves the room to IN_PROGRESS, in one transaction. No eligible problem → 409 and the room stays READY,
+     * so the host can try again.
      */
     @Transactional
     public RoomStartResponse start(String code, long userId, String clientIp) {
@@ -292,13 +303,17 @@ public class PrivateRoomService {
 
         Instant now = clock.instant();
         Match match = matchRepository.saveAndFlush(Match.privateRoomStarted(
-                room.getId(), hostId, hostElo, guestId, guestElo, room.isRanked(), room.durationSeconds(),
-                problemId, now));
+                room.getMode().matchMode(), room.getId(), hostId, hostElo, guestId, guestElo, room.isRanked(),
+                room.durationSeconds(), problemId, now));
         room.startMatch(now);
 
         eventPublisher.publishEvent(new MatchTopicMessage(match.getId(), MatchTopicPayloads.MATCH_STARTED,
                 new MatchTopicPayloads.MatchStarted(match.getId(), match.getProblemId(), match.getMode(),
                         match.getStartedAt(), match.serverEndTime(), match.getDurationSeconds())));
+        if (match.isTurnBased()) {
+            // After MATCH_STARTED, so clients hear "started" then "turn 1 is X's" (after-commit order = publish order).
+            turnEngine.openFirstTurn(match, now);
+        }
         publish(room, RoomTopicPayloads.ROOM_MATCH_STARTED, new RoomTopicPayloads.RoomMatchStarted(
                 room.getRoomCode(), match.getId(), match.getMode(), room.getStatus()));
         return RoomStartResponse.started(room.getRoomCode(), match.getId(), room.getStatus());

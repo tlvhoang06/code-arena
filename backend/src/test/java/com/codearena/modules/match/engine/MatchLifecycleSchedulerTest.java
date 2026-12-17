@@ -3,6 +3,7 @@ package com.codearena.modules.match.engine;
 import com.codearena.modules.match.engine.dto.MatchTopicPayloads;
 import com.codearena.modules.match.engine.event.MatchTopicMessage;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
@@ -28,9 +29,12 @@ import static com.codearena.modules.match.engine.EngineTestData.accepted;
 import static com.codearena.modules.match.engine.EngineTestData.clockAt;
 import static com.codearena.modules.match.engine.EngineTestData.directRetry;
 import static com.codearena.modules.match.engine.EngineTestData.inProgressMatch;
+import static com.codearena.modules.match.engine.EngineTestData.turnBasedMatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -47,6 +51,8 @@ class MatchLifecycleSchedulerTest {
     @Mock
     private MatchFinalizer matchFinalizer;
     @Mock
+    private TurnBasedPort turnBased;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private MatchPresenceTracker presenceTracker;
@@ -58,7 +64,7 @@ class MatchLifecycleSchedulerTest {
 
     private MatchLifecycleScheduler schedulerAt(Instant now) {
         return new MatchLifecycleScheduler(matchRepository, submissionLedger, matchFinalizer, directRetry(),
-                presenceTracker, eventPublisher, clockAt(now));
+                presenceTracker, turnBased, eventPublisher, clockAt(now));
     }
 
     @Test
@@ -159,5 +165,41 @@ class MatchLifecycleSchedulerTest {
                 .thenThrow(new IllegalStateException("db down"));
 
         assertThatCode(schedulerAt(NOW)::sweep).doesNotThrowAnyException();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Task #27: TURN_BASED matches are previewed by the turn engine
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void turnBasedMatchIsLockedOnlyWhenItsTurnMustChange() {
+        Instant now = NOW.plusSeconds(600);
+        Match changing = turnBasedMatch(NOW);
+        Match quiet = turnBasedMatch(NOW);
+        quiet.setId(43L);
+        when(matchRepository.findByStatusOrderByIdAsc(MatchStatus.IN_PROGRESS)).thenReturn(List.of(changing, quiet));
+        when(submissionLedger.findByMatches(List.of(MATCH_ID, 43L))).thenReturn(Map.of());
+        when(turnBased.preview(eq(changing), eq(List.of()), any(), any(), eq(now))).thenReturn(MatchDecision.nextTurn());
+        when(turnBased.preview(eq(quiet), eq(List.of()), any(), any(), eq(now))).thenReturn(MatchDecision.waitForJudge());
+        when(matchFinalizer.settle(MATCH_ID)).thenReturn(MatchDecision.nextTurn());
+
+        // A turn change is not a finished match.
+        assertThat(schedulerAt(now).settleRunningMatches()).isZero();
+
+        verify(matchFinalizer).settle(MATCH_ID);
+        verify(matchFinalizer, never()).settle(43L);
+    }
+
+    @Test
+    void turnBasedMatchDecidedByTheTurnEngineIsCountedAsFinished() {
+        Instant now = NOW.plusSeconds(600);
+        Match match = turnBasedMatch(NOW);
+        MatchDecision draw = MatchDecision.finish(MatchOutcome.DRAW, MatchFinishReason.BOTH_SKIPPED);
+        when(matchRepository.findByStatusOrderByIdAsc(MatchStatus.IN_PROGRESS)).thenReturn(List.of(match));
+        when(submissionLedger.findByMatches(List.of(MATCH_ID))).thenReturn(Map.of());
+        when(turnBased.preview(eq(match), eq(List.of()), any(), any(), eq(now))).thenReturn(draw);
+        when(matchFinalizer.settle(MATCH_ID)).thenReturn(draw);
+
+        assertThat(schedulerAt(now).settleRunningMatches()).isEqualTo(1);
     }
 }

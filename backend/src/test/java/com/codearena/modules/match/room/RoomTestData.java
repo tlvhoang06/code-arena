@@ -2,6 +2,7 @@ package com.codearena.modules.match.room;
 
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -46,6 +47,16 @@ final class RoomTestData {
     /** READY: guest joined and both players ready. */
     static PrivateRoom readyRoom() {
         PrivateRoom room = roomWithGuest();
+        room.setReady(HOST, true, NOW);
+        room.setReady(GUEST, true, NOW);
+        return room;
+    }
+
+    /** READY TURN_BASED room (Task #27): 60 minutes (6 turns × 10'), guest joined, both ready. */
+    static PrivateRoom readyTurnBasedRoom() {
+        PrivateRoom room = PrivateRoom.open(CODE, HOST, RoomMode.TURN_BASED, 60, false, NOW);
+        room.setId(ROOM_ID);
+        room.admitGuest(GUEST, NOW);
         room.setReady(HOST, true, NOW);
         room.setReady(GUEST, true, NOW);
         return room;

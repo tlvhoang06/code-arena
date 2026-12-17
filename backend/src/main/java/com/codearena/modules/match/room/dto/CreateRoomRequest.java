@@ -1,7 +1,7 @@
 package com.codearena.modules.match.room.dto;
 
 import com.codearena.modules.match.entity.PrivateRoom;
-import com.codearena.modules.match.room.RoomMode;
+import com.codearena.modules.match.entity.RoomMode;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -9,7 +9,8 @@ import jakarta.validation.constraints.Min;
 /**
  * Body of {@code POST /api/rooms} (api-contract 7.3.1). Every field is optional; the body itself may be omitted.
  *
- * @param durationMinutes 5–120, default 30
+ * @param durationMinutes 5–120, default 30; ignored by a {@code TURN_BASED} room, whose length is set by the turn
+ *                        rules (6 turns × 10 minutes)
  * @param isRanked        {@code true} records the host's consent to a ranked match; the room only becomes
  *                        ranked when the guest agrees too
  * @param mode            {@code SOLO} (default) | {@code TURN_BASED}; any other value is a 400

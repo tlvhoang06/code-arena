@@ -1,6 +1,6 @@
 # CodeArena — Đặc tả API Contract & WebSocket STOMP
 
-> **Phiên bản:** 1.4.0 (chốt Private Room — Task #21)  
+> **Phiên bản:** 1.5.0 (chốt Turn-based Battle — Task #27)  
 > **Người phụ trách (Task #4):** Trần Nam Việt — MSSV `24120155` — Competition Engine  
 > **Nhánh Git:** `docs/api-contract`  
 > **Nguồn sự thật:** `V2__init_core_schema.sql` > `docs/erd.md` > tài liệu này > Google Sheet phân công của nhóm > Proposal cũ.  
@@ -13,6 +13,8 @@
 > **Thay đổi so với 1.2.0 (Task #20):** làm rõ cách tính ELO khi chốt trận (mục 7.2.5): ELO đầu vào là giá trị đang lưu trong `users` (đọc dưới khóa dòng), `eloDelta` luôn bằng `eloAfter − eloBefore` (kể cả khi bị chặn ở 0), chính sách **retry tối đa 3 lần** chỉ cho lỗi CSDL tạm thời; `elo_history.created_at` = `matches.ended_at` (mục 7.2.6). Không đổi endpoint hay JSON.
 
 > **Thay đổi so với 1.3.0 (Task #21):** chốt hành vi Private Room (mục 7.3): `isRanked` khi tạo phòng chỉ ghi nhận đồng ý của Host; `mode = TURN_BASED` trả `400` cho tới Task #27 (chưa có cột `private_rooms.mode`); quy tắc **rate-limit chống dò mã phòng** (`429` + header `Retry-After`, áp dụng cho mọi endpoint nhận room code); join lại phòng mình đang là guest là no-op; rời phòng đã `FINISHED`/`CLOSED` là no-op; `start` khi hết đề phù hợp → `409` (phòng giữ `READY`); trận của phòng kết thúc **hoặc bị hủy** đều đưa phòng về `FINISHED`; trận tạo từ phòng **không** có Ready Check nên không phát `MATCH_READY_CHECK` (mục 9.2).
+
+> **Thay đổi so với 1.4.0 (Task #27):** hỗ trợ phòng `TURN_BASED` (migration `V6__add_private_room_mode.sql` thêm cột `private_rooms.mode`, mục 1.9; `durationMinutes` không áp dụng cho phòng `TURN_BASED`, luôn là `60`, mục 7.3.1); chốt luật Turn-based (mục 7.4): `ACCEPTED` trong lượt của mình → thắng ngay, tối đa **6 lượt** (hết lượt 6 không ai AC → Hòa `TIME_EXPIRED`), "cả hai cùng bỏ lượt" = lượt gần nhất của **mỗi** người đều `SKIPPED` → Hòa `BOTH_SKIPPED`, mỗi lượt nộp **một** bài (`SYSTEM_ERROR` không tính), chờ tối đa 15s bài nộp sát hạn lượt, các thông điệp `409` khi nộp sai lượt; `TURN_CHANGED` phát cả cho lượt 1 (`previousTurnStatus = null`); `GET /api/matches/{id}/turns` trả `currentTurn*`/`turnDeadline` = `null` khi trận đã kết thúc. Không đổi endpoint hay tên trường JSON.
 
 ---
 
@@ -193,7 +195,7 @@ Các điểm dưới đây là **giả định của hợp đồng API** mà `V2
 | Tách `/api/auth/logout` khỏi `permitAll` | Sửa `SecurityConfig` (mục 1.2) | #7 |
 | Cấp role `SETTER`/`ORGANIZER`/`ADMIN` | Seed Data / quản trị CSDL trực tiếp, không có endpoint (mục 1.3) | #6 |
 | `lastHeartbeatAt`, `tabLeftAt`, bộ đếm hết hạn | Lưu **in-memory** (`ConcurrentHashMap`) vì `V2` không có cột tương ứng (mục 7.2.3, 7.2.4). `consecutiveSkips*` **không lưu**, suy ra từ `match_turns` | #7–#10 |
-| `private_rooms.mode` (`SOLO` \| `TURN_BASED`) | `V2` **chưa có cột `mode`** cho `private_rooms` → cần một Flyway migration mới (số phiên bản theo quy ước của nhóm, Hoàng duyệt): `ALTER TABLE private_rooms ADD COLUMN mode VARCHAR(20) NOT NULL DEFAULT 'SOLO' CHECK (mode IN ('SOLO','TURN_BASED'))` (mục 7.3). **Task #21 chỉ hỗ trợ `SOLO`** (mọi phòng trả `mode = "SOLO"`, tạo phòng `TURN_BASED` → `400`); migration và phòng `TURN_BASED` thuộc Task #27 | #27 |
+| `private_rooms.mode` (`SOLO` \| `TURN_BASED`) | `V2` không có cột `mode` cho `private_rooms` → bổ sung bằng **`V6__add_private_room_mode.sql`** (Task #27, Hoàng duyệt): `mode VARCHAR(20) NOT NULL DEFAULT 'SOLO'` + `CONSTRAINT chk_private_rooms_mode CHECK (mode IN ('SOLO','TURN_BASED'))`. Phòng tạo trước V6 nhận `SOLO`. Đánh số `V6` (không phải `V3`) vì `V3`–`V5` từng được dùng cho seed (nay là `R__`), tránh xung đột lịch sử Flyway của CSDL đã chạy bản cũ (mục 7.3) | #27 |
 | `matchId` của queue đã ghép | `matchmaking_queue` ở `V2` **không có cột `match_id`**; BE suy ra `matchId` bằng cách tra bảng `matches` (trận `SOLO_RANKED` mới nhất của user có `created_at >= joined_at`) — không cần schema mới (mục 7.1) | #7–#10 |
 
 ---
@@ -1600,7 +1602,7 @@ Module `match` không gọi `go-judge` và không đọc Repository của module
 
 | Bước | Lời gọi | Ghi chú |
 | :---: | :--- | :--- |
-| 1 | `requireSubmittableProblem(matchId, userId)` → `problemId` | Gọi **trước** khi lưu submission. Ném sẵn lỗi chuẩn: `404` trận không tồn tại, `403` không phải người chơi, `409` trận không `IN_PROGRESS` hoặc đã hết giờ (`"Match time is over"`). Lượt Turn-based kiểm tra ở Task #27. |
+| 1 | `requireSubmittableProblem(matchId, userId)` → `problemId` | Gọi **trước** khi lưu submission. Ném sẵn lỗi chuẩn: `404` trận không tồn tại, `403` không phải người chơi, `409` trận không `IN_PROGRESS` hoặc đã hết giờ (`"Match time is over"`). Trận `TURN_BASED` thay mốc `serverEndTime` bằng hạn của **lượt hiện tại** và trả `409` nếu: không phải lượt của user (`"It is not your turn"`), lượt đã hết giờ (`"Your turn is over"`), user đã nộp trong lượt này (`"You already submitted in this turn"`, bài `SYSTEM_ERROR` không tính) — mục 7.4. |
 | 2 | `onSubmissionCreated(matchId, userId)` | Gọi **sau khi commit** submission → phát `OPPONENT_SUBMITTED` (không kèm mã nguồn, không kèm verdict). |
 | 3 | `onSubmissionJudged(matchId)` | Gọi **sau khi commit** verdict (`COMPLETED` hoặc `SYSTEM_ERROR`) → đánh giá lại trận theo mục 7.2.5. |
 
@@ -1656,7 +1658,7 @@ Tạo phòng riêng mới.
 }
 ```
 
-> Body có thể bỏ trống (dùng toàn bộ giá trị mặc định). `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`; `true` chỉ **ghi nhận đồng ý Ranked của Host** (`hostRankedAgreed = true`), phòng vẫn `isRanked = false` cho tới khi Guest cũng đồng ý (7.3.7). **`mode`**: `"SOLO"` \| `"TURN_BASED"`, mặc định `"SOLO"`; giá trị khác → `400`. **`TURN_BASED` → `400` (`"Room mode TURN_BASED is not supported yet"`) cho tới Task #27.**
+> Body có thể bỏ trống (dùng toàn bộ giá trị mặc định). `durationMinutes`: 5–120 (default: 30). `isRanked`: mặc định `false`; `true` chỉ **ghi nhận đồng ý Ranked của Host** (`hostRankedAgreed = true`), phòng vẫn `isRanked = false` cho tới khi Guest cũng đồng ý (7.3.7). **`mode`**: `"SOLO"` \| `"TURN_BASED"`, mặc định `"SOLO"`; giá trị khác → `400`. Mode lưu ở `private_rooms.mode` (V6) và không đổi trong suốt vòng đời phòng. **Phòng `TURN_BASED` bỏ qua `durationMinutes`** (vẫn phải nằm trong 5–120 nếu gửi): độ dài do luật lượt quyết định, luôn `durationMinutes = 60` (6 lượt × 10 phút, mục 7.4).
 >
 > **Ánh xạ sang `matches.mode`** khi Host `start`: `SOLO` → `PRIVATE_ROOM`; `TURN_BASED` → `TURN_BASED`.
 >
@@ -1694,7 +1696,7 @@ Tạo phòng riêng mới.
 
 | Mã HTTP | Điều kiện |
 | :---: | :--- |
-| `400` | `durationMinutes` ngoài 5–120, `mode` không hợp lệ, hoặc `mode = TURN_BASED` (chưa hỗ trợ) |
+| `400` | `durationMinutes` ngoài 5–120 hoặc `mode` không hợp lệ |
 | `409` | User đang `SEARCHING` trong queue (`"User is in matchmaking queue"`), có trận `READY`/`IN_PROGRESS` (`"User already has an active match"`), hoặc đang ở phòng khác (`"User is already in a private room"`) |
 
 ---
@@ -1927,7 +1929,7 @@ Host bắt đầu trận trong phòng.
 - **Điều kiện:** phòng phải đang ở trạng thái **`READY`** (đã đủ 2 người **và** cả `hostReady`, `guestReady` đều `true`). Phòng `WAITING` (thiếu người hoặc chưa ready hết) → `409 Conflict`.
 - **Hành vi server:**
   - Tạo bản ghi `matches`: `player_a_id = host`, `player_b_id = guest`, `private_room_id = room.id`, `is_ranked = room.is_ranked`, `duration_seconds = room.durationMinutes × 60`, `player_*_elo_before` = ELO hiện tại; **`mode` = `PRIVATE_ROOM` nếu `room.mode = SOLO`, `TURN_BASED` nếu `room.mode = TURN_BASED`**. Chọn đề theo Adaptive Problem Selection.
-  - Vì cả hai đã `ready` ở phòng chờ nên **bỏ qua Ready Check 15s**: trong cùng transaction `matches` đi qua `MATCHING` → `READY` → `IN_PROGRESS` (`player_a_ready = player_b_ready = true`, `started_at = now()`). Nếu `TURN_BASED`: tạo lượt đầu tiên ngẫu nhiên trong `match_turns` (xem 7.4).
+  - Vì cả hai đã `ready` ở phòng chờ nên **bỏ qua Ready Check 15s**: trong cùng transaction `matches` đi qua `MATCHING` → `READY` → `IN_PROGRESS` (`player_a_ready = player_b_ready = true`, `started_at = now()`). Nếu `TURN_BASED`: `duration_seconds = 3600` và tạo **lượt 1** trong `match_turns` cho một người chơi chọn ngẫu nhiên (`SecureRandom`), cùng transaction; sau commit phát `MATCH_STARTED` rồi `TURN_CHANGED` của lượt 1 (xem 7.4).
   - Phòng chuyển `READY` → `IN_PROGRESS`.
   - Không còn đề phù hợp (Adaptive Problem Selection trả rỗng) → `409` `"No eligible problem is available for this match"`, **không** tạo trận, phòng giữ `READY` để Host thử lại.
   - Phát `ROOM_MATCH_STARTED` qua STOMP `/topic/room/{roomCode}` và `MATCH_STARTED` qua `/topic/match/{matchId}` (sau commit). Client lấy `matchId` từ `ROOM_MATCH_STARTED`/response rồi subscribe `/topic/match/{matchId}` và gọi `GET /api/matches/{matchId}`.
@@ -2015,13 +2017,24 @@ Lấy danh sách lượt đấu Turn-based.
 **Giá trị `match_turns.status`:** `ACTIVE`, `SUBMITTED`, `SKIPPED`
 
 **Quy tắc Turn-based:**
-- Thứ tự lượt đầu: Random.
-- Timer: **10 phút** mỗi lượt (`deadline_at = started_at + 10 phút`).
-- Hết giờ lượt → tự chuyển lượt (ghi `status = 'SKIPPED'`).
-- Nộp bài (sau khi có kết quả chấm) → chuyển lượt (ghi `status = 'SUBMITTED'`).
-- Bỏ lượt **2 lần liên tiếp** của **cùng một người** → xử thua (`FORFEIT`).
-- **Cả hai cùng bỏ lượt** (mỗi người bỏ lượt liên tiếp) → Hòa (`DRAW`).
-- Server là nguồn sự thật về "lượt của ai". FE chỉ khóa/mở nút Submit; **server vẫn từ chối** submit sai lượt bằng **`409 Conflict`** (mã duy nhất cho tình huống này, đồng bộ với mục 6.1).
+- Cả trận dùng **một** đề (Adaptive Problem Selection); hai người **thay phiên** nộp bài, chỉ người giữ lượt `ACTIVE` được nộp.
+- Thứ tự lượt đầu: Random. Trận tối đa **6 lượt** (mỗi người 3 lượt).
+- Timer: **10 phút** mỗi lượt (`deadline_at = started_at + 10 phút`), lưu trong DB nên restart backend không làm mất lượt. Lượt kế tiếp bắt đầu ngay khi lượt trước đóng (`started_at` = thời điểm server chuyển lượt).
+- Mỗi lượt được nộp **một** bài. Bài `SYSTEM_ERROR` (máy chấm lỗi) **không tính**: người chơi được nộp lại trong cùng lượt.
+- Bài nộp trong lượt được chấm `ACCEPTED` → người đó **thắng ngay** (`PLAYER_A_WIN`/`PLAYER_B_WIN`, `reason = ACCEPTED_FIRST`), kể cả khi kết quả về sau hạn lượt (bài đã nộp đúng hạn).
+- Nộp bài và được chấm khác `ACCEPTED` → lượt đóng `SUBMITTED` ngay khi có kết quả, chuyển lượt.
+- Hết giờ lượt:
+  - bài nộp trước hạn còn `QUEUED`/`RUNNING` → chờ tối đa **15 giây** (timeout go-judge) sau hạn; quá mốc này lượt đóng `SUBMITTED`, kết quả về muộn bị bỏ qua;
+  - đã nộp nhưng chỉ toàn `SYSTEM_ERROR` → lượt đóng `SUBMITTED` (người chơi đã hành động, lỗi máy chấm không bị tính là bỏ lượt);
+  - không nộp gì → lượt đóng `SKIPPED` với `completed_at = deadline_at`.
+- Bỏ lượt **2 lần liên tiếp** của **cùng một người** (đếm theo `consecutiveSkips*`) → người đó thua (`FORFEIT_A`/`FORFEIT_B`, `reason = CONSECUTIVE_SKIPS`).
+- **Cả hai cùng bỏ lượt** = lượt gần nhất của **mỗi** người đều `SKIPPED` (`consecutiveSkipsPlayerA ≥ 1` **và** `consecutiveSkipsPlayerB ≥ 1`, tức hai lượt liền nhau đều bị bỏ) → Hòa (`DRAW`, `reason = BOTH_SKIPPED`). Vì lượt đi xen kẽ, một người chỉ có thể bỏ 2 lượt liên tiếp khi đối thủ đã nộp bài ở giữa.
+- Hết lượt thứ 6 mà không ai `ACCEPTED` (và không rơi vào hai luật trên) → Hòa (`DRAW`, `reason = TIME_EXPIRED`).
+- Rớt mạng / rời tab (mục 7.2.3, 7.2.4) áp dụng như trận 1vs1, **kể cả khi đang chờ lượt đối thủ**: client vẫn gửi heartbeat 10s/lần suốt trận.
+- `matches.duration_seconds = 3600` (6 × 10 phút) chỉ là mốc trần danh nghĩa; `serverEndTime` **không** dùng để kết thúc trận Turn-based, đồng hồ thật là `turnDeadline`.
+- Khi trận kết thúc vì lý do ngoài luật lượt (Admin `finish`), lượt đang `ACTIVE` được đóng: `SUBMITTED` nếu người giữ lượt đã nộp, ngược lại `SKIPPED`. Trận đã kết thúc không còn lượt `ACTIVE`; `currentTurnNumber`, `currentTurnUserId`, `turnDeadline` khi đó là `null`.
+- Server là nguồn sự thật về "lượt của ai". FE chỉ khóa/mở nút Submit; **server vẫn từ chối** submit sai lượt bằng **`409 Conflict`** (mã duy nhất cho tình huống này, đồng bộ với mục 6.1): `"It is not your turn"`, `"Your turn is over"`, `"You already submitted in this turn"`.
+- Mọi thay đổi lượt diễn ra dưới khóa dòng `matches` (cùng chỗ chốt trận, mục 7.2.5) nên lượt chỉ đóng/mở **đúng một lần** dù kết quả chấm và job quét hạn lượt tới cùng lúc; `UNIQUE (match_id, turn_number)` là lớp chặn cuối ở CSDL.
 
 **Lỗi nghiệp vụ:**
 
@@ -2394,6 +2407,8 @@ Trạng thái trận đấu, đồng hồ server, tiến độ đối thủ, chu
 > **`MATCH_READY_CHECK`:** trận tạo từ hàng chờ được báo qua `MATCH_FOUND` trên `/user/queue/matchmaking` (mục 9.5) vì lúc đó client chưa biết `matchId` để subscribe. Trận tạo từ Private Room **bỏ qua Ready Check** (cả hai đã ready ở phòng chờ, mục 7.3.8) nên cũng **không** phát sự kiện này; hiện chưa luồng nào phát `MATCH_READY_CHECK` (giữ lại cho luồng có Ready Check sau này).
 
 > **`TURN_CHANGED` khớp với ví dụ `GET /api/matches/{id}/turns` (mục 7.4.1):** trận `55`, lượt 2 của Player A (`1`) hết giờ `SKIPPED` lúc `05:28:30` → sang lượt 3 của Player B (`2`), `turnDeadline = turnStartedAt + 10 phút = 05:38:30`.
+>
+> **`TURN_CHANGED` của lượt 1:** phát ngay sau `MATCH_STARTED` khi phòng `TURN_BASED` bắt đầu, với `turnNumber = 1`, `previousTurnStatus = null`, `consecutiveSkipsPlayerA = consecutiveSkipsPlayerB = 0`. Lượt cuối cùng của trận (thắng bằng AC, xử thua, hòa) **không** phát `TURN_CHANGED`: client nhận `MATCH_FINISHED`. Với trận `TURN_BASED`, `serverEndTime` trong `MATCH_STARTED` chỉ là mốc trần danh nghĩa (mục 7.4); client đếm ngược theo `turnDeadline`.
 >
 > **`MATCH_FINISHED`:** `eloChanges` là `null` với trận Unranked. Ví dụ ELO khớp mục 7.2.5 (`1350` thắng `1280` ⇒ `+13` / `−13`, `K = 32`).
 

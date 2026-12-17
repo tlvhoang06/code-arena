@@ -33,13 +33,6 @@ import java.time.Instant;
 @Service
 public class MatchmakingQueueService {
 
-    /**
-     * {@code private_rooms.mode} does not exist in V2 and Task #21 only supports SOLO rooms. Task #27 adds the
-     * column, defaulting to SOLO, in the next free Flyway version (V6+ per the team's numbering, not V3; see
-     * api-contract 1.9) together with TURN_BASED rooms.
-     */
-    static final String DEFAULT_ROOM_MODE = "SOLO";
-
     private static final Logger log = LoggerFactory.getLogger(MatchmakingQueueService.class);
 
     private final QueueRegistrar queueRegistrar;
@@ -219,7 +212,7 @@ public class MatchmakingQueueService {
                 room.getRoomCode(),
                 room.isHost(userId) ? "HOST" : "GUEST",
                 room.getStatus(),
-                DEFAULT_ROOM_MODE,
+                room.getMode().name(),
                 matchId
         );
     }

@@ -5,6 +5,7 @@ import com.codearena.modules.match.engine.dto.MatchTopicPayloads;
 import com.codearena.modules.match.engine.event.MatchTopicMessage;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
 import com.codearena.modules.match.engine.port.MatchSubmissionRecord.JudgeState;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.repository.MatchRepository;
@@ -33,9 +34,11 @@ import static com.codearena.modules.match.engine.EngineTestData.inProgressMatch;
 import static com.codearena.modules.match.engine.EngineTestData.pending;
 import static com.codearena.modules.match.engine.EngineTestData.readyMatch;
 import static com.codearena.modules.match.engine.EngineTestData.rejected;
+import static com.codearena.modules.match.engine.EngineTestData.turnBasedMatch;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -51,11 +54,13 @@ class MatchSubmissionHandlerTest {
     @Mock
     private MatchFinalizer matchFinalizer;
     @Mock
+    private TurnBasedPort turnBased;
+    @Mock
     private ApplicationEventPublisher eventPublisher;
 
     private MatchSubmissionHandler handlerAt(Instant now) {
         return new MatchSubmissionHandler(matchRepository, submissionLedger, matchFinalizer, directRetry(),
-                eventPublisher, clockAt(now));
+                turnBased, eventPublisher, clockAt(now));
     }
 
     @Test
@@ -148,5 +153,50 @@ class MatchSubmissionHandlerTest {
 
         assertThatThrownBy(() -> handlerAt(NOW).requireSubmittableProblem(MATCH_ID, PLAYER_A))
                 .isInstanceOf(MatchConflictException.class);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Task #27: turn order of TURN_BASED matches
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void turnBasedSubmissionMustPassTheTurnCheck() {
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+        Instant now = NOW.plusSeconds(60);
+
+        assertThat(handlerAt(now).requireSubmittableProblem(MATCH_ID, PLAYER_A)).isEqualTo(PROBLEM_ID);
+
+        verify(turnBased).requireTurnOf(match, PLAYER_A, now);
+    }
+
+    @Test
+    void wrongTurnIsAConflictFromTheTurnEngine() {
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+        Instant now = NOW.plusSeconds(60);
+        doThrow(new MatchConflictException("It is not your turn")).when(turnBased).requireTurnOf(match, PLAYER_B, now);
+
+        assertThatThrownBy(() -> handlerAt(now).requireSubmittableProblem(MATCH_ID, PLAYER_B))
+                .isInstanceOf(MatchConflictException.class)
+                .hasMessage("It is not your turn");
+    }
+
+    @Test
+    void theNominalEndDoesNotCloseATurnBasedMatch() {
+        // The last turn may end a little after started_at + 60' (judge waits): the turn deadline governs.
+        Match match = turnBasedMatch(NOW);
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(match));
+
+        assertThat(handlerAt(NOW.plusSeconds(3650)).requireSubmittableProblem(MATCH_ID, PLAYER_A)).isEqualTo(PROBLEM_ID);
+    }
+
+    @Test
+    void oneVersusOneSubmissionsSkipTheTurnCheck() {
+        when(matchRepository.findById(MATCH_ID)).thenReturn(Optional.of(inProgressMatch(NOW)));
+
+        handlerAt(NOW.plusSeconds(60)).requireSubmittableProblem(MATCH_ID, PLAYER_A);
+
+        verifyNoInteractions(turnBased);
     }
 }

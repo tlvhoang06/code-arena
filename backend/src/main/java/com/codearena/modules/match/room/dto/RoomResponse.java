@@ -2,14 +2,14 @@ package com.codearena.modules.match.room.dto;
 
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
-import com.codearena.modules.match.room.RoomMode;
+import com.codearena.modules.match.entity.RoomMode;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
 
 /**
  * Full room object of {@code POST /api/rooms}, {@code GET /api/rooms/{code}} and {@code POST /api/rooms/join}
- * (api-contract 7.3.1). {@code mode} is always {@code SOLO} until {@code private_rooms.mode} exists (Task #27).
+ * (api-contract 7.3.1). {@code mode} is the stored {@code private_rooms.mode} (V6, Task #27).
  */
 public record RoomResponse(
         Long id,
@@ -34,7 +34,7 @@ public record RoomResponse(
                 room.getRoomCode(),
                 room.getHostId(),
                 room.getGuestId(),
-                RoomMode.SOLO,
+                room.getMode(),
                 room.isRanked(),
                 room.isHostRankedAgreed(),
                 room.isGuestRankedAgreed(),

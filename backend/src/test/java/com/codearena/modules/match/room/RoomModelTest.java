@@ -2,6 +2,7 @@ package com.codearena.modules.match.room;
 
 import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.PrivateRoomKick;
+import com.codearena.modules.match.entity.RoomMode;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

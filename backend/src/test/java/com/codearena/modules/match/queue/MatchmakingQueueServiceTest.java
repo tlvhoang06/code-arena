@@ -7,6 +7,7 @@ import com.codearena.modules.match.entity.MatchmakingQueueEntry;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
 import com.codearena.modules.match.entity.QueueStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.queue.dto.ActiveSessionResponse;
 import com.codearena.modules.match.queue.dto.OpponentView;
@@ -349,6 +350,15 @@ class MatchmakingQueueServiceTest {
             assertThat(active.room().status()).isEqualTo(PrivateRoomStatus.WAITING);
             assertThat(active.room().mode()).isEqualTo("SOLO");
             assertThat(active.room().matchId()).isNull();
+        }
+
+        @Test
+        void reportsTheStoredModeOfATurnBasedRoom() {
+            when(matchRepository.findActiveMatchOf(USER_ID)).thenReturn(Optional.empty());
+            when(privateRoomRepository.findActiveRoomOf(USER_ID)).thenReturn(Optional.of(
+                    PrivateRoom.open("A3B7K9", USER_ID, RoomMode.TURN_BASED, 60, false, NOW)));
+
+            assertThat(service.getActive(USER_ID).room().mode()).isEqualTo("TURN_BASED");
         }
 
         @Test

@@ -7,6 +7,8 @@ import com.codearena.modules.match.engine.event.MatchTopicMessage;
 import com.codearena.modules.match.engine.port.EloSettlementPort;
 import com.codearena.modules.match.engine.port.EloSettlementPort.EloSettlement;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
+import com.codearena.modules.match.engine.port.MatchSubmissionRecord;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 /**
  * The only place where a match reaches a terminal status (FINISHED or CANCELLED).
@@ -35,6 +38,10 @@ import java.time.Instant;
  * <p><b>Decide under the lock.</b> {@link #settle} recomputes the {@link MatchArbiter} decision after the
  * lock is taken, with fresh submissions, instead of trusting a decision computed before: a verdict may
  * have arrived in between.
+ *
+ * <p><b>Turn-based (Task #27).</b> A TURN_BASED match is decided by the {@link TurnBasedPort} instead of
+ * {@link MatchArbiter}, under the same lock and in the same transaction: a turn change and the end of the match
+ * can never interleave with another event on the match.
  *
  * <p><b>After commit only.</b> {@code MATCH_FINISHED}/{@code MATCH_CANCELLED} are published as
  * {@link MatchTopicMessage}s, which {@link MatchTopicPublisher} sends after commit.
@@ -51,6 +58,7 @@ public class MatchFinalizer {
     private final MatchSubmissionLedger submissionLedger;
     private final MatchPresenceTracker presenceTracker;
     private final ObjectProvider<EloSettlementPort> eloSettlement;
+    private final TurnBasedPort turnBased;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -61,9 +69,10 @@ public class MatchFinalizer {
             MatchSubmissionLedger submissionLedger,
             MatchPresenceTracker presenceTracker,
             ObjectProvider<EloSettlementPort> eloSettlement,
+            TurnBasedPort turnBased,
             ApplicationEventPublisher eventPublisher
     ) {
-        this(matchRepository, privateRoomRepository, submissionLedger, presenceTracker, eloSettlement,
+        this(matchRepository, privateRoomRepository, submissionLedger, presenceTracker, eloSettlement, turnBased,
                 eventPublisher, Clock.systemUTC());
     }
 
@@ -73,6 +82,7 @@ public class MatchFinalizer {
             MatchSubmissionLedger submissionLedger,
             MatchPresenceTracker presenceTracker,
             ObjectProvider<EloSettlementPort> eloSettlement,
+            TurnBasedPort turnBased,
             ApplicationEventPublisher eventPublisher,
             Clock clock
     ) {
@@ -81,13 +91,15 @@ public class MatchFinalizer {
         this.submissionLedger = submissionLedger;
         this.presenceTracker = presenceTracker;
         this.eloSettlement = eloSettlement;
+        this.turnBased = turnBased;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
     /**
-     * Decides an IN_PROGRESS match and finishes it if a result is known. Safe to call any number of times
-     * and concurrently: a match that is missing, not started or already completed is left untouched.
+     * Decides an IN_PROGRESS match and finishes it if a result is known; for a TURN_BASED match this also
+     * moves to the next turn when the current one is over. Safe to call any number of times and concurrently:
+     * a match that is missing, not started or already completed is left untouched.
      *
      * @return the decision taken under the lock; {@link MatchDecision#keepPlaying()} when the match is not
      *         IN_PROGRESS
@@ -99,13 +111,12 @@ public class MatchFinalizer {
             return MatchDecision.keepPlaying();
         }
         Instant now = clock.instant();
-        MatchDecision decision = MatchArbiter.decide(
-                match,
-                submissionLedger.findByMatch(matchId),
-                presenceTracker.forfeitDeadline(match, match.getPlayerAId()),
-                presenceTracker.forfeitDeadline(match, match.getPlayerBId()),
-                now
-        );
+        List<MatchSubmissionRecord> submissions = submissionLedger.findByMatch(matchId);
+        ForfeitDeadline deadlineA = presenceTracker.forfeitDeadline(match, match.getPlayerAId());
+        ForfeitDeadline deadlineB = presenceTracker.forfeitDeadline(match, match.getPlayerBId());
+        MatchDecision decision = match.isTurnBased()
+                ? turnBased.advance(match, submissions, deadlineA, deadlineB, now)
+                : MatchArbiter.decide(match, submissions, deadlineA, deadlineB, now);
         if (decision.isFinish()) {
             complete(match, decision.outcome(), decision.reason(), now);
         }
@@ -159,6 +170,7 @@ public class MatchFinalizer {
      */
     void cancel(Match match, MatchCancelReason reason, Instant now) {
         match.cancel(now);
+        closeOpenTurn(match, now);
         releasePrivateRoom(match, now);
         presenceTracker.forget(match.getId());
         eventPublisher.publishEvent(new MatchTopicMessage(match.getId(), MatchTopicPayloads.MATCH_CANCELLED,
@@ -171,6 +183,7 @@ public class MatchFinalizer {
      */
     private EloSettlement complete(Match match, MatchOutcome outcome, MatchFinishReason reason, Instant now) {
         match.finish(outcome, now);
+        closeOpenTurn(match, now);
 
         EloSettlement elo = null;
         if (match.isRanked()) {
@@ -187,6 +200,13 @@ public class MatchFinalizer {
                 new MatchTopicPayloads.MatchFinished(match.getId(), match.getStatus(), match.getOutcome(),
                         match.getWinnerId(), reason, elo)));
         return elo;
+    }
+
+    /** A TURN_BASED match that ends keeps no ACTIVE turn (no-op if {@link TurnBasedPort#advance} closed it). */
+    private void closeOpenTurn(Match match, Instant now) {
+        if (match.isTurnBased()) {
+            turnBased.closeOpenTurn(match, now);
+        }
     }
 
     /**

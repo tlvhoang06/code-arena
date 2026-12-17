@@ -20,17 +20,22 @@ public interface MatchSubmissionGateway {
     /**
      * Checks that {@code userId} may submit to {@code matchId} right now.
      *
-     * <p>Turn order of TURN_BASED matches (409 on the wrong turn) is not checked yet: it belongs to Task #27.
+     * <p>In a TURN_BASED match (Task #27) the caller must also be the player of the current turn, before its
+     * deadline, with no submission of that turn yet (a SYSTEM_ERROR does not count): otherwise 409.
      *
      * @return the problem id of the match, to store on the submission
      * @throws com.codearena.common.api.ApiException 404 unknown match, 403 not a player of the match,
-     *                                               409 match not IN_PROGRESS or its time is over
+     *                                               409 match not IN_PROGRESS, its time is over, or (TURN_BASED)
+     *                                               not the caller's turn / turn over / already submitted
      */
     long requireSubmittableProblem(long matchId, long userId);
 
     /** Tells the opponent that {@code userId} submitted ({@code OPPONENT_SUBMITTED}, no code, no verdict). */
     void onSubmissionCreated(long matchId, long userId);
 
-    /** A submission of the match got its verdict: decide the match if possible (GĐ-02). */
+    /**
+     * A submission of the match got its verdict: decide the match if possible (GĐ-02); in a TURN_BASED match a
+     * verdict other than ACCEPTED ends the turn.
+     */
     void onSubmissionJudged(long matchId);
 }

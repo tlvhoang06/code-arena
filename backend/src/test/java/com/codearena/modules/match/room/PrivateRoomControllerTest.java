@@ -2,6 +2,7 @@ package com.codearena.modules.match.room;
 
 import com.codearena.common.api.ApiException;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.exception.RoomCodeGuessLimitException;
 import com.codearena.modules.match.room.dto.CreateRoomRequest;

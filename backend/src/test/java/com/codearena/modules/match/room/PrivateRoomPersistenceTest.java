@@ -1,15 +1,20 @@
 package com.codearena.modules.match.room;
 
 import com.codearena.common.api.ApiException;
+import com.codearena.modules.match.engine.adapter.JdbcMatchSubmissionLedger;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.MatchStatus;
+import com.codearena.modules.match.entity.MatchTurn;
+import com.codearena.modules.match.entity.MatchTurnStatus;
 import com.codearena.modules.match.entity.MatchmakingQueueEntry;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import com.codearena.modules.match.queue.adapter.JdbcPlayerDirectory;
 import com.codearena.modules.match.repository.MatchRepository;
+import com.codearena.modules.match.repository.MatchTurnRepository;
 import com.codearena.modules.match.repository.MatchmakingQueueRepository;
 import com.codearena.modules.match.repository.PrivateRoomKickRepository;
 import com.codearena.modules.match.repository.PrivateRoomRepository;
@@ -18,6 +23,8 @@ import com.codearena.modules.match.room.dto.RoomResponse;
 import com.codearena.modules.match.room.dto.RoomStartResponse;
 import com.codearena.modules.match.selector.AdaptiveProblemSelector;
 import com.codearena.modules.match.selector.adapter.JdbcProblemCatalog;
+import com.codearena.modules.match.turnbased.TurnBasedEngine;
+import com.codearena.modules.match.turnbased.TurnBasedRules;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,11 +33,13 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static com.codearena.modules.match.room.RoomTestData.IP;
@@ -42,7 +51,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * Private Room flows against the real {@code V2__init_core_schema.sql} + seed data (Flyway on H2 in PostgreSQL
  * mode, Hibernate {@code ddl-auto=validate}): the entity mappings (incl. the composite key of
  * {@code private_room_kicked_users}), the row-lock and idle queries, the {@code users} row lock, and a full
- * create → join → consent → ready → start flow whose {@code matches} row must satisfy every CHECK of V2.
+ * create → join → consent → ready → start flow whose {@code matches} row must satisfy every CHECK of V2, and the
+ * {@code private_rooms.mode} column of V6 with the start of a TURN_BASED room (Task #27).
  */
 @DataJpaTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:private_room_persistence;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
@@ -54,7 +64,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.jpa.hibernate.ddl-auto=validate"
 })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({JdbcPlayerDirectory.class, JdbcProblemCatalog.class, AdaptiveProblemSelector.class})
+@Import({JdbcPlayerDirectory.class, JdbcProblemCatalog.class, AdaptiveProblemSelector.class,
+        JdbcMatchSubmissionLedger.class})
 class PrivateRoomPersistenceTest {
 
     private static final Instant T0 = Instant.parse("2026-11-30T05:22:00Z");
@@ -71,6 +82,10 @@ class PrivateRoomPersistenceTest {
     private JdbcPlayerDirectory playerDirectory;
     @Autowired
     private AdaptiveProblemSelector problemSelector;
+    @Autowired
+    private MatchTurnRepository turnRepository;
+    @Autowired
+    private JdbcMatchSubmissionLedger submissionLedger;
     @Autowired
     private ApplicationEventPublisher eventPublisher;
     @Autowired
@@ -100,7 +115,8 @@ class PrivateRoomPersistenceTest {
 
     private PrivateRoomService serviceAt(Instant now) {
         return new PrivateRoomService(roomRepository, kickRepository, matchRepository, queueRepository,
-                playerDirectory, problemSelector, new RoomCodeGenerator(), guessLimiter, eventPublisher, clockAt(now));
+                playerDirectory, problemSelector, new RoomCodeGenerator(), guessLimiter,
+                new TurnBasedEngine(turnRepository, submissionLedger, eventPublisher), eventPublisher, clockAt(now));
     }
 
     private void flushAndClear() {
@@ -232,5 +248,55 @@ class PrivateRoomPersistenceTest {
         assertThatThrownBy(() -> serviceAt(T0).get("ZZZZZZ", coderA, IP))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Task #27: private_rooms.mode (V6) and TURN_BASED rooms
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void v6ModeColumnDefaultsToSoloAndOnlyAcceptsKnownModes() {
+        jdbc.update("INSERT INTO private_rooms (room_code, host_id) VALUES ('MODE22', ?)", coderA);
+        assertThat(jdbc.queryForObject("SELECT mode FROM private_rooms WHERE room_code = 'MODE22'", String.class))
+                .isEqualTo("SOLO");
+
+        assertThatThrownBy(() -> jdbc.update(
+                "INSERT INTO private_rooms (room_code, host_id, mode) VALUES ('MODE33', ?, 'TEAM')", coderB))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void turnBasedRoomStartsATurnBasedMatchWithItsFirstTurnInTheSameTransaction() {
+        RoomResponse created = serviceAt(T0).create(coderA, new CreateRoomRequest(15, false, RoomMode.TURN_BASED));
+        String code = created.roomCode();
+        assertThat(created.mode()).isEqualTo(RoomMode.TURN_BASED);
+        serviceAt(T0.plusSeconds(10)).join(code, coderB, IP);
+        serviceAt(T0.plusSeconds(20)).ready(code, coderA, IP, true);
+        serviceAt(T0.plusSeconds(21)).ready(code, coderB, IP, true);
+        flushAndClear();
+
+        RoomStartResponse started = serviceAt(T0.plusSeconds(30)).start(code, coderA, IP);
+        flushAndClear();
+
+        PrivateRoom room = roomRepository.findByRoomCode(code).orElseThrow();
+        assertThat(room.getMode()).isEqualTo(RoomMode.TURN_BASED);
+        assertThat(room.getDurationMinutes()).isEqualTo(TurnBasedRules.MATCH_DURATION_MINUTES);
+        assertThat(jdbc.queryForObject("SELECT mode FROM private_rooms WHERE room_code = ?", String.class, code))
+                .isEqualTo("TURN_BASED");
+
+        Match match = matchRepository.findById(started.matchId()).orElseThrow();
+        assertThat(match.getMode()).isEqualTo(MatchMode.TURN_BASED);
+        assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
+        assertThat(match.getDurationSeconds()).isEqualTo(TurnBasedRules.MATCH_DURATION_SECONDS);
+
+        List<MatchTurn> turns = turnRepository.findByMatchIdOrderByTurnNumberAsc(match.getId());
+        assertThat(turns).singleElement().satisfies(turn -> {
+            assertThat(turn.getTurnNumber()).isEqualTo(1);
+            assertThat(turn.getPlayerId()).isIn(coderA, coderB);
+            assertThat(turn.getStatus()).isEqualTo(MatchTurnStatus.ACTIVE);
+            assertThat(turn.getStartedAt()).isEqualTo(T0.plusSeconds(30));
+            assertThat(turn.getDeadlineAt()).isEqualTo(T0.plusSeconds(30).plus(TurnBasedRules.TURN_DURATION));
+            assertThat(turn.getCompletedAt()).isNull();
+        });
     }
 }

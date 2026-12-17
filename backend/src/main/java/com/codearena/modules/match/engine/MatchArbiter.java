@@ -105,7 +105,14 @@ public final class MatchArbiter {
                 MatchOutcome.winOf(match, accepted.userId()), MatchFinishReason.ACCEPTED_FIRST));
     }
 
-    private static Optional<MatchDecision> decideByForfeit(
+    /**
+     * Forfeit rule (GĐ-01) on its own, shared with the turn-based referee (Task #27): a player whose deadline
+     * passed before {@code end} loses; both → the earlier deadline loses, the same instant is a draw
+     * ({@code BOTH_DISCONNECTED}).
+     *
+     * @param end deadlines at or after this instant do not count (pass {@link Instant#MAX} for "no end")
+     */
+    public static Optional<MatchDecision> decideByForfeit(
             ForfeitDeadline deadlineA,
             ForfeitDeadline deadlineB,
             Instant end,

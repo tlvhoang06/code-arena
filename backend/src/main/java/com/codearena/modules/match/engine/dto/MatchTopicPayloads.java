@@ -6,6 +6,7 @@ import com.codearena.modules.match.engine.port.EloSettlementPort.EloSettlement;
 import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.MatchOutcome;
 import com.codearena.modules.match.entity.MatchStatus;
+import com.codearena.modules.match.entity.MatchTurnStatus;
 
 import java.time.Instant;
 
@@ -22,6 +23,7 @@ public final class MatchTopicPayloads {
     public static final String OPPONENT_SUBMITTED = "OPPONENT_SUBMITTED";
     public static final String OPPONENT_DISCONNECTED = "OPPONENT_DISCONNECTED";
     public static final String TAB_LEAVE_WARNING = "TAB_LEAVE_WARNING";
+    public static final String TURN_CHANGED = "TURN_CHANGED";
 
     private MatchTopicPayloads() {
     }
@@ -61,5 +63,21 @@ public final class MatchTopicPayloads {
     }
 
     public record TabLeaveWarning(Long matchId, Long userId, Instant warningDeadline) {
+    }
+
+    /**
+     * A new turn of a TURN_BASED match started (Task #27, api-contract 7.4 / 9.2). {@code previousTurnStatus} is
+     * how the previous turn ended ({@code null} for turn 1); the skip counters follow the rule of 7.4.1.
+     */
+    public record TurnChanged(
+            Long matchId,
+            int turnNumber,
+            Long currentTurnUserId,
+            Instant turnStartedAt,
+            Instant turnDeadline,
+            MatchTurnStatus previousTurnStatus,
+            int consecutiveSkipsPlayerA,
+            int consecutiveSkipsPlayerB
+    ) {
     }
 }

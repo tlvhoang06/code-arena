@@ -6,6 +6,7 @@ import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.MatchStatus;
 import com.codearena.modules.match.entity.PrivateRoom;
 import com.codearena.modules.match.entity.PrivateRoomStatus;
+import com.codearena.modules.match.entity.RoomMode;
 import com.codearena.modules.match.exception.MatchConflictException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,22 @@ class PrivateRoomStateMachineTest {
             assertThat(room.isHostReady()).isFalse();
             assertThat(room.getLastActivityAt()).isEqualTo(NOW);
             assertThat(room.getCreatedAt()).isEqualTo(NOW);
+            assertThat(room.getMode()).isEqualTo(RoomMode.SOLO);
+        }
+
+        @Test
+        void turnBasedRoomKeepsItsMode() {
+            PrivateRoom room = PrivateRoom.open(CODE, HOST, RoomMode.TURN_BASED, 60, false, NOW);
+
+            assertThat(room.getMode()).isEqualTo(RoomMode.TURN_BASED);
+            assertThat(room.getDurationMinutes()).isEqualTo(60);
+            assertThat(new PrivateRoom(CODE, HOST, NOW).getMode()).isEqualTo(RoomMode.SOLO);
+        }
+
+        @Test
+        void aRoomNeedsAMode() {
+            assertThatThrownBy(() -> PrivateRoom.open(CODE, HOST, null, 30, false, NOW))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
 
         @Test
@@ -379,6 +396,22 @@ class PrivateRoomStateMachineTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> Match.privateRoomStarted(ROOM_ID, HOST, 1200, GUEST, 1240, false, 0, 5L, NOW))
                     .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> Match.privateRoomStarted(MatchMode.SOLO_RANKED, ROOM_ID, HOST, 1200, GUEST, 1240,
+                    false, 1800, 5L, NOW)).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        void turnBasedRoomGivesATurnBasedMatchOnTheSameStateMachine() {
+            Match match = Match.privateRoomStarted(MatchMode.TURN_BASED, ROOM_ID, HOST, 1200, GUEST, 1240, true, 3600,
+                    5L, NOW);
+
+            assertThat(match.getMode()).isEqualTo(MatchMode.TURN_BASED);
+            assertThat(match.isTurnBased()).isTrue();
+            assertThat(match.getStatus()).isEqualTo(MatchStatus.IN_PROGRESS);
+            assertThat(match.isRanked()).isTrue();
+            assertThat(match.getDurationSeconds()).isEqualTo(3600);
+            assertThat(Match.privateRoomStarted(ROOM_ID, HOST, 1200, GUEST, 1240, true, 3600, 5L, NOW).isTurnBased())
+                    .isFalse();
         }
     }
 }

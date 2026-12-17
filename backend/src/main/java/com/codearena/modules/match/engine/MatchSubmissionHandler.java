@@ -3,6 +3,7 @@ package com.codearena.modules.match.engine;
 import com.codearena.modules.match.engine.dto.MatchTopicPayloads;
 import com.codearena.modules.match.engine.event.MatchTopicMessage;
 import com.codearena.modules.match.engine.port.MatchSubmissionLedger;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchStatus;
 import com.codearena.modules.match.exception.MatchConflictException;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.Instant;
 
 /**
  * Implementation of {@link MatchSubmissionGateway}.
@@ -31,6 +33,7 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
     private final MatchSubmissionLedger submissionLedger;
     private final MatchFinalizer matchFinalizer;
     private final TransientFailureRetry retry;
+    private final TurnBasedPort turnBased;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
@@ -40,9 +43,10 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
             TransientFailureRetry retry,
+            TurnBasedPort turnBased,
             ApplicationEventPublisher eventPublisher
     ) {
-        this(matchRepository, submissionLedger, matchFinalizer, retry, eventPublisher, Clock.systemUTC());
+        this(matchRepository, submissionLedger, matchFinalizer, retry, turnBased, eventPublisher, Clock.systemUTC());
     }
 
     MatchSubmissionHandler(
@@ -50,6 +54,7 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
             MatchSubmissionLedger submissionLedger,
             MatchFinalizer matchFinalizer,
             TransientFailureRetry retry,
+            TurnBasedPort turnBased,
             ApplicationEventPublisher eventPublisher,
             Clock clock
     ) {
@@ -57,6 +62,7 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
         this.submissionLedger = submissionLedger;
         this.matchFinalizer = matchFinalizer;
         this.retry = retry;
+        this.turnBased = turnBased;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
@@ -71,8 +77,12 @@ public class MatchSubmissionHandler implements MatchSubmissionGateway {
         if (match.getStatus() != MatchStatus.IN_PROGRESS || match.getProblemId() == null) {
             throw new MatchConflictException(MatchLifecycleService.NOT_IN_PROGRESS);
         }
-        // A submission made after the end does not count (MatchArbiter); refuse it up front.
-        if (!clock.instant().isBefore(match.serverEndTime())) {
+        Instant now = clock.instant();
+        if (match.isTurnBased()) {
+            // The clock of a TURN_BASED match is the deadline of the current turn, not serverEndTime (Task #27).
+            turnBased.requireTurnOf(match, userId, now);
+        } else if (!now.isBefore(match.serverEndTime())) {
+            // A submission made after the end does not count (MatchArbiter); refuse it up front.
             throw new MatchConflictException(MATCH_TIME_OVER);
         }
         return match.getProblemId();

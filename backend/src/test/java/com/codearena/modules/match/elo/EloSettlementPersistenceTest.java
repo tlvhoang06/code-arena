@@ -11,6 +11,7 @@ import com.codearena.modules.match.engine.MatchPresenceTracker;
 import com.codearena.modules.match.engine.adapter.JdbcMatchSubmissionLedger;
 import com.codearena.modules.match.engine.dto.FinishResponse;
 import com.codearena.modules.match.engine.port.EloSettlementPort;
+import com.codearena.modules.match.engine.port.TurnBasedPort;
 import com.codearena.modules.match.entity.EloHistory;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchOutcome;
@@ -88,7 +89,7 @@ class EloSettlementPersistenceTest {
         ObjectProvider<EloSettlementPort> elo = mock(ObjectProvider.class);
         when(elo.getIfAvailable()).thenReturn(new EloSettlementService(ratingStore, eloHistoryRepository));
         finalizer = new MatchFinalizer(matchRepository, privateRoomRepository, ledger, new MatchPresenceTracker(),
-                elo, eventPublisher);
+                elo, mock(TurnBasedPort.class), eventPublisher);
         coderA = userId("coder_a");
         coderB = userId("coder_b");
     }
