@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -55,13 +56,19 @@ public class ContestLeaderboardService implements ContestLeaderboardPort {
     }
 
     @Override
-    @Transactional
     public void publishScoreUpdate(long contestId, long userId, Integer previousRank) {
+        // Defer all snapshot queries to AFTER_COMMIT so concurrent score updates are committed first
+        // and any query error in notification building can never mark the caller's transaction rollback-only.
+        eventPublisher.publishEvent(new ContestLeaderboardUpdatedEvent(contestId, userId, previousRank));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public Optional<ContestLeaderboardUpdated> buildUpdatePayload(long contestId, long userId, Integer previousRank) {
         Optional<ContestLeaderboardItemResponse> updatedStanding = query.findParticipantStanding(contestId, userId);
         if (updatedStanding.isEmpty()) {
             log.warn("Cannot publish contest leaderboard update: user {} is not registered in contest {}",
                     userId, contestId);
-            return;
+            return Optional.empty();
         }
 
         ContestLeaderboardItemResponse current = updatedStanding.get();
@@ -72,19 +79,20 @@ public class ContestLeaderboardService implements ContestLeaderboardPort {
                 .toList();
 
         boolean shouldRefetch = shouldRefetch(current.rank(), previousRank);
-        ContestLeaderboardUpdated payload = new ContestLeaderboardUpdated(
+        return Optional.of(new ContestLeaderboardUpdated(
                 contestId,
                 UpdatedEntry.from(current, previousRank),
                 ContestTopicPayloads.DEFAULT_TOP_N,
                 topEntries,
                 totalParticipants,
                 shouldRefetch
-        );
-        eventPublisher.publishEvent(new ContestLeaderboardUpdatedEvent(contestId, payload));
+        ));
     }
 
     static boolean shouldRefetch(long currentRank, Integer previousRank) {
-        return currentRank > ContestTopicPayloads.DEFAULT_TOP_N
-                || (previousRank != null && previousRank > ContestTopicPayloads.DEFAULT_TOP_N);
+        // A brand-new entry (previousRank == null) entering at rank R shifts everyone at R..N down by 1.
+        return previousRank == null
+                || currentRank > ContestTopicPayloads.DEFAULT_TOP_N
+                || previousRank > ContestTopicPayloads.DEFAULT_TOP_N;
     }
 }

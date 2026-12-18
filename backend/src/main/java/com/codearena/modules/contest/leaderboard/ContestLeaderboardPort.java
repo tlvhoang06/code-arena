@@ -15,8 +15,10 @@ public interface ContestLeaderboardPort {
     Optional<Integer> findParticipantRank(long contestId, long userId);
 
     /**
-     * Builds the latest leaderboard delta payload ({@code updatedEntry}, top 10, {@code shouldRefetch}) and
-     * schedules an after-commit {@code CONTEST_LEADERBOARD_UPDATED} broadcast to {@code /topic/contest/{contestId}}.
+     * Schedules an after-commit {@code CONTEST_LEADERBOARD_UPDATED} broadcast to
+     * {@code /topic/contest/{contestId}}. The leaderboard snapshot is queried after the caller's
+     * transaction commits so concurrent updates are visible and notification failures cannot roll back
+     * the score change.
      *
      * @param previousRank 1-based rank before the score change, or {@code null} if this is the participant's first score
      */

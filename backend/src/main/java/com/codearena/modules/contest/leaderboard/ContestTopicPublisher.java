@@ -17,6 +17,9 @@ import java.time.Instant;
 /**
  * Pushes {@link ContestLeaderboardUpdatedEvent} payloads to {@code /topic/contest/{contestId}}
  * in the standard {@code {type, serverTime, data}} envelope (api-contract §9.4).
+ *
+ * <p>Snapshot queries execute here in {@code AFTER_COMMIT} so concurrent score updates see each other's
+ * committed state and notification failures never roll back the scoring transaction.
  */
 @Component
 public class ContestTopicPublisher {
@@ -25,15 +28,24 @@ public class ContestTopicPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(ContestTopicPublisher.class);
 
+    private final ContestLeaderboardService leaderboardService;
     private final ObjectProvider<SimpMessageSendingOperations> messagingProvider;
     private final Clock clock;
 
     @Autowired
-    public ContestTopicPublisher(ObjectProvider<SimpMessageSendingOperations> messagingProvider) {
-        this(messagingProvider, Clock.systemUTC());
+    public ContestTopicPublisher(
+            ContestLeaderboardService leaderboardService,
+            ObjectProvider<SimpMessageSendingOperations> messagingProvider
+    ) {
+        this(leaderboardService, messagingProvider, Clock.systemUTC());
     }
 
-    ContestTopicPublisher(ObjectProvider<SimpMessageSendingOperations> messagingProvider, Clock clock) {
+    ContestTopicPublisher(
+            ContestLeaderboardService leaderboardService,
+            ObjectProvider<SimpMessageSendingOperations> messagingProvider,
+            Clock clock
+    ) {
+        this.leaderboardService = leaderboardService;
         this.messagingProvider = messagingProvider;
         this.clock = clock;
     }
@@ -47,16 +59,17 @@ public class ContestTopicPublisher {
             return;
         }
         try {
-            messaging.convertAndSend(
-                    TOPIC_PREFIX + event.contestId(),
-                    new StompEnvelope<>(
-                            ContestTopicPayloads.CONTEST_LEADERBOARD_UPDATED,
-                            clock.instant(),
-                            event.payload()
-                    )
-            );
+            leaderboardService.buildUpdatePayload(event.contestId(), event.userId(), event.previousRank())
+                    .ifPresent(payload -> messaging.convertAndSend(
+                            TOPIC_PREFIX + event.contestId(),
+                            new StompEnvelope<>(
+                                    ContestTopicPayloads.CONTEST_LEADERBOARD_UPDATED,
+                                    clock.instant(),
+                                    payload
+                            )
+                    ));
         } catch (RuntimeException ex) {
-            // The DB score change is already committed; never bubble STOMP failures to the caller.
+            // The DB score change is already committed; never bubble notification/query failures to the caller.
             log.warn("Failed to push leaderboard update for contest {}", event.contestId(), ex);
         }
     }
