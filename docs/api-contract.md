@@ -2260,7 +2260,7 @@ Cập nhật kỳ thi (chỉ khi `UPCOMING`).
 
 > **Phụ trách Backend:** Hoàng (Task #26)
 
-Global ELO Leaderboard (tất cả user), có phân trang.
+Global ELO Leaderboard (chỉ tính `CODER` đang hoạt động: `role = 'CODER'` và `is_locked = FALSE`), có phân trang.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Query Params:** `page`, `size` (mặc định `size = 50`)
@@ -2536,7 +2536,7 @@ Cập nhật trạng thái kỳ thi và bảng xếp hạng realtime.
 
 - `updatedEntry`: thí sinh vừa thay đổi, kèm `rank` mới và `previousRank` (thứ hạng trước khi đổi; `null` nếu lần đầu có điểm).
 - `topEntries`: **Top N** (`topN = 10`) bảng xếp hạng **mới nhất**, đã sắp xếp `total_score DESC, penalty_minutes ASC`, mỗi phần tử cùng cấu trúc `updatedEntry` (có `rank`). Frontend thay thế toàn bộ Top N đang hiển thị bằng mảng này.
-- `shouldRefetch`: `true` khi thay đổi ảnh hưởng tới thứ hạng **ngoài Top N** — cụ thể khi `previousRank > topN` hoặc `rank > topN` (mọi thí sinh nằm giữa hai mốc đó đã bị đẩy ±1 hạng mà payload không chứa). Khi `true`, FE đang hiển thị trang ngoài Top N (hoặc cần biết hạng của chính mình) phải gọi lại [`GET /api/contests/{id}/leaderboard`](#87-get-apicontestsidleaderboard). Khi `false`, Top N trong payload là đủ để cập nhật đúng.
+- `shouldRefetch`: `true` khi thay đổi ảnh hưởng tới thứ hạng **ngoài Top N** — cụ thể khi `previousRank == null` (thí sinh mới phát sinh hạng, đẩy các hạng phía sau xuống), `previousRank > topN`, hoặc `rank > topN` (mọi thí sinh nằm giữa hai mốc đó đã bị đẩy ±1 hạng mà payload không chứa). Khi `true`, FE đang hiển thị trang ngoài Top N (hoặc cần biết hạng của chính mình) phải gọi lại [`GET /api/contests/{id}/leaderboard`](#87-get-apicontestsidleaderboard). Khi `false`, Top N trong payload là đủ để cập nhật đúng.
 
 **Ví dụ message đầy đủ — `CONTEST_LEADERBOARD_UPDATED`** (thí sinh `coder_a` vượt từ hạng 2 lên hạng 1; mọi thứ hạng bị ảnh hưởng đều nằm trong Top 10 nên `shouldRefetch = false`):
 
