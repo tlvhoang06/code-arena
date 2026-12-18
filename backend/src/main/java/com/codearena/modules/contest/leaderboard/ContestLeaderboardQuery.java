@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -36,6 +37,20 @@ class ContestLeaderboardQuery {
             WHERE cp.contest_id = :contestId
             """ + STANDINGS_ORDER + "\nLIMIT :limit OFFSET :offset";
 
+    private static final String PARTICIPANT_STANDING_SQL = """
+            SELECT ranked.rank_pos, ranked.user_id, ranked.username, ranked.display_name,
+                   ranked.total_score, ranked.penalty_minutes, ranked.solved_count, ranked.last_accepted_at
+            FROM (
+                SELECT ROW_NUMBER() OVER (%s) AS rank_pos,
+                       cp.user_id, u.username, u.display_name,
+                       cp.total_score, cp.penalty_minutes, cp.solved_count, cp.last_accepted_at
+                FROM contest_participants cp
+                JOIN users u ON u.id = cp.user_id
+                WHERE cp.contest_id = :contestId
+            ) ranked
+            WHERE ranked.user_id = :userId
+            """.formatted(STANDINGS_ORDER);
+
     private final NamedParameterJdbcTemplate jdbc;
 
     ContestLeaderboardQuery(NamedParameterJdbcTemplate jdbc) {
@@ -59,6 +74,14 @@ class ContestLeaderboardQuery {
                 Map.of("contestId", contestId, "limit", limit, "offset", offset),
                 (rs, rowNum) -> mapRow(rs, rankCounter.getAndIncrement())
         );
+    }
+
+    Optional<ContestLeaderboardItemResponse> findParticipantStanding(long contestId, long userId) {
+        return jdbc.query(
+                PARTICIPANT_STANDING_SQL,
+                Map.of("contestId", contestId, "userId", userId),
+                (rs, rowNum) -> mapRow(rs, rs.getLong("rank_pos"))
+        ).stream().findFirst();
     }
 
     static ContestLeaderboardItemResponse mapRow(ResultSet rs, long rank) throws SQLException {
