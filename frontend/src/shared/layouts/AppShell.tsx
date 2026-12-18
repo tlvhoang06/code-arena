@@ -4,6 +4,7 @@ import {
   ChevronDown,
   LogIn,
   LogOut,
+  Menu,
   Moon,
   ShieldAlert,
   Sun,
@@ -149,13 +150,36 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
 
         <header className="sticky top-0 z-30 h-14 border-b border-border-subtle bg-subtle/95 backdrop-blur-sm">
           <div className={cn('flex h-full items-center justify-between gap-3', chromeContainerClass)}>
-            <div className="flex min-w-0 items-center gap-5">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+              {isAuthenticated ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Mở menu điều hướng"
+                      className="sm:hidden"
+                    >
+                      <Menu className="size-4" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {visibleNavItems.map((item) => (
+                      <DropdownMenuItem key={item.to} asChild>
+                        <Link to={item.to}>{item.label}</Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
+
               <Link
                 to="/"
                 translate="no"
                 className="inline-flex shrink-0 items-center gap-2 rounded-md px-1 py-1 text-base font-bold tracking-tight text-ink-primary transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
-                <span className="inline-flex size-7 items-center justify-center rounded-md border border-brand/30 bg-brand-soft text-brand">
+                <span className="inline-flex size-7 items-center justify-center rounded-md border border-border-muted bg-elevated text-ink-primary">
                   <Swords className="size-4" aria-hidden="true" />
                 </span>
                 <span>
@@ -166,8 +190,8 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
               <nav
                 aria-label="Primary navigation"
                 className={cn(
-                  'min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1',
-                  isAuthenticated ? 'flex' : 'hidden md:flex'
+                  'min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                  isAuthenticated ? 'hidden sm:flex' : 'hidden md:flex'
                 )}
               >
                 {isAuthenticated
@@ -178,10 +202,10 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                         end={item.to === '/'}
                         className={({ isActive }) =>
                           cn(
-                            'shrink-0 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-2.5 sm:py-1.5 sm:text-sm',
+                            'shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                             isActive
-                              ? 'bg-brand-soft text-brand'
-                              : 'text-ink-secondary hover:bg-elevated hover:text-ink-primary'
+                              ? 'bg-elevated text-ink-primary'
+                              : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
                           )
                         }
                       >
@@ -277,7 +301,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="grid size-5 shrink-0 place-items-center rounded-sm border border-brand/30 bg-brand-soft text-[10px] font-bold text-brand"
+                          className="grid size-5 shrink-0 place-items-center rounded-sm border border-border-muted bg-elevated text-[10px] font-bold text-ink-primary"
                         >
                           {getInitials(user.displayName, user.username)}
                         </span>
@@ -286,7 +310,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                       <span className="hidden text-xs font-medium text-ink-muted lg:inline">
                         {user.rankTitle}
                       </span>
-                      <Badge tone="brand" mono className="hidden md:inline-flex">
+                      <Badge tone="neutral" mono className="hidden md:inline-flex">
                         {user.eloRating}
                       </Badge>
                       <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />

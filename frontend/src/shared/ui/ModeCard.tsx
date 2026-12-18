@@ -36,9 +36,8 @@ const DEFAULT_STATUS_LABEL: Record<ModeCardStatus, string> = {
 };
 
 /**
- * Reusable Arena game-mode card implementing Style Lab `02 Mode Card — PC` (clipped watermark,
- * 8px backdrop-blur glass strip, independent `(i)` tooltip) and `03 Mode Tile — Mobile`
- * (full-tile stretched link hitbox without inner buttons).
+ * Reusable Arena game-mode card adapting natively via `@container/mode-card` between
+ * PC (`4:3` Bento with clipped watermark + 8px glass strip) and Mobile (`1:1` full-tile link).
  */
 export function ModeCard({
   eyebrow,
@@ -64,11 +63,11 @@ export function ModeCard({
   return (
     <article
       className={cn(
-        'group relative flex min-w-0 flex-col justify-between overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card sm:min-h-[168px]',
+        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card sm:min-h-[168px]',
         'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
           ? 'border-brand/50 bg-surface hover:border-brand'
-          : 'border-border-subtle bg-surface/85 hover:border-border-muted',
+          : 'border-border-subtle bg-surface/90 hover:border-border-muted',
         className
       )}
     >
@@ -77,14 +76,14 @@ export function ModeCard({
           aria-hidden="true"
           className={cn(
             'pointer-events-none absolute -right-4 top-2 z-0 select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.04]',
-            isAvailable ? 'text-brand/[0.15]' : 'text-ink-muted/[0.12]'
+            isAvailable ? 'text-brand/[0.11]' : 'text-ink-muted/[0.10]'
           )}
         >
           {watermark}
         </div>
       ) : null}
 
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5">
+      <div className="relative z-10 flex min-w-0 flex-col justify-between gap-2 p-3.5">
         <div className="min-w-0 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
@@ -106,7 +105,7 @@ export function ModeCard({
               ) : null}
             </div>
             {icon ? (
-              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-elevated/90 text-ink-secondary sm:size-7">
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-elevated/90 text-ink-secondary @min-[180px]/mode-card:size-7">
                 {icon}
               </span>
             ) : null}
@@ -114,8 +113,8 @@ export function ModeCard({
 
           <div className="flex items-center gap-1.5">
             <Badge
-              tone={isAvailable ? 'success' : 'neutral'}
-              className="px-1.5 py-0 text-[10px] sm:px-2 sm:py-0.5 sm:text-xs"
+              tone="neutral"
+              className="px-1.5 py-0 text-[10px] @min-[180px]/mode-card:px-2 @min-[180px]/mode-card:py-0.5 @min-[180px]/mode-card:text-xs"
             >
               {resolvedLabel}
             </Badge>
@@ -124,13 +123,13 @@ export function ModeCard({
           <h2 className="text-sm font-semibold leading-snug text-ink-primary">
             <Link
               to={to}
-              className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-brand"
+              className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary"
             >
               {title}
             </Link>
           </h2>
           {description ? (
-            <p className="hidden text-xs leading-relaxed text-ink-muted sm:line-clamp-2 sm:block">
+            <p className="hidden text-xs leading-relaxed text-ink-muted @min-[180px]/mode-card:line-clamp-2 @min-[180px]/mode-card:block">
               {description}
             </p>
           ) : null}
@@ -139,7 +138,7 @@ export function ModeCard({
         <span
           aria-hidden="true"
           className={cn(
-            'mt-1 inline-flex items-center gap-1 text-xs font-medium sm:hidden',
+            'mt-1 inline-flex items-center gap-1 text-xs font-medium @min-[180px]/mode-card:hidden',
             isAvailable ? 'text-brand' : 'text-ink-secondary'
           )}
         >
@@ -148,7 +147,7 @@ export function ModeCard({
         </span>
       </div>
 
-      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 backdrop-blur-[8px] sm:flex">
+      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 backdrop-blur-[8px] @min-[180px]/mode-card:flex">
         {footerSlot ? (
           <div className="min-w-0 flex-1">{footerSlot}</div>
         ) : (

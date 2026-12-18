@@ -4,6 +4,7 @@ import {
   Bookmark,
   ChevronDown,
   Code2,
+  Flame,
   KeyRound,
   LogIn,
   Search,
@@ -267,7 +268,7 @@ export function ArenaDashboardPage() {
             ) : (
               <span
                 aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-md border border-brand/30 bg-brand-soft text-xs font-bold text-brand"
+                className="grid size-9 shrink-0 place-items-center rounded-md border border-border-muted bg-elevated text-xs font-bold text-ink-primary"
               >
                 {getInitials(user.displayName, user.username)}
               </span>
@@ -340,7 +341,7 @@ export function ArenaDashboardPage() {
         </button>
         <Link
           to="/practice/bookmarks"
-          className="shrink-0 whitespace-nowrap text-xs font-medium text-brand hover:underline"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-ink-secondary hover:text-ink-primary hover:underline"
         >
           Xem tất cả
         </Link>
@@ -383,97 +384,60 @@ export function ArenaDashboardPage() {
 
   const featuredSlot = (
     <div className="flex h-full flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary sm:p-5">
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {primaryDraft ? (
-              <>
-                <Badge tone="warning" mono>
-                  ĐANG VIẾT DỞ
-                </Badge>
-                <Badge tone="neutral" mono>
-                  {getLanguageConfig(primaryDraft.language).label}
-                </Badge>
-              </>
-            ) : (
-              <Badge tone="success" mono>
-                PRACTICE DOJO · SẴN SÀNG
-              </Badge>
-            )}
-          </div>
-
-          {status === 'authenticated' && user ? (
-            <div className="flex items-center gap-2 xl:hidden">
-              <span className="font-mono text-xs font-semibold ca-tabular whitespace-nowrap text-ink-secondary">
-                {user.eloRating} ELO
-              </span>
-              <RankBadge rankTitle={user.rankTitle} />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex flex-col gap-1.5">
-            <h1 className="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl text-balance">
-              {primaryDraft
-                ? `Quay lại bài toán #${primaryDraft.problemId}`
-                : `Chào ${user?.displayName ?? 'Đấu thủ'}, sẵn sàng giải bài?`}
-            </h1>
-            <p className="max-w-prose text-sm leading-relaxed text-ink-secondary">
-              {primaryDraft
-                ? 'Phát hiện bản nháp mã nguồn đang lưu cục bộ trên trình duyệt. Mở lại trình soạn thảo để hoàn thiện và nộp bài.'
-                : 'Chọn một thử thách từ Practice Dojo để bắt đầu viết code và kiểm tra kết quả trực tiếp.'}
-            </p>
-          </div>
-          <div className="shrink-0 self-start sm:self-center">
-            <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="md" />
-          </div>
-        </div>
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl text-balance">
+          {primaryDraft
+            ? `Quay lại bài toán #${primaryDraft.problemId}`
+            : `Chào ${user?.displayName ?? 'Đấu thủ'}!`}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          {primaryDraft
+            ? 'Bản nháp mã nguồn đang lưu cục bộ trên trình duyệt.'
+            : 'Sẵn sàng cho lần nộp bài tiếp theo?'}
+        </p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {primaryDraft ? (
-            <>
-              <Button asChild variant="tactile" size="md">
-                <Link to={`/practice/solve/${primaryDraft.problemId}`}>
-                  <Code2 aria-hidden="true" />
-                  {`Tiếp tục giải #${primaryDraft.problemId}`}
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="md">
-                <Link to="/practice">Kho bài luyện tập</Link>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button asChild variant="tactile" size="md">
-                <Link to="/practice">
-                  <Code2 aria-hidden="true" />
-                  Luyện tập ngay
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="md">
-                <Link to="/practice/bookmarks">Bookmarks ({bookmarks.length})</Link>
-              </Button>
-            </>
-          )}
-        </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
+        <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="lg" />
 
-        <Link
-          to="/contests"
-          className="flex items-center justify-between gap-2 rounded-md border border-border-subtle bg-subtle/60 px-3 py-2 text-xs transition-colors hover:border-border-strong"
-        >
-          <span className="flex min-w-0 items-center gap-2 text-ink-secondary">
-            <Trophy className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span className="truncate font-medium text-ink-primary">
-              Contests
+        {primaryDraft ? (
+          <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">
+            <Badge tone="warning" mono>
+              ĐANG VIẾT DỞ
+            </Badge>
+            <span className="font-mono">{getLanguageConfig(primaryDraft.language).label}</span>
+          </div>
+        ) : user ? (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">
+            <Flame className="size-3.5 text-ink-muted" aria-hidden="true" />
+            <span className="ca-tabular">
+              {user.eloRating} ELO · {user.rankTitle}
             </span>
-            <span className="hidden truncate text-ink-muted sm:inline">· Preview sắp ra mắt</span>
-          </span>
-          <ArrowRight className="size-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-        </Link>
+          </div>
+        ) : null}
       </div>
+
+      <Link
+        to={primaryDraft ? `/practice/solve/${primaryDraft.problemId}` : '/practice'}
+        className="group flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-subtle/60 px-3.5 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <Code2 className="size-4 shrink-0 text-ink-secondary" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold text-ink-primary group-hover:underline">
+              {primaryDraft
+                ? `Tiếp tục giải #${primaryDraft.problemId}`
+                : 'Luyện tập ngay'}
+            </span>
+            <span className="block truncate text-xs text-ink-muted">
+              {primaryDraft
+                ? `Mở lại trình soạn thảo (${getLanguageConfig(primaryDraft.language).label}) · Nộp bài`
+                : 'Practice Dojo · Chọn bài và chấm tự động'}
+            </span>
+          </span>
+        </span>
+        <ArrowRight className="size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
     </div>
   );
 
@@ -554,8 +518,8 @@ export function ArenaDashboardPage() {
               className={cn(
                 'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                 active
-                  ? 'border-brand/40 bg-brand-soft text-brand'
-                  : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-elevated hover:text-ink-primary'
+                  ? 'border-border-strong bg-elevated text-ink-primary'
+                  : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
               )}
             >
               {item.label}
@@ -572,11 +536,11 @@ export function ArenaDashboardPage() {
         />
       ) : filteredProblems.length > 0 ? (
         <Table>
-          <TableHeader className="hidden sm:table-header-group">
+          <TableHeader className="hidden @min-[520px]/ca-table:table-header-group">
             <TableRow>
               <TableHead className="w-16"># ID</TableHead>
               <TableHead>Tên bài</TableHead>
-              <TableHead className="hidden md:table-cell">Tags</TableHead>
+              <TableHead className="hidden @min-[680px]/ca-table:table-cell">Tags</TableHead>
               <TableHead>Độ khó</TableHead>
               <TableHead className="text-right">ELO</TableHead>
               <TableHead className="text-right">Thao tác</TableHead>
@@ -588,32 +552,32 @@ export function ArenaDashboardPage() {
               return (
                 <TableRow
                   key={problem.id}
-                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-2.5 sm:table-row sm:p-0"
+                  className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-3 py-2.5 @min-[520px]/ca-table:table-row @min-[520px]/ca-table:p-0"
                 >
-                  <TableCell className="p-0 font-mono text-xs ca-tabular whitespace-nowrap text-ink-muted sm:px-4 sm:py-3">
+                  <TableCell className="p-0 font-mono text-xs ca-tabular whitespace-nowrap text-ink-muted @min-[520px]/ca-table:px-4 @min-[520px]/ca-table:py-3">
                     #{problem.id}
                   </TableCell>
-                  <TableCell className="min-w-0 flex-1 basis-[calc(100%-3rem)] p-0 sm:basis-auto sm:max-w-64 sm:px-4 sm:py-3">
+                  <TableCell className="min-w-0 flex-1 basis-[calc(100%-3rem)] p-0 @min-[520px]/ca-table:basis-auto @min-[520px]/ca-table:max-w-64 @min-[520px]/ca-table:px-4 @min-[520px]/ca-table:py-3">
                     <Link
                       to={`/practice/solve/${problem.id}`}
-                      className="block truncate font-medium text-ink-primary hover:text-brand hover:underline"
+                      className="block truncate font-medium text-ink-primary hover:underline"
                     >
                       {problem.title}
                     </Link>
                   </TableCell>
-                  <TableCell className="hidden max-w-44 truncate text-xs text-ink-muted md:table-cell">
+                  <TableCell className="hidden max-w-44 truncate text-xs text-ink-muted @min-[680px]/ca-table:table-cell">
                     {getPrimaryTag(problem.tags)}
                   </TableCell>
-                  <TableCell className="p-0 sm:px-4 sm:py-3">
+                  <TableCell className="p-0 @min-[520px]/ca-table:px-4 @min-[520px]/ca-table:py-3">
                     <Badge tone={DIFFICULTY_TONE[problem.difficulty]}>
                       {problem.difficulty}
                     </Badge>
                   </TableCell>
-                  <TableCell className="p-0 text-right font-mono text-xs font-semibold ca-tabular whitespace-nowrap text-ink-secondary sm:px-4 sm:py-3">
+                  <TableCell className="p-0 text-right font-mono text-xs font-semibold ca-tabular whitespace-nowrap text-ink-secondary @min-[520px]/ca-table:px-4 @min-[520px]/ca-table:py-3">
                     {problem.eloDifficulty}
-                    <span className="ml-1 sm:hidden">ELO</span>
+                    <span className="ml-1 @min-[520px]/ca-table:hidden">ELO</span>
                   </TableCell>
-                  <TableCell className="ml-auto p-0 text-right sm:ml-0 sm:px-4 sm:py-3">
+                  <TableCell className="ml-auto p-0 text-right @min-[520px]/ca-table:ml-0 @min-[520px]/ca-table:px-4 @min-[520px]/ca-table:py-3">
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <button
                         type="button"
@@ -625,8 +589,8 @@ export function ArenaDashboardPage() {
                         }
                         aria-pressed={isBookmarked}
                         className={cn(
-                          'inline-flex size-8 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                          isBookmarked ? 'text-brand' : 'text-ink-muted'
+                          'inline-flex size-8 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]',
+                          isBookmarked ? 'text-ink-primary' : 'text-ink-muted'
                         )}
                       >
                         <Bookmark
@@ -657,7 +621,7 @@ export function ArenaDashboardPage() {
         <span className="ca-tabular">
           Hiển thị {filteredProblems.length} / {problems.length} bài tập
         </span>
-        <Link to="/practice" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">
+        <Link to="/practice" className="inline-flex items-center gap-1 font-medium text-ink-secondary hover:text-ink-primary hover:underline">
           Xem tất cả bài tập
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
@@ -675,7 +639,7 @@ export function ArenaDashboardPage() {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
             Đề bài gợi ý
           </h2>
-          <Link to="/practice" className="text-xs font-medium text-brand hover:underline">
+          <Link to="/practice" className="text-xs font-medium text-ink-secondary hover:text-ink-primary hover:underline">
             Practice
           </Link>
         </div>
@@ -733,7 +697,7 @@ export function ArenaDashboardPage() {
               <p className="truncate font-semibold text-ink-primary">{user.displayName}</p>
               <p className="truncate text-[11px] text-ink-muted">{user.rankTitle}</p>
             </div>
-            <span className="shrink-0 font-mono font-semibold ca-tabular whitespace-nowrap text-brand">
+            <span className="shrink-0 font-mono font-semibold ca-tabular whitespace-nowrap text-ink-primary">
               {user.eloRating} ELO
             </span>
           </div>
@@ -741,7 +705,7 @@ export function ArenaDashboardPage() {
 
         <Link
           to="/leaderboard"
-          className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary hover:underline"
         >
           Mở bảng xếp hạng
           <ArrowRight className="size-3.5" aria-hidden="true" />

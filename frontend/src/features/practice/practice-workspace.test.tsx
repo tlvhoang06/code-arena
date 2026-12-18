@@ -73,7 +73,7 @@ vi.mock('@stomp/stompjs', () => ({
   },
 }));
 
-import { PracticeWorkspacePage } from './PracticeRoutes';
+import { PracticeWorkspacePage } from './PracticeWorkspacePage';
 import {
   normalizeWsUrl,
   parseSubmissionStompMessage,

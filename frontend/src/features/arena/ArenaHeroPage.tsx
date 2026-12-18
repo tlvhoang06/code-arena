@@ -25,23 +25,33 @@ export function ArenaHeroPage() {
         className="ca-growlio-root -mx-4 -my-6 flex flex-col overflow-x-clip sm:-mx-6"
       >
         <HeaderGrowlio />
-        <div id="about" className="scroll-mt-14">
+        <div id="about" className="scroll-mt-14 ca-cv-auto">
           <AboutUsGrowlio />
         </div>
-        <div id="services" className="scroll-mt-14">
+        <div id="services" className="scroll-mt-14 ca-cv-auto">
           <OurServicesGrowlio />
         </div>
-        <CaseStudiesGrowlio />
-        <WhyChooseUsGrowlio />
-        <div id="process" className="scroll-mt-14">
+        <div className="ca-cv-auto">
+          <CaseStudiesGrowlio />
+        </div>
+        <div className="ca-cv-auto">
+          <WhyChooseUsGrowlio />
+        </div>
+        <div id="process" className="scroll-mt-14 ca-cv-auto">
           <OurProcessGrowlio />
         </div>
-        <PricingGrowlio />
-        <TestimonialsGrowlio />
-        <div id="faq" className="scroll-mt-14">
+        <div className="ca-cv-auto">
+          <PricingGrowlio />
+        </div>
+        <div className="ca-cv-auto">
+          <TestimonialsGrowlio />
+        </div>
+        <div id="faq" className="scroll-mt-14 ca-cv-auto">
           <FaqGrowlio />
         </div>
-        <FooterGrowlio />
+        <div className="ca-cv-auto">
+          <FooterGrowlio />
+        </div>
       </div>
     </MotionConfig>
   );

@@ -62,7 +62,7 @@ export function DataRow({
         ) : null}
 
         <Link to={to} className="group min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-ink-primary group-hover:text-brand">
+          <span className="block truncate text-sm font-medium text-ink-primary group-hover:underline">
             {title}
           </span>
           {subtitle ? (
@@ -86,7 +86,7 @@ export function DataRow({
             aria-pressed={bookmarked}
             className={cn(
               'inline-flex size-7 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]',
-              bookmarked ? 'text-brand' : 'text-ink-muted'
+              bookmarked ? 'text-ink-primary' : 'text-ink-muted'
             )}
           >
             <Bookmark className={cn('size-3.5', bookmarked && 'fill-current')} aria-hidden="true" />

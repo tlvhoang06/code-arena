@@ -6,7 +6,7 @@ export const Table = React.forwardRef<
   HTMLTableElement,
   React.TableHTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="w-full overflow-x-auto rounded-lg border border-border-subtle bg-surface">
+  <div className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border-subtle bg-surface">
     <table
       ref={ref}
       className={cn('w-full caption-bottom text-sm text-ink-primary', className)}

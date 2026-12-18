@@ -6,21 +6,39 @@ import {
   ArenaDashboardPage,
   ArenaHeroPage,
   ArenaLandingPage,
-  MatchWorkspacePage,
 } from '@/features/arena';
 import { LoginPage, RegisterPage } from '@/features/auth';
 import {
   ContestAppRoutes,
   ContestManageRoutes,
-  ContestWorkspacePage,
 } from '@/features/contest';
 import { LeaderboardAppRoutes } from '@/features/leaderboard';
-import { PracticeAppRoutes, PracticeWorkspacePage } from '@/features/practice';
+import { PracticeAppRoutes } from '@/features/practice/PracticeRoutes';
 import { PrivateRoomAppRoutes } from '@/features/private-room';
 import { ProfileAppRoutes, PublicUserProfilePage } from '@/features/profile';
-import { TurnBasedWorkspacePage } from '@/features/turn-based';
 import { AppShell } from '@/shared/layouts';
 import { Button, ErrorState, LoadingState } from '@/shared/ui';
+
+const PracticeWorkspacePage = lazy(() =>
+  import('@/features/practice/PracticeWorkspacePage').then((m) => ({
+    default: m.PracticeWorkspacePage,
+  }))
+);
+const MatchWorkspacePage = lazy(() =>
+  import('@/features/arena/MatchWorkspacePage').then((m) => ({
+    default: m.MatchWorkspacePage,
+  }))
+);
+const TurnBasedWorkspacePage = lazy(() =>
+  import('@/features/turn-based/TurnBasedWorkspacePage').then((m) => ({
+    default: m.TurnBasedWorkspacePage,
+  }))
+);
+const ContestWorkspacePage = lazy(() =>
+  import('@/features/contest/ContestRoutes').then((m) => ({
+    default: m.ContestWorkspacePage,
+  }))
+);
 
 const UiKitShowcasePage = import.meta.env.DEV
   ? lazy(() => import('@/core/dev/UiKitShowcasePage'))
@@ -50,14 +68,39 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
 
-      {/* Full-viewport single-header WorkspaceShell routes (never wrapped in AppShell) */}
+      {/* Full-viewport single-header WorkspaceShell routes (lazy-split to keep Monaco out of initial chunk) */}
       <Route element={<RequireAuth />}>
-        <Route path="/practice/solve/:problemId" element={<PracticeWorkspacePage />} />
-        <Route path="/matches/:matchId" element={<MatchWorkspacePage />} />
-        <Route path="/matches/:matchId/turn-based" element={<TurnBasedWorkspacePage />} />
+        <Route
+          path="/practice/solve/:problemId"
+          element={
+            <Suspense fallback={<LoadingState label="Đang mở không gian lập trình..." />}>
+              <PracticeWorkspacePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/matches/:matchId"
+          element={
+            <Suspense fallback={<LoadingState label="Đang mở phòng đấu..." />}>
+              <MatchWorkspacePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/matches/:matchId/turn-based"
+          element={
+            <Suspense fallback={<LoadingState label="Đang mở trận đấu lượt..." />}>
+              <TurnBasedWorkspacePage />
+            </Suspense>
+          }
+        />
         <Route
           path="/contests/:contestId/problems/:problemId"
-          element={<ContestWorkspacePage />}
+          element={
+            <Suspense fallback={<LoadingState label="Đang mở bài thi contest..." />}>
+              <ContestWorkspacePage />
+            </Suspense>
+          }
         />
       </Route>
 

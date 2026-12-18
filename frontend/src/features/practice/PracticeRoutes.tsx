@@ -1,6 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
 import { PracticeListPage } from './PracticeListPage';
-import { PracticeWorkspacePage } from './PracticeWorkspacePage';
 
 /**
  * Nested AppShell routes for the Practice module (`/practice/*`).
@@ -14,5 +13,3 @@ export function PracticeAppRoutes() {
     </Routes>
   );
 }
-
-export { PracticeWorkspacePage };
