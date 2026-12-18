@@ -17,14 +17,17 @@ import java.util.concurrent.atomic.AtomicLong;
 @Service
 public class GlobalLeaderboardService {
 
-    private static final String COUNT_SQL = "SELECT COUNT(*) FROM users";
+    private static final String ELIGIBLE_FILTER = "WHERE role = 'CODER' AND is_locked = FALSE";
+
+    private static final String COUNT_SQL = "SELECT COUNT(*) FROM users " + ELIGIBLE_FILTER;
 
     private static final String PAGE_SQL = """
             SELECT id, username, display_name, elo_rating, rank_title, wins_count, losses_count, draws_count
             FROM users
+            %s
             ORDER BY elo_rating DESC, wins_count DESC, id ASC
             LIMIT :limit OFFSET :offset
-            """;
+            """.formatted(ELIGIBLE_FILTER);
 
     private final NamedParameterJdbcTemplate jdbc;
 

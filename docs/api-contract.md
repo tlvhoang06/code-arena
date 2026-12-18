@@ -2260,7 +2260,7 @@ Cập nhật kỳ thi (chỉ khi `UPCOMING`).
 
 > **Phụ trách Backend:** Hoàng (Task #26)
 
-Global ELO Leaderboard (tất cả user), có phân trang.
+Global ELO Leaderboard (chỉ tính `CODER` đang hoạt động: `role = 'CODER'` và `is_locked = FALSE`), có phân trang.
 
 - **Quyền truy cập:** Authenticated (mọi Role)
 - **Query Params:** `page`, `size` (mặc định `size = 50`)
