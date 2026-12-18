@@ -166,7 +166,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
               <nav
                 aria-label="Primary navigation"
                 className={cn(
-                  'min-w-0 items-center gap-1 overflow-x-auto',
+                  'min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-1',
                   isAuthenticated ? 'flex' : 'hidden md:flex'
                 )}
               >
@@ -178,7 +178,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                         end={item.to === '/'}
                         className={({ isActive }) =>
                           cn(
-                            'shrink-0 rounded-md px-2.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                            'shrink-0 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:px-2.5 sm:py-1.5 sm:text-sm',
                             isActive
                               ? 'bg-brand-soft text-brand'
                               : 'text-ink-secondary hover:bg-elevated hover:text-ink-primary'
@@ -210,7 +210,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
               </nav>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
               {isAuthenticated || healthError ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -230,7 +230,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                         ) : (
                           <WifiOff className="size-3" aria-hidden="true" />
                         )}
-                        <span>{healthText}</span>
+                        <span className="sr-only xl:not-sr-only">{healthText}</span>
                       </Badge>
                     </button>
                   </TooltipTrigger>
@@ -282,7 +282,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                           {getInitials(user.displayName, user.username)}
                         </span>
                       )}
-                      <span className="max-w-32 truncate">{user.displayName}</span>
+                      <span className="hidden max-w-32 truncate sm:inline">{user.displayName}</span>
                       <span className="hidden text-xs font-medium text-ink-muted lg:inline">
                         {user.rankTitle}
                       </span>
@@ -319,14 +319,14 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <div className="flex items-center gap-1.5">
-                  <Button asChild variant="ghost" size="sm">
+                <div className="flex items-center gap-1 sm:gap-1.5">
+                  <Button asChild variant="ghost" size="sm" className="px-2 sm:px-3">
                     <Link to="/login" state={isHeroSurface ? { from: 'hero' } : undefined}>
-                      <LogIn className="size-3.5" aria-hidden="true" />
+                      <LogIn className="hidden size-3.5 sm:inline-block" aria-hidden="true" />
                       Đăng nhập
                     </Link>
                   </Button>
-                  <Button asChild variant="primary" size="sm">
+                  <Button asChild variant="primary" size="sm" className="px-2.5 sm:px-3">
                     <Link to="/register" state={isHeroSurface ? { from: 'hero' } : undefined}>
                       Bắt đầu ngay
                     </Link>

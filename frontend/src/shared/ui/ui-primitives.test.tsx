@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@/core/theme/ThemeProvider';
 import {
@@ -10,6 +11,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
+  DataRow,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -28,6 +30,7 @@ import {
   Label,
   LoadingState,
   MascotSlot,
+  ModeCard,
   Select,
   SelectContent,
   SelectItem,
@@ -464,5 +467,89 @@ describe('shared/ui primitives', () => {
     expect(screen.getByTestId('select-content').className).toContain('z-50');
     expect(screen.getByTestId('dropdown-content').className).toContain('z-50');
     expect(screen.getByTestId('tooltip-content').className).toContain('z-50');
+  });
+
+  it('Button supports pill variant/shape, Badge supports difficulty tones, and ModeCard + DataRow compose cleanly', () => {
+    const onBookmark = vi.fn();
+    render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <div>
+            <Button variant="pill">Enter Mode</Button>
+            <Button variant="secondary" shape="pill">
+              View Details
+            </Button>
+            <Badge tone="easy" mono>
+              EASY
+            </Badge>
+            <Badge tone="medium" mono>
+              MEDIUM
+            </Badge>
+            <Badge tone="hard" mono>
+              HARD
+            </Badge>
+            <ModeCard
+              eyebrow="01 / PRACTICE"
+              status="available"
+              title="Practice Dojo"
+              description="Sharpen algorithms."
+              infoText="Chấm bài realtime bằng sandbox."
+              watermark={<svg data-testid="mode-watermark" aria-hidden="true" />}
+              to="/practice"
+              ctaLabel="Vào Dojo"
+            />
+            <ModeCard
+              eyebrow="02 / EVENT"
+              status="coming_soon"
+              title="Solo Ranked 1vs1"
+              to="/matches/1"
+              ctaLabel="Xem trước"
+            />
+            <ul>
+              <DataRow
+                indexLabel="01"
+                title="Two Sum"
+                subtitle="Arrays · Hashing"
+                to="/practice/solve/1"
+                difficulty="EASY"
+                bookmarked={false}
+                onToggleBookmark={onBookmark}
+              />
+            </ul>
+          </div>
+        </TooltipProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('button', { name: 'Enter Mode' }).className).toContain('rounded-full');
+    expect(screen.getByRole('button', { name: 'View Details' }).className).toContain('rounded-full');
+    expect(screen.getAllByText('EASY')[0].className).toContain('text-diff-easy');
+    expect(screen.getByText('MEDIUM').className).toContain('text-diff-medium');
+    expect(screen.getByText('HARD').className).toContain('text-diff-hard');
+
+    const dojoLink = screen.getByRole('link', { name: /Vào Dojo/i });
+    expect(dojoLink).toHaveAttribute('href', '/practice');
+    const dojoCard = dojoLink.closest('article')!;
+    expect(dojoCard.className).toContain('border-brand/50');
+    expect(dojoCard.className).toContain('overflow-clip');
+    expect(screen.getByTestId('mode-watermark')).toBeInTheDocument();
+
+    const stretchedLink = screen.getByRole('link', { name: 'Practice Dojo' });
+    expect(stretchedLink.className).toContain('ca-card-link');
+    expect(stretchedLink.className).toContain('after:inset-0');
+
+    const infoBtn = screen.getByRole('button', { name: 'Thông tin Practice Dojo' });
+    expect(infoBtn.closest('a')).toBeNull();
+    expect(infoBtn.closest('div')?.className).toContain('backdrop-blur-[8px]');
+
+    const rankedLink = screen.getByRole('link', { name: /Xem trước/i });
+    expect(rankedLink).toHaveAttribute('href', '/matches/1');
+    expect(rankedLink.closest('article')?.className).toContain('border-border-subtle');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ghim Two Sum' }));
+    expect(onBookmark).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: /Two Sum/i }).closest('li')?.className).toContain(
+      'border-b'
+    );
   });
 });

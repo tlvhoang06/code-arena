@@ -1,0 +1,191 @@
+import type { ReactNode } from 'react';
+import { ArrowRight, ArrowUpRight, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { cn } from '@/shared/lib/cn';
+import { Badge } from './Badge';
+import { Button, type ButtonProps } from './Button';
+import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
+
+export type ModeCardStatus = 'available' | 'upcoming' | 'coming_soon';
+
+export interface ModeCardProps {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  status: ModeCardStatus;
+  statusLabel?: string;
+  to: string;
+  ctaLabel: string;
+  mobileActionLabel?: string;
+  icon?: ReactNode;
+  secondaryAction?: ReactNode;
+  /** Optional custom footer content rendered inside the PC glass strip. */
+  footerSlot?: ReactNode;
+  /** Non-interactive clipped background SVG watermark positioned at the top-right corner. */
+  watermark?: ReactNode;
+  /** Optional explanatory copy revealed via an independent `(i)` tooltip trigger on PC. */
+  infoText?: string;
+  ctaVariant?: ButtonProps['variant'];
+  className?: string;
+}
+
+const DEFAULT_STATUS_LABEL: Record<ModeCardStatus, string> = {
+  available: 'Đang mở',
+  upcoming: 'Sắp diễn ra',
+  coming_soon: 'Đang hoàn thiện',
+};
+
+/**
+ * Reusable Arena game-mode card implementing Style Lab `02 Mode Card — PC` (clipped watermark,
+ * 8px backdrop-blur glass strip, independent `(i)` tooltip) and `03 Mode Tile — Mobile`
+ * (full-tile stretched link hitbox without inner buttons).
+ */
+export function ModeCard({
+  eyebrow,
+  title,
+  description,
+  status,
+  statusLabel,
+  to,
+  ctaLabel,
+  mobileActionLabel,
+  icon,
+  secondaryAction,
+  footerSlot,
+  watermark,
+  infoText,
+  ctaVariant,
+  className,
+}: ModeCardProps) {
+  const isAvailable = status === 'available';
+  const resolvedLabel = statusLabel ?? DEFAULT_STATUS_LABEL[status];
+  const resolvedCtaVariant = ctaVariant ?? (isAvailable ? 'pill' : 'outline');
+
+  return (
+    <article
+      className={cn(
+        'group relative flex min-w-0 flex-col justify-between overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card sm:min-h-[168px]',
+        'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
+        isAvailable
+          ? 'border-brand/50 bg-surface hover:border-brand'
+          : 'border-border-subtle bg-surface/85 hover:border-border-muted',
+        className
+      )}
+    >
+      {watermark ? (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute -right-4 top-2 z-0 select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.04]',
+            isAvailable ? 'text-brand/[0.15]' : 'text-ink-muted/[0.12]'
+          )}
+        >
+          {watermark}
+        </div>
+      ) : null}
+
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-between gap-2 p-3.5">
+        <div className="min-w-0 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full',
+                  isAvailable
+                    ? 'bg-brand'
+                    : status === 'upcoming'
+                      ? 'bg-warning'
+                      : 'bg-ink-muted'
+                )}
+              />
+              {eyebrow ? (
+                <span className="truncate font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                  {eyebrow}
+                </span>
+              ) : null}
+            </div>
+            {icon ? (
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-elevated/90 text-ink-secondary sm:size-7">
+                {icon}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Badge
+              tone={isAvailable ? 'success' : 'neutral'}
+              className="px-1.5 py-0 text-[10px] sm:px-2 sm:py-0.5 sm:text-xs"
+            >
+              {resolvedLabel}
+            </Badge>
+          </div>
+
+          <h2 className="text-sm font-semibold leading-snug text-ink-primary">
+            <Link
+              to={to}
+              className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-brand"
+            >
+              {title}
+            </Link>
+          </h2>
+          {description ? (
+            <p className="hidden text-xs leading-relaxed text-ink-muted sm:line-clamp-2 sm:block">
+              {description}
+            </p>
+          ) : null}
+        </div>
+
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mt-1 inline-flex items-center gap-1 text-xs font-medium sm:hidden',
+            isAvailable ? 'text-brand' : 'text-ink-secondary'
+          )}
+        >
+          <span>{mobileActionLabel ?? ctaLabel}</span>
+          <ArrowUpRight className="size-3.5 shrink-0" />
+        </span>
+      </div>
+
+      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 backdrop-blur-[8px] sm:flex">
+        {footerSlot ? (
+          <div className="min-w-0 flex-1">{footerSlot}</div>
+        ) : (
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              asChild
+              variant={resolvedCtaVariant}
+              shape={isAvailable ? 'pill' : 'default'}
+              size="sm"
+              className="max-w-full"
+            >
+              <Link to={to}>
+                <span>{ctaLabel}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </Button>
+            {secondaryAction}
+          </div>
+        )}
+
+        {infoText ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Thông tin ${title}`}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+              >
+                <Info className="size-3.5" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-56 text-xs">
+              {infoText}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+      </div>
+    </article>
+  );
+}

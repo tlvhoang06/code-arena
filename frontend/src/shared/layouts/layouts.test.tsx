@@ -552,4 +552,39 @@ describe('shared/layouts', () => {
     expect(container.querySelectorAll('aside')).toHaveLength(2);
     expect(container.querySelector('footer')).not.toBeNull();
   });
+
+  it('MagazineLayout locks 3-breakpoint fluid grid (1440px cap, 220px/240px rails, no clamp()) and renders wireframe slots cleanly', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MagazineLayout
+          profileSlot={<div data-testid="wf-profile">Profile Card</div>}
+          bookmarksSlot={<div data-testid="wf-bookmarks">Bookmarks List</div>}
+          featuredSlot={<div data-testid="wf-featured">Welcome Card</div>}
+          gridSlot={<div data-testid="wf-grid">2x2 Modes</div>}
+          mainBottomSlot={<div data-testid="wf-bottom">Training Dojo</div>}
+          rightRail={<div data-testid="wf-right">Recommended + Leaderboard</div>}
+          footerSlot={<div data-testid="wf-footer">Footer</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain('max-w-[1440px]');
+    expect(wrapper.getAttribute('style')).toBeNull();
+
+    const grid = screen.getByTestId('magazine-layout');
+    expect(grid.className).toContain('grid-cols-1');
+    expect(grid.className).toContain('lg:grid-cols-[minmax(0,1fr)_240px]');
+    expect(grid.className).toContain('xl:grid-cols-[220px_minmax(0,1fr)_220px]');
+
+    expect(screen.getByTestId('wf-profile')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-bookmarks')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-featured')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-bottom')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-right')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-footer')).toBeInTheDocument();
+    expect(container.querySelectorAll('main')).toHaveLength(0);
+    expect(container.querySelectorAll('aside')).toHaveLength(2);
+  });
 });

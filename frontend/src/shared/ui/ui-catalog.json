@@ -3,121 +3,147 @@
   "designTokens": {
     "surfaces": {
       "--ca-bg-app": {
-        "dark": "#11140f",
-        "light": "#f3f5f1",
-        "usage": "Main application canvas background (Tensor green-tinted dark / warm-moss light)"
+        "dark": "#0D0F0E",
+        "light": "#F6F8F7",
+        "usage": "Main application canvas background (60% neutral graphite dark / clean mineral light)"
+      },
+      "--ca-depth": {
+        "dark": "#080A09",
+        "light": "#E2E9E5",
+        "usage": "Recessed depth backdrop and 3D shadow wells"
       },
       "--ca-bg-subtle": {
-        "dark": "#181c16",
-        "light": "#e9ede6",
+        "dark": "#111513",
+        "light": "#edf2ef",
         "usage": "Header, sidebar, and toolbar background"
       },
       "--ca-bg-surface": {
-        "dark": "#21261e",
-        "light": "#ffffff",
-        "usage": "Card, panel, and modal surface"
+        "dark": "#151917",
+        "light": "#FFFFFF",
+        "usage": "30% card, panel, and modal surface"
       },
       "--ca-bg-elevated": {
-        "dark": "#2d3329",
-        "light": "#f7f9f5",
-        "usage": "Inputs, hover states, and dropdown surfaces"
+        "dark": "#1D2220",
+        "light": "#FFFFFF",
+        "usage": "Inputs, elevated overlays, and dropdown surfaces"
+      },
+      "--ca-surface-hover": {
+        "dark": "#1D2220",
+        "light": "#EDF2EF",
+        "usage": "Row and subtle interactive surface hover state"
       }
     },
     "borders": {
       "--ca-border-subtle": {
-        "dark": "rgba(130, 133, 127, 0.22)",
-        "light": "rgba(17, 20, 15, 0.10)",
+        "dark": "#242B27",
+        "light": "#D4DDD8",
         "usage": "Hairline dividers and subtle panel borders"
       },
       "--ca-border-muted": {
-        "dark": "rgba(130, 133, 127, 0.42)",
-        "light": "rgba(17, 20, 15, 0.20)",
+        "dark": "#323B36",
+        "light": "#BCC8C1",
         "usage": "Standard card and input borders"
       },
       "--ca-border-strong": {
-        "dark": "#82857f",
-        "light": "#5e5e5e",
+        "dark": "#4F5D56",
+        "light": "#6A7871",
         "usage": "Active borders, resize handles, and focus outlines"
       }
     },
     "text": {
       "--ca-text-primary": {
-        "dark": "#f3f5f2",
-        "light": "#11140f",
+        "dark": "#F1F5F3",
+        "light": "#101714",
         "usage": "Primary headings and body copy"
       },
       "--ca-text-secondary": {
-        "dark": "#c9ccc7",
-        "light": "#4a5047",
+        "dark": "#A9B5AF",
+        "light": "#3E4C45",
         "usage": "Secondary labels and supporting text"
       },
       "--ca-text-muted": {
-        "dark": "#9ea59a",
-        "light": "#5c6359",
-        "usage": "Captions, timestamps, and placeholders"
+        "dark": "#83918A",
+        "light": "#53635B",
+        "usage": "Captions, timestamps, and placeholders (WCAG AA >= 4.5:1)"
       }
     },
     "brand": {
       "--ca-brand": {
-        "dark": "#7ac943",
-        "light": "#367212",
-        "usage": "Primary Tensor Signal Green accent and primary CTA fill"
+        "dark": "#5DD62C",
+        "light": "#337418",
+        "usage": "10% Game Green primary accent alias (--ca-accent)"
       },
       "--ca-brand-hover": {
-        "dark": "#8cd656",
-        "light": "#2d600e",
+        "dark": "#72E444",
+        "light": "#2A6113",
         "usage": "Hover state for primary brand actions"
       },
       "--ca-brand-lip": {
-        "dark": "#5ca32a",
-        "light": "#234b0a",
-        "usage": "3D bottom lip shadow for tactile buttons"
+        "dark": "#337418",
+        "light": "#235210",
+        "usage": "3D bottom lip shadow (--ca-accent-depth) for tactile buttons"
       },
       "--ca-brand-soft": {
-        "dark": "rgba(122, 201, 67, 0.14)",
-        "light": "rgba(54, 114, 18, 0.12)",
-        "usage": "Subtle brand badge or active nav tint"
+        "dark": "rgba(93, 214, 44, 0.14)",
+        "light": "rgba(51, 116, 24, 0.12)",
+        "usage": "Subtle brand badge or active nav tint (--ca-accent-soft)"
       },
       "--ca-brand-foreground": {
-        "dark": "#000000",
-        "light": "#ffffff",
-        "usage": "Foreground text on solid brand surfaces (10.26:1 dark / 5.28:1 light)"
+        "dark": "#080A09",
+        "light": "#FFFFFF",
+        "usage": "Foreground text on solid brand surfaces (WCAG AA+)"
       }
     },
     "semantic": {
+      "--ca-diff-easy": {
+        "value": "#8FE6A9 (dark) / #117A37 (light)",
+        "usage": "Easy problem difficulty badge paired with --ca-diff-easy-bg"
+      },
+      "--ca-diff-medium": {
+        "value": "#F5CF86 (dark) / #945B00 (light)",
+        "usage": "Medium problem difficulty badge paired with --ca-diff-medium-bg"
+      },
+      "--ca-diff-hard": {
+        "value": "#FFA59E (dark) / #C92A2A (light)",
+        "usage": "Hard problem difficulty badge paired with --ca-diff-hard-bg"
+      },
       "--ca-success": {
-        "value": "#56aa78 (dark) / #078239 (light)",
-        "usage": "AC verdicts and Easy difficulty"
+        "value": "#6EE294 (dark) / #117A37 (light)",
+        "usage": "AC verdicts and live availability indicators"
       },
       "--ca-warning": {
-        "value": "#e0a518 (dark) / #946200 (light)",
-        "usage": "Medium difficulty, TLE verdicts, and integrity warnings"
+        "value": "#F2C45A (dark) / #945B00 (light)",
+        "usage": "TLE verdicts, draft warnings, and integrity alerts"
       },
       "--ca-danger": {
-        "value": "#e6857f (dark) / #ca4139 (light)",
-        "usage": "Hard difficulty, WA/CE/RE verdicts, and forfeit/destructive actions"
+        "value": "#FF8E87 (dark) / #C92A2A (light)",
+        "usage": "WA/CE/RE verdicts and destructive actions (--ca-danger-bg)"
       },
       "--ca-info": {
-        "value": "#74a8d1 (dark) / #005396 (light)",
-        "usage": "Diamond rank, informational callouts, and connection telemetry"
+        "value": "#78B6E8 (dark) / #0B5CA8 (light)",
+        "usage": "Rank accents, informational callouts, and connection telemetry"
       },
       "--ca-purple": {
-        "value": "#e267ec (dark) / #8b2fc9 (light)",
+        "value": "#D896FF (dark) / #7B2CBF (light)",
         "usage": "High-rank or contest badges only; never for page background gradients"
       }
     },
     "radii": {
       "--ca-radius-sm": {
-        "value": "2px",
-        "usage": "Tensor machined badges, small tags, and compact controls"
+        "value": "4px",
+        "usage": "Machined badges, small tags, and compact controls"
       },
       "--ca-radius-md": {
-        "value": "4px",
+        "value": "8px",
         "usage": "Buttons, inputs, selects, and tabs"
       },
       "--ca-radius-lg": {
-        "value": "6px",
-        "usage": "Cards, panels, and dialogs"
+        "value": "12px",
+        "usage": "Cards, ModeCards, panels, and dialogs"
+      },
+      "--ca-radius-pill": {
+        "value": "9999px",
+        "usage": "Pill CTA buttons (Button variant='pill' / shape='pill')"
       }
     }
   },
@@ -140,7 +166,7 @@
     },
     {
       "id": "no-soft-rounded-corners",
-      "description": "Never use rounded-2xl or rounded-3xl on standard cards, inputs, or buttons; use sharp radii (--ca-radius-sm/md/lg)."
+      "description": "Never use arbitrary rounded-2xl or rounded-3xl on cards or inputs; use tokenized radii (--ca-radius-sm/md/lg) and reserve pill radius for Button pill variants."
     },
     {
       "id": "no-nested-bordered-cards",
@@ -241,13 +267,16 @@
       "props": [
         "headerSlot",
         "navSlot",
+        "profileSlot",
+        "bookmarksSlot",
         "leftRail",
         "featuredSlot",
         "gridSlot",
+        "mainBottomSlot",
         "rightRail",
         "footerSlot"
       ],
-      "usage": "Full-width 4-breakpoint @container editorial bento grid (nav + left rail | 3fr featured + 2fr grid | right rail | footer) normalized from magazine/ with --ca-* tokens."
+      "usage": "3-breakpoint fluid CSS Grid dashboard layout (>=1280px 220px/1fr/220px, 1024px-1279px 1fr/240px, <1024px 1-col) capped at 1440px with 44fr:56fr featured/grid split and center bottom Training Dojo slot."
     }
   ],
   "components": [
@@ -257,11 +286,12 @@
       "directImportPath": "@/shared/ui/Button",
       "exports": ["Button", "buttonVariants"],
       "variants": {
-        "variant": ["tactile", "primary", "secondary", "outline", "ghost", "danger"],
+        "variant": ["tactile", "primary", "pill", "secondary", "outline", "ghost", "danger"],
+        "shape": ["default", "pill"],
         "size": ["sm", "md", "lg", "icon"]
       },
-      "props": ["isLoading", "asChild", "disabled", "type"],
-      "usage": "Primary interactive action button. Reserve tactile 3D variant for primary hero/match CTAs; use primary/secondary/outline/ghost/danger for standard actions."
+      "props": ["isLoading", "asChild", "disabled", "type", "shape"],
+      "usage": "Primary interactive action button. Supports Hybrid style: Tactile_3D for primary hero/match CTAs, Pill for compact mode CTAs, and clean geometric variants for secondary/workspace controls."
     },
     {
       "name": "Card",
@@ -278,7 +308,7 @@
       "directImportPath": "@/shared/ui/Badge",
       "exports": ["Badge", "badgeVariants"],
       "variants": {
-        "tone": ["neutral", "brand", "success", "warning", "danger", "info", "purple"],
+        "tone": ["neutral", "brand", "success", "warning", "danger", "info", "purple", "easy", "medium", "hard"],
         "mono": [true, false]
       },
       "props": ["tone", "mono"],
@@ -569,6 +599,57 @@
         "errorLabel"
       ],
       "usage": "Morphing action button transitioning between pill CTA, loading spinner, completion checkmark, and error retry state for Auth and Practice Submit flows."
+    },
+    {
+      "name": "ModeCard",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ModeCard",
+      "exports": ["ModeCard", "type ModeCardProps", "type ModeCardStatus"],
+      "variants": {
+        "status": ["available", "upcoming", "coming_soon"]
+      },
+      "props": [
+        "eyebrow",
+        "title",
+        "description",
+        "status",
+        "statusLabel",
+        "to",
+        "ctaLabel",
+        "mobileActionLabel",
+        "icon",
+        "secondaryAction",
+        "footerSlot",
+        "watermark",
+        "infoText",
+        "ctaVariant"
+      ],
+      "usage": "Responsive Arena game-mode card adapting across PC 4:3 Bento (clipped watermark, 8px backdrop-blur glass strip, independent (i) tooltip) and Mobile 1:1 Tile (stretched-link full-tile hitbox)."
+    },
+    {
+      "name": "DataRow",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/DataRow",
+      "exports": ["DataRow", "type DataRowProps"],
+      "variants": {
+        "difficulty": ["EASY", "MEDIUM", "HARD"],
+        "compact": [true, false]
+      },
+      "props": [
+        "indexLabel",
+        "title",
+        "subtitle",
+        "to",
+        "difficulty",
+        "meta",
+        "bookmarked",
+        "onToggleBookmark",
+        "bookmarkAriaLabel",
+        "action",
+        "compact",
+        "as"
+      ],
+      "usage": "Flat 1px-divided problem/feed row with tabular index, difficulty badge, and bookmark action."
     }
   ]
 }

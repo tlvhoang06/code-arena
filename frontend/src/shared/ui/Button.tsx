@@ -6,9 +6,9 @@ import { cn } from '@/shared/lib/cn';
 
 export const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium select-none touch-manipulation',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none touch-manipulation',
     'transition-[transform,box-shadow,background-color,border-color,color,opacity] duration-150',
-    'outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ca-bg-app)]',
+    'outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ca-bg-app)]',
     'disabled:pointer-events-none disabled:opacity-50 aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-50',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ].join(' '),
@@ -18,12 +18,17 @@ export const buttonVariants = cva(
         tactile:
           'bg-brand text-brand-foreground hover:bg-brand-hover shadow-[0_4px_0_0_var(--ca-brand-lip)] active:translate-y-[3px] active:shadow-none disabled:shadow-none aria-[disabled=true]:shadow-none',
         primary: 'bg-brand text-brand-foreground hover:bg-brand-hover',
+        pill: 'rounded-full bg-brand text-brand-foreground hover:bg-brand-hover',
         secondary:
-          'bg-elevated text-ink-primary border border-border-muted hover:bg-subtle hover:border-border-strong',
+          'bg-elevated text-ink-primary border border-border-muted hover:bg-surface-hover hover:border-border-strong',
         outline:
-          'bg-transparent text-ink-primary border border-border-muted hover:bg-elevated hover:border-border-strong',
-        ghost: 'bg-transparent text-ink-secondary hover:bg-elevated hover:text-ink-primary',
-        danger: 'bg-danger text-[var(--ca-danger-foreground)] hover:opacity-90',
+          'bg-transparent text-ink-primary border border-border-muted hover:bg-surface-hover hover:border-border-strong',
+        ghost: 'bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+        danger: 'bg-[var(--ca-danger-bg)] text-[var(--ca-danger-foreground)] hover:opacity-90',
+      },
+      shape: {
+        default: 'rounded-md',
+        pill: 'rounded-full',
       },
       size: {
         sm: 'h-8 px-3 text-xs [&_svg]:size-3.5',
@@ -32,8 +37,15 @@ export const buttonVariants = cva(
         icon: 'size-9 [&_svg]:size-4',
       },
     },
+    compoundVariants: [
+      {
+        variant: 'pill',
+        class: 'rounded-full',
+      },
+    ],
     defaultVariants: {
       variant: 'primary',
+      shape: 'default',
       size: 'md',
     },
   }
@@ -46,12 +58,13 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
-/** Tactile and standard action button supporting loading state and Radix Slot composition. */
+/** Tactile, pill, and standard action button supporting loading state and Radix Slot composition. */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
       className,
       variant,
+      shape,
       size,
       isLoading = false,
       asChild = false,
@@ -64,7 +77,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isDisabled = Boolean(disabled || isLoading);
-    const classes = cn(buttonVariants({ variant, size }), className);
+    const classes = cn(buttonVariants({ variant, shape, size }), className);
 
     if (asChild) {
       const { onClickCapture, onKeyDownCapture, tabIndex, ...slotProps } = props;

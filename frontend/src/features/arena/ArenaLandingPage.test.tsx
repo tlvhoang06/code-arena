@@ -8,7 +8,12 @@ import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY, AuthProvider } from '@/core/auth';
 import { ThemeProvider } from '@/core/theme/ThemeProvider';
 import type { AuthUser, PageResponse, ProblemSummary } from '@/core/types/api';
+import {
+  BOOKMARKED_PROBLEMS_STORAGE_KEY,
+  readBookmarkedProblemIds,
+} from '@/features/practice/practiceApi';
 import { getLanguageConfig } from '@/features/practice/languageTemplates';
+import { TooltipProvider } from '@/shared/ui';
 import { ArenaHeroPage } from './ArenaHeroPage';
 import { ArenaLandingPage } from './ArenaLandingPage';
 
@@ -25,19 +30,21 @@ function renderWithProviders(ui: React.ReactElement, initialEntry = '/') {
   return render(
     <ThemeProvider>
       <AuthProvider>
-        <MemoryRouter initialEntries={[initialEntry]}>
-          <Routes>
-            <Route path="/" element={ui} />
-            <Route path="/hero" element={<ArenaHeroPage />} />
-            <Route path="/practice" element={<div>Practice Route</div>} />
-            <Route path="/matches/1" element={<div>Match Route</div>} />
-            <Route path="/rooms" element={<div>Rooms Route</div>} />
-            <Route path="/contests" element={<div>Contests Route</div>} />
-            <Route path="/leaderboard" element={<div>Leaderboard Route</div>} />
-            <Route path="/arena" element={<div>Arena Dashboard Route</div>} />
-            <Route path="/register" element={<div>Register Route</div>} />
-          </Routes>
-        </MemoryRouter>
+        <TooltipProvider>
+          <MemoryRouter initialEntries={[initialEntry]}>
+            <Routes>
+              <Route path="/" element={ui} />
+              <Route path="/hero" element={<ArenaHeroPage />} />
+              <Route path="/practice" element={<div>Practice Route</div>} />
+              <Route path="/matches/1" element={<div>Match Route</div>} />
+              <Route path="/rooms" element={<div>Rooms Route</div>} />
+              <Route path="/contests" element={<div>Contests Route</div>} />
+              <Route path="/leaderboard" element={<div>Leaderboard Route</div>} />
+              <Route path="/arena" element={<div>Arena Dashboard Route</div>} />
+              <Route path="/register" element={<div>Register Route</div>} />
+            </Routes>
+          </MemoryRouter>
+        </TooltipProvider>
       </AuthProvider>
     </ThemeProvider>
   );
@@ -98,9 +105,38 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(container.querySelectorAll('video')).toHaveLength(0);
   });
 
-  it('switches / to full-width MagazineLayout Dashboard for authenticated users and keeps /hero accessible', async () => {
+  it('switches / to 3-breakpoint MagazineLayout Dashboard with real Training Dojo ELO data, filters, bookmark toggle, and /hero access', async () => {
     localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'jwt-arena-test');
     localStorage.setItem('codearena.auth.user', JSON.stringify(AUTH_USER));
+
+    const sampleProblems: ProblemSummary[] = [
+      {
+        id: 1,
+        slug: 'two-sum',
+        title: 'Two Sum',
+        difficulty: 'EASY',
+        eloDifficulty: 1100,
+        tags: 'Arrays, Hashing',
+        timeLimitMs: 1000,
+        memoryLimitMb: 256,
+        status: 'PUBLISHED',
+        authorId: 2,
+        createdAt: '2026-12-01T10:00:00Z',
+      },
+      {
+        id: 2,
+        slug: 'longest-path',
+        title: 'Longest Path',
+        difficulty: 'HARD',
+        eloDifficulty: 1750,
+        tags: 'Graphs, DP',
+        timeLimitMs: 2000,
+        memoryLimitMb: 256,
+        status: 'PUBLISHED',
+        authorId: 2,
+        createdAt: '2026-12-01T10:00:00Z',
+      },
+    ];
 
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
       if (config.url === '/users/me') {
@@ -108,10 +144,10 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
       }
       if (config.url === '/problems') {
         const page: PageResponse<ProblemSummary> = {
-          content: [],
+          content: sampleProblems,
           page: 0,
-          size: 4,
-          totalElements: 0,
+          size: 8,
+          totalElements: sampleProblems.length,
           totalPages: 1,
         };
         return { data: page, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
@@ -120,16 +156,37 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     };
 
     const first = renderWithProviders(<ArenaLandingPage />);
-    expect(await screen.findByTestId('magazine-layout')).toBeInTheDocument();
+    const grid = await screen.findByTestId('magazine-layout');
+    expect(grid.className).toContain('xl:grid-cols-[220px_minmax(0,1fr)_220px]');
+    expect(grid.className).toContain('lg:grid-cols-[minmax(0,1fr)_240px]');
+
     await waitFor(() => {
       expect(screen.getByLabelText('ELO 1520')).toBeInTheDocument();
     });
-    // P0-3: No duplicate navSlot or technical boilerplate; starter-only drafts do not trigger Continue CTA
+
+    // Real data only (no Acceptance %, no fake boilerplate)
     expect(screen.queryByText('Điều hướng nhanh')).not.toBeInTheDocument();
-    expect(screen.queryByText(/65,536 bytes UTF-8/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /luyện tập ngay/i })).toHaveAttribute('href', '/practice');
+    expect(screen.queryByText(/Acceptance/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Training Dojo — Speed Drills/i })).toBeInTheDocument();
+    expect(await screen.findAllByText('Two Sum')).not.toHaveLength(0);
     expect(screen.getByText('Đang mở')).toBeInTheDocument();
     expect(screen.getAllByText('Đang hoàn thiện').length).toBe(3);
+
+    const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
+    expect(modesGrid.className).toContain('grid-cols-2');
+
+    // Local search filters Training Dojo rows
+    const searchInput = screen.getByLabelText('Tìm bài tập nhanh');
+    fireEvent.change(searchInput, { target: { value: 'Longest' } });
+    expect(screen.getByText(/Hiển thị 1 \/ 2 bài tập/i)).toBeInTheDocument();
+
+    // Bookmark toggle persists to localStorage
+    const bookmarkBtn = screen.getByRole('button', { name: 'Ghim Longest Path' });
+    fireEvent.click(bookmarkBtn);
+    expect(readBookmarkedProblemIds()).toEqual([2]);
+    expect(localStorage.getItem(BOOKMARKED_PROBLEMS_STORAGE_KEY)).toBe('[2]');
+
+    expect(screen.getByRole('link', { name: /luyện tập ngay/i })).toHaveAttribute('href', '/practice');
     const heroLinks = screen.getAllByRole('link', { name: /trang giới thiệu/i });
     expect(heroLinks.length).toBeGreaterThanOrEqual(1);
     expect(heroLinks[0]).toHaveAttribute('href', '/hero');
