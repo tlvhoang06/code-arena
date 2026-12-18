@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionOperations;
 
 import java.sql.SQLException;
+import java.sql.SQLRecoverableException;
 import java.sql.SQLTransientConnectionException;
 import java.util.ArrayList;
 import java.util.List;
@@ -185,5 +186,33 @@ class TransientFailureRetryTest {
         // A business error caused by a temporary failure is still a business error.
         assertThat(TransientFailureRetry.isTransient(new RuntimeException("wrapper",
                 MatchExceptions.notFound()))).isFalse();
+    }
+
+    @Test
+    void aLostConnectionThatCanBeRecoveredIsRetried() {
+        assertThat(TransientFailureRetry.isTransient(new JpaSystemException(new RuntimeException("commit failed",
+                new SQLRecoverableException("connection lost"))))).isTrue();
+    }
+
+    @Test
+    void aConstraintViolationWrappedByTheCommitIsNeverRetried() {
+        // UNIQUE (user_id, match_id) is the last idempotency guard (TC-05): retrying would only hit it again.
+        RuntimeException commitFailure = new TransactionSystemException("commit failed");
+        commitFailure.initCause(new DataIntegrityViolationException("uq_elo_history_user_match",
+                new SQLException("duplicate key", "40001")));
+
+        assertThat(TransientFailureRetry.isTransient(commitFailure)).isFalse();
+    }
+
+    @Test
+    void aCauseChainThatPointsAtItselfStops() {
+        RuntimeException loop = new RuntimeException("broken driver exception") {
+            @Override
+            public synchronized Throwable getCause() {
+                return this;
+            }
+        };
+
+        assertThat(TransientFailureRetry.isTransient(loop)).isFalse();
     }
 }

@@ -176,6 +176,23 @@ class MatchLifecycleStateMachineTest {
     }
 
     @Test
+    void aPlayerIsNeverMatchedAgainstThemselves() {
+        // Mirrors CHECK (player_a_id <> player_b_id) of V2, before the row ever reaches the database.
+        assertThatThrownBy(() -> Match.soloRankedReadyCheck(PLAYER_A, 1350, PLAYER_A, 1350, 5L, NOW,
+                NOW.plusSeconds(15)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theOpponentOfAnOutsiderDoesNotExist() {
+        Match match = inProgressMatch(NOW);
+
+        assertThat(match.opponentOf(PLAYER_A)).isEqualTo(PLAYER_B);
+        assertThat(match.opponentOf(PLAYER_B)).isEqualTo(PLAYER_A);
+        assertThatThrownBy(() -> match.opponentOf(OUTSIDER)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void outcomeHelpersPointAtTheRightSide() {
         Match match = inProgressMatch(NOW);
 

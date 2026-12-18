@@ -796,6 +796,31 @@ class PrivateRoomServiceTest {
         }
 
         @Test
+        void aHostWithAnActiveMatchBlocksTheStart() {
+            roomLocked(readyRoom());
+            when(matchRepository.findActiveMatchOf(HOST)).thenReturn(Optional.of(activeMatch()));
+
+            assertThatThrownBy(() -> service.start(CODE, HOST, IP))
+                    .isInstanceOf(MatchConflictException.class)
+                    .hasMessage(PrivateRoomService.PLAYER_BUSY);
+            verify(matchRepository, never()).saveAndFlush(any(Match.class));
+        }
+
+        @Test
+        void aPlayerMissingFromTheDirectoryStopsTheStartWithoutCreatingAMatch() {
+            PrivateRoom room = readyRoom();
+            roomLocked(room);
+            when(matchRepository.findActiveMatchOf(HOST)).thenReturn(Optional.empty());
+            when(matchRepository.findActiveMatchOf(GUEST)).thenReturn(Optional.empty());
+            when(playerDirectory.findPlayers(List.of(HOST, GUEST))).thenReturn(Map.of(HOST, HOST_PLAYER));
+
+            assertThatThrownBy(() -> service.start(CODE, HOST, IP)).isInstanceOf(IllegalStateException.class);
+
+            verify(matchRepository, never()).saveAndFlush(any(Match.class));
+            assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.READY);
+        }
+
+        @Test
         void aPlayerWithAnActiveMatchBlocksTheStart() {
             roomLocked(readyRoom());
             when(matchRepository.findActiveMatchOf(HOST)).thenReturn(Optional.empty());

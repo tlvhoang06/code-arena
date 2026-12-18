@@ -172,6 +172,17 @@ class PrivateRoomStateMachineTest {
         }
 
         @Test
+        void aReadyGuestAloneLeavesTheRoomWaiting() {
+            PrivateRoom room = roomWithGuest();
+
+            room.setReady(GUEST, true, NOW);
+
+            assertThat(room.getStatus()).isEqualTo(PrivateRoomStatus.WAITING);
+            assertThat(room.isGuestReady()).isTrue();
+            assertThat(room.isHostReady()).isFalse();
+        }
+
+        @Test
         void unReadyMovesAReadyRoomBackToWaiting() {
             PrivateRoom room = readyRoom();
 

@@ -107,5 +107,18 @@ class RoomCodeGuessLimiterTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new RoomCodeGuessLimiter(5, 20, Duration.ZERO, clock))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RoomCodeGuessLimiter(5, 0, Duration.ofMinutes(1), clock))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RoomCodeGuessLimiter(5, 20, Duration.ofSeconds(-1), clock))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void checkingAfterTheWindowForgetsTheOldMissesWithoutWaitingForThePurge() {
+        miss(1L, IP, 5);
+        clock.advance(Duration.ofMinutes(1));
+
+        assertThatCode(() -> limiter.checkAllowed(1L, IP)).doesNotThrowAnyException();
+        assertThat(limiter.trackedKeys()).isZero();
     }
 }
