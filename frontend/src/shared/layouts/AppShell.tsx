@@ -188,7 +188,7 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
               </Link>
 
               <nav
-                aria-label="Primary navigation"
+                aria-label="Primary"
                 className={cn(
                   'min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
                   isAuthenticated ? 'hidden sm:flex' : 'hidden md:flex'
@@ -295,6 +295,9 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                         <img
                           src={user.avatarUrl}
                           alt={user.displayName}
+                          width={20}
+                          height={20}
+                          decoding="async"
                           onError={() => setHeaderAvatarFailed(true)}
                           className="size-5 shrink-0 rounded-sm border border-border-muted object-cover"
                         />
@@ -390,13 +393,13 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
         >
           {aside ? (
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-              <main id="main-content" className="min-w-0 flex-1">
+              <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
                 {children ?? <Outlet />}
               </main>
               <aside className="w-full shrink-0 lg:w-72 xl:w-80">{aside}</aside>
             </div>
           ) : (
-            <main id="main-content" className="min-w-0">
+            <main id="main-content" tabIndex={-1} className="min-w-0 focus:outline-none">
               {children ?? <Outlet />}
             </main>
           )}

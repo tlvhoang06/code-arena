@@ -119,7 +119,9 @@ export function RoomCodeInput({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           inputMode={mode === 'numeric' ? 'numeric' : 'text'}
+          enterKeyHint="done"
           autoComplete="one-time-code"
+          autoCorrect="off"
           autoCapitalize={mode === 'alphanumeric' ? 'characters' : 'off'}
           spellCheck={false}
           maxLength={length}

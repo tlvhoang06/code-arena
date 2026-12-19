@@ -1,6 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { useAuth } from '@/core/auth';
+import { LoadingState } from '@/shared/ui';
 import { ArenaDashboardPage } from './ArenaDashboardPage';
-import { ArenaHeroPage } from './ArenaHeroPage';
+
+const ArenaHeroPage = lazy(() =>
+  import('./ArenaHeroPage').then((m) => ({
+    default: m.ArenaHeroPage,
+  }))
+);
 
 /**
  * Root Arena route (`/`): renders the Hero showcase for guests and switches
@@ -13,5 +20,9 @@ export function ArenaLandingPage() {
     return <ArenaDashboardPage />;
   }
 
-  return <ArenaHeroPage />;
+  return (
+    <Suspense fallback={<LoadingState label="Đang tải trang giới thiệu..." />}>
+      <ArenaHeroPage />
+    </Suspense>
+  );
 }

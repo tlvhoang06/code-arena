@@ -281,7 +281,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
 
       <Card>
         <CardContent className="p-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <search role="search" aria-label="Bộ lọc bài toán" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
             <div className="flex flex-col gap-1.5 lg:col-span-4">
               <Label htmlFor={keywordId}>Tìm kiếm bài toán</Label>
               <div className="relative">
@@ -292,6 +292,10 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                 <Input
                   id={keywordId}
                   name="keyword"
+                  type="search"
+                  enterKeyHint="search"
+                  autoCorrect="off"
+                  autoCapitalize="none"
                   value={keywordInput}
                   onChange={(e) => {
                     setKeywordInput(e.target.value);
@@ -375,7 +379,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                 ))}
               </select>
             </div>
-          </div>
+          </search>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
             <span className="ca-tabular tabular-nums">
@@ -452,7 +456,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
       ) : (
         <>
           <Card className="hidden sm:block">
-            <Table>
+            <Table caption={isBookmarks ? 'Danh sách bài toán đã đánh dấu' : 'Danh sách bài toán luyện tập'}>
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-24">#ID</TableHead>
@@ -545,7 +549,7 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                           <Button asChild variant="secondary" size="sm">
                             <Link to={`/practice/solve/${problem.id}`}>
                               <Code2 aria-hidden="true" data-icon="inline-start" />
-                              Giải bài
+                              Giải bài <span className="sr-only">{problem.title}</span>
                             </Link>
                           </Button>
                         </div>
@@ -621,7 +625,9 @@ export function PracticeListPage({ mode }: PracticeListPageProps) {
                           />
                         </Button>
                         <Button asChild variant="secondary" size="sm">
-                          <Link to={`/practice/solve/${problem.id}`}>Giải bài</Link>
+                          <Link to={`/practice/solve/${problem.id}`}>
+                            Giải bài <span className="sr-only">{problem.title}</span>
+                          </Link>
                         </Button>
                       </div>
                     </div>

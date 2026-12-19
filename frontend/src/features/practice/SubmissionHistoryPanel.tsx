@@ -179,6 +179,7 @@ export function SubmissionHistoryPanel({
                   className="cursor-pointer hover:bg-elevated/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   onClick={() => setSelectedSubmissionId(item.id)}
                   onKeyDown={(e) => {
+                    if (e.nativeEvent.isComposing) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       setSelectedSubmissionId(item.id);

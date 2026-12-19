@@ -22,6 +22,7 @@ export function ArenaHeroPage() {
     <MotionConfig reducedMotion="user">
       <div
         data-testid="arena-hero-page"
+        lang="en"
         className="ca-growlio-root -mx-4 -my-6 flex flex-col overflow-x-clip sm:-mx-6"
       >
         <HeaderGrowlio />

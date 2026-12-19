@@ -262,6 +262,9 @@ export function ArenaDashboardPage() {
               <img
                 src={user.avatarUrl}
                 alt={user.displayName}
+                width={36}
+                height={36}
+                decoding="async"
                 onError={() => setAvatarFailed(true)}
                 className="size-9 shrink-0 rounded-md border border-border-muted object-cover"
               />
@@ -480,53 +483,58 @@ export function ArenaDashboardPage() {
       aria-label="Training Dojo — Speed Drills"
       className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-base font-semibold tracking-tight text-ink-primary">
-            Training Dojo — Speed Drills
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Chọn nhanh bài thuật toán thực tế và mở ngay trình soạn thảo.
-          </p>
+      <search role="search" aria-label="Tìm kiếm và lọc bài tập" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+              Training Dojo — Speed Drills
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Chọn nhanh bài thuật toán thực tế và mở ngay trình soạn thảo.
+            </p>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              enterKeyHint="search"
+              autoCorrect="off"
+              autoCapitalize="none"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Tìm bài tập..."
+              aria-label="Tìm bài tập nhanh"
+              className="h-9 pl-8 text-base md:text-sm"
+            />
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-56">
-          <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Tìm bài tập..."
-            aria-label="Tìm bài tập nhanh"
-            className="h-9 pl-8 text-base md:text-sm"
-          />
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo độ khó">
+          {DIFFICULTY_FILTERS.map((item) => {
+            const active = difficultyFilter === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDifficultyFilter(item.value)}
+                className={cn(
+                  'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                  active
+                    ? 'border-border-strong bg-elevated text-ink-primary'
+                    : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo độ khó">
-        {DIFFICULTY_FILTERS.map((item) => {
-          const active = difficultyFilter === item.value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setDifficultyFilter(item.value)}
-              className={cn(
-                'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                active
-                  ? 'border-border-strong bg-elevated text-ink-primary'
-                  : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      </search>
 
       {problemsLoading ? (
         <LoadingState
@@ -535,7 +543,7 @@ export function ArenaDashboardPage() {
           label="Đang tải danh sách bài tập..."
         />
       ) : filteredProblems.length > 0 ? (
-        <Table>
+        <Table caption="Danh sách bài tập Training Dojo">
           <TableHeader className="hidden @min-[520px]/ca-table:table-header-group">
             <TableRow>
               <TableHead className="w-16"># ID</TableHead>
@@ -589,7 +597,7 @@ export function ArenaDashboardPage() {
                         }
                         aria-pressed={isBookmarked}
                         className={cn(
-                          'inline-flex size-8 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]',
+                          'inline-flex size-8 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11',
                           isBookmarked ? 'text-ink-primary' : 'text-ink-muted'
                         )}
                       >
@@ -599,7 +607,9 @@ export function ArenaDashboardPage() {
                         />
                       </button>
                       <Button asChild variant="outline" size="sm">
-                        <Link to={`/practice/solve/${problem.id}`}>Giải</Link>
+                        <Link to={`/practice/solve/${problem.id}`}>
+                          Giải <span className="sr-only">bài {problem.title}</span>
+                        </Link>
                       </Button>
                     </div>
                   </TableCell>

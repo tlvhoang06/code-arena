@@ -250,7 +250,7 @@ describe('shared/ui primitives', () => {
               <CardDescription>Top competitors this season</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
+              <Table caption="Top competitors">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Rank</TableHead>
@@ -304,7 +304,8 @@ describe('shared/ui primitives', () => {
     );
 
     expect(screen.getByText('Leaderboard')).toBeInTheDocument();
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Top competitors' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Rank' })).toHaveAttribute('scope', 'col');
     expect(screen.getByText('tourist')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Language' })).toHaveTextContent('C++20');
     expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();

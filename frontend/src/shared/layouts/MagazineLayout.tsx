@@ -115,7 +115,7 @@ export function MagazineLayout({
 
         {navSlot ? (
           <nav
-            aria-label="Arena quick navigation"
+            aria-label="Quick sections"
             className={cn(
               'col-span-full flex min-w-0 flex-row flex-wrap items-center gap-2',
               LEGACY_SURFACE

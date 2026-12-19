@@ -1,6 +1,3 @@
 export const CONTEST_FEATURE_OWNER = 'Nguyen Gia Hung';
-export {
-  ContestAppRoutes,
-  ContestManageRoutes,
-  ContestWorkspacePage,
-} from './ContestRoutes';
+export { ContestAppRoutes, ContestManageRoutes } from './ContestRoutes';
+export { ContestWorkspacePage } from './ContestWorkspacePage';

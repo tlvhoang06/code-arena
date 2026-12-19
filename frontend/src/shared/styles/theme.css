@@ -342,6 +342,11 @@ html[data-theme="light"][data-palette="legacy"] {
     --ca-accent-fg: HighlightText;
     --ca-focus-ring: Highlight;
   }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

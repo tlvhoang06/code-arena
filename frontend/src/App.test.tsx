@@ -117,7 +117,8 @@ describe('App routing & shell integration', () => {
     );
 
     expect(container.querySelectorAll('header')).toHaveLength(1);
-    expect(screen.getByTestId('arena-hero-page')).toBeInTheDocument();
+    expect(await screen.findByTestId('arena-hero-page', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(document.title).toBe('Arena | CodeArena');
     const h1Headings = screen.getAllByRole('heading', { level: 1 });
     expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
 
@@ -209,6 +210,7 @@ describe('App routing & shell integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('appshell-container')).toBeInTheDocument();
     });
+    expect(document.title).toBe('Bookmarks | CodeArena');
     expect(screen.queryByTestId('workspace-shell')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bookmark|luyện tập/i);
   });
@@ -319,9 +321,11 @@ describe('App routing & shell integration', () => {
     );
 
     const loginUsername = screen.getByLabelText('Tên đăng nhập');
+    expect(document.title).toBe('Đăng nhập | CodeArena');
     expect(loginUsername).toHaveAttribute('spellcheck', 'false');
     fireEvent.submit(loginUsername.closest('form')!);
     expect(await screen.findByRole('alert')).toHaveTextContent(/đầy đủ tên đăng nhập/i);
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'));
     unmount();
 
     render(
@@ -332,11 +336,13 @@ describe('App routing & shell integration', () => {
 
     const registerUsername = screen.getByLabelText('Tên đăng nhập');
     const registerEmail = screen.getByLabelText('Email');
+    expect(document.title).toBe('Đăng ký | CodeArena');
     expect(registerUsername).toHaveAttribute('spellcheck', 'false');
     expect(registerEmail).toHaveAttribute('type', 'email');
     expect(registerEmail).toBeRequired();
 
     fireEvent.submit(registerUsername.closest('form')!);
     expect(await screen.findByRole('alert')).toHaveTextContent(/tên đăng nhập phải từ 3/i);
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'));
   });
 });

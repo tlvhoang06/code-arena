@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { ArrowLeft, Info, Swords } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError } from '@/core/api/httpClient';
@@ -46,8 +46,12 @@ interface FloatingFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
   type?: 'text' | 'email' | 'password';
   autoComplete?: string;
+  autoCorrect?: 'on' | 'off';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
   spellCheck?: boolean;
   required?: boolean;
   hasError?: boolean;
@@ -62,8 +66,12 @@ function FloatingField({
   label,
   value,
   onChange,
+  inputRef,
   type = 'text',
   autoComplete,
+  autoCorrect,
+  autoCapitalize,
+  enterKeyHint,
   spellCheck,
   required,
   hasError,
@@ -81,12 +89,16 @@ function FloatingField({
       )}
     >
       <input
+        ref={inputRef}
         id={id}
         name={name}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         autoComplete={autoComplete}
+        autoCorrect={autoCorrect}
+        autoCapitalize={autoCapitalize}
+        enterKeyHint={enterKeyHint}
         spellCheck={spellCheck}
         required={required}
         disabled={disabled}
@@ -125,6 +137,16 @@ export function LoginPage() {
   const [shakeCount, setShakeCount] = useState(0);
   const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
   const isSubmittingRef = useRef(false);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
+  const passwordRef = useRef<HTMLInputElement | null>(null);
+  const pendingFocusRef = useRef<RefObject<HTMLInputElement | null> | null>(null);
+
+  useEffect(() => {
+    if (shakeCount > 0 && pendingFocusRef.current?.current) {
+      pendingFocusRef.current.current.focus();
+      pendingFocusRef.current = null;
+    }
+  }, [shakeCount]);
 
   if (status === 'authenticated') {
     return <Navigate to={redirectTarget} replace />;
@@ -139,6 +161,7 @@ export function LoginPage() {
 
     if (!trimmedUsername || !password) {
       setErrorMessage('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+      pendingFocusRef.current = !trimmedUsername ? usernameRef : passwordRef;
       setShakeCount((c) => c + 1);
       setSubmitState('error');
       return;
@@ -223,6 +246,11 @@ export function LoginPage() {
             <form
               noValidate
               className="flex flex-col gap-4"
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing && e.key === 'Enter') {
+                  e.preventDefault();
+                }
+              }}
               onSubmit={(e) => void handleSubmit(e)}
             >
               {errorMessage ? (
@@ -238,12 +266,16 @@ export function LoginPage() {
                 id={usernameId}
                 name="username"
                 label="Tên đăng nhập"
+                inputRef={usernameRef}
                 value={username}
                 onChange={(val) => {
                   setUsername(val);
                   if (submitState === 'error') setSubmitState('idle');
                 }}
                 autoComplete="username"
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
                 spellCheck={false}
                 required
                 hasError={Boolean(errorMessage)}
@@ -255,6 +287,7 @@ export function LoginPage() {
                 id={passwordId}
                 name="password"
                 label="Mật khẩu"
+                inputRef={passwordRef}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(val) => {
@@ -262,6 +295,7 @@ export function LoginPage() {
                   if (submitState === 'error') setSubmitState('idle');
                 }}
                 autoComplete="current-password"
+                enterKeyHint="done"
                 required
                 hasError={Boolean(errorMessage)}
                 shakeKey={shakeCount}
@@ -335,6 +369,18 @@ export function RegisterPage() {
   const [submitState, setSubmitState] = useState<MorphSubmitState>('idle');
   const didRegisterRef = useRef(false);
   const isSubmittingRef = useRef(false);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+  const displayNameRef = useRef<HTMLInputElement | null>(null);
+  const passwordRef = useRef<HTMLInputElement | null>(null);
+  const pendingFocusRef = useRef<RefObject<HTMLInputElement | null> | null>(null);
+
+  useEffect(() => {
+    if (shakeCount > 0 && pendingFocusRef.current?.current) {
+      pendingFocusRef.current.current.focus();
+      pendingFocusRef.current = null;
+    }
+  }, [shakeCount]);
 
   if (status === 'authenticated') {
     return <Navigate to={didRegisterRef.current ? postRegisterTarget : safeRedirect} replace />;
@@ -352,6 +398,7 @@ export function RegisterPage() {
 
     if (trimmedUsername.length < 3 || trimmedUsername.length > 50) {
       setErrorMessage('Tên đăng nhập phải từ 3 đến 50 ký tự.');
+      pendingFocusRef.current = usernameRef;
       setShakeCount((c) => c + 1);
       setSubmitState('error');
       return;
@@ -359,6 +406,7 @@ export function RegisterPage() {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) || trimmedEmail.length > 255) {
       setErrorMessage('Email không hợp lệ hoặc vượt quá 255 ký tự.');
+      pendingFocusRef.current = emailRef;
       setShakeCount((c) => c + 1);
       setSubmitState('error');
       return;
@@ -366,6 +414,7 @@ export function RegisterPage() {
 
     if (trimmedDisplay.length < 1 || trimmedDisplay.length > 100) {
       setErrorMessage('Tên hiển thị bắt buộc và tối đa 100 ký tự.');
+      pendingFocusRef.current = displayNameRef;
       setShakeCount((c) => c + 1);
       setSubmitState('error');
       return;
@@ -373,6 +422,7 @@ export function RegisterPage() {
 
     if (!pwEval.isValidForContract) {
       setErrorMessage('Mật khẩu phải có ít nhất 8 ký tự và chứa ít nhất 1 chữ số.');
+      pendingFocusRef.current = passwordRef;
       setShakeCount((c) => c + 1);
       setSubmitState('error');
       return;
@@ -468,6 +518,11 @@ export function RegisterPage() {
             <form
               noValidate
               className="flex flex-col gap-4"
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing && e.key === 'Enter') {
+                  e.preventDefault();
+                }
+              }}
               onSubmit={(e) => void handleSubmit(e)}
             >
               {errorMessage ? (
@@ -483,12 +538,16 @@ export function RegisterPage() {
                 id={usernameId}
                 name="username"
                 label="Tên đăng nhập"
+                inputRef={usernameRef}
                 value={username}
                 onChange={(val) => {
                   setUsername(val);
                   if (submitState === 'error') setSubmitState('idle');
                 }}
                 autoComplete="username"
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
                 spellCheck={false}
                 required
                 hasError={Boolean(errorMessage)}
@@ -500,6 +559,7 @@ export function RegisterPage() {
                 id={emailId}
                 name="email"
                 label="Email"
+                inputRef={emailRef}
                 type="email"
                 value={email}
                 onChange={(val) => {
@@ -507,6 +567,9 @@ export function RegisterPage() {
                   if (submitState === 'error') setSubmitState('idle');
                 }}
                 autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
                 required
                 hasError={Boolean(errorMessage)}
                 shakeKey={shakeCount}
@@ -517,11 +580,13 @@ export function RegisterPage() {
                 id={displayNameId}
                 name="displayName"
                 label="Tên hiển thị"
+                inputRef={displayNameRef}
                 value={displayName}
                 onChange={(val) => {
                   setDisplayName(val);
                   if (submitState === 'error') setSubmitState('idle');
                 }}
+                enterKeyHint="next"
                 required
                 hasError={Boolean(errorMessage)}
                 shakeKey={shakeCount}
@@ -533,6 +598,7 @@ export function RegisterPage() {
                   id={passwordId}
                   name="password"
                   label="Mật khẩu"
+                  inputRef={passwordRef}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(val) => {
@@ -540,6 +606,7 @@ export function RegisterPage() {
                     if (submitState === 'error') setSubmitState('idle');
                   }}
                   autoComplete="new-password"
+                  enterKeyHint="done"
                   required
                   hasError={Boolean(errorMessage)}
                   shakeKey={shakeCount}

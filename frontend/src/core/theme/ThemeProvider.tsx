@@ -20,7 +20,7 @@ const THEME_STORAGE_KEY = 'codearena.theme';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function readStoredTheme(): ThemeMode {
+function readStoredTheme(): ThemeMode | null {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'dark' || stored === 'light') {
@@ -28,6 +28,17 @@ function readStoredTheme(): ThemeMode {
     }
   } catch {
     // Ignore storage access errors (e.g., private mode or restricted environments).
+  }
+  return null;
+}
+
+function readSystemTheme(): ThemeMode {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: light)').matches
+  ) {
+    return 'light';
   }
   return 'dark';
 }
@@ -40,22 +51,43 @@ function writeStoredTheme(mode: ThemeMode): void {
   }
 }
 
-/** Provides dark/light theme state persisted in localStorage and synced to `data-theme`. */
+/** Provides dark/light theme state following OS preference until explicitly overridden in localStorage. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme);
+  const [userPreference, setUserPreference] = useState<ThemeMode | null>(readStoredTheme);
+  const [systemTheme, setSystemTheme] = useState<ThemeMode>(readSystemTheme);
+
+  const theme: ThemeMode = userPreference ?? systemTheme;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    writeStoredTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mql = window.matchMedia('(prefers-color-scheme: light)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      setSystemTheme(event.matches ? 'light' : 'dark');
+    };
+    setSystemTheme(mql.matches ? 'light' : 'dark');
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange);
+      return () => mql.removeEventListener('change', handleChange);
+    }
+    return undefined;
+  }, []);
+
   const setTheme = useCallback((mode: ThemeMode) => {
-    setThemeState(mode);
+    setUserPreference(mode);
+    writeStoredTheme(mode);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+    const next: ThemeMode = (userPreference ?? systemTheme) === 'dark' ? 'light' : 'dark';
+    setUserPreference(next);
+    writeStoredTheme(next);
+  }, [userPreference, systemTheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({ theme, setTheme, toggleTheme }),

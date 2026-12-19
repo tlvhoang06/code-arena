@@ -62,7 +62,7 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     localStorage.clear();
   });
 
-  it('renders 10-section ArenaHeroPage on / for guests with zero duplicate <header>, interactive FAQ, and zero external media elements', () => {
+  it('renders 10-section ArenaHeroPage on / for guests with zero duplicate <header>, lang="en", interactive FAQ, and zero external media elements', async () => {
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => ({
       data: {},
       status: 200,
@@ -73,7 +73,9 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     const { container } = renderWithProviders(<ArenaLandingPage />);
 
-    expect(screen.getByTestId('arena-hero-page')).toBeInTheDocument();
+    const hero = await screen.findByTestId('arena-hero-page');
+    expect(hero).toBeInTheDocument();
+    expect(hero).toHaveAttribute('lang', 'en');
     expect(screen.queryByTestId('magazine-layout')).not.toBeInTheDocument();
 
     const h1Headings = screen.getAllByRole('heading', { level: 1 });
@@ -175,10 +177,15 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
     expect(modesGrid.className).toContain('grid-cols-2');
 
-    // Local search filters Training Dojo rows
+    // Local search landmark filters Training Dojo rows
+    expect(screen.getByRole('search', { name: 'Tìm kiếm và lọc bài tập' })).toBeInTheDocument();
     const searchInput = screen.getByLabelText('Tìm bài tập nhanh');
     fireEvent.change(searchInput, { target: { value: 'Longest' } });
     expect(screen.getByText(/Hiển thị 1 \/ 2 bài tập/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Giải bài Longest Path' })).toHaveAttribute(
+      'href',
+      '/practice/solve/2'
+    );
 
     // Bookmark toggle persists to localStorage
     const bookmarkBtn = screen.getByRole('button', { name: 'Ghim Longest Path' });

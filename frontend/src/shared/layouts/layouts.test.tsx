@@ -141,7 +141,8 @@ describe('shared/layouts', () => {
         expect(screen.getByText(`${role} User`)).toBeInTheDocument();
       });
 
-      const nav = screen.getByRole('navigation', { name: /primary navigation/i });
+      const nav = screen.getByRole('navigation', { name: /^primary$/i });
+      expect(document.getElementById('main-content')).toHaveAttribute('tabindex', '-1');
       const arenaLink = within(nav).getByRole('link', { name: 'Arena' });
       expect(arenaLink).toHaveAttribute('href', '/');
       expect(arenaLink).toHaveAttribute('aria-current', 'page');
@@ -586,5 +587,72 @@ describe('shared/layouts', () => {
     expect(screen.getByTestId('wf-footer')).toBeInTheDocument();
     expect(container.querySelectorAll('main')).toHaveLength(0);
     expect(container.querySelectorAll('aside')).toHaveLength(2);
+  });
+
+  it('ThemeProvider follows OS prefers-color-scheme and change events until manually overridden', async () => {
+    const originalMatchMedia = window.matchMedia;
+    let matchesLight = true;
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+
+    window.matchMedia = vi.fn().mockImplementation((query: string): MediaQueryList => ({
+      matches: query.includes('prefers-color-scheme: light') ? matchesLight : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: (_event: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          listeners.add(listener as (event: MediaQueryListEvent) => void);
+        }
+      },
+      removeEventListener: (_event: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          listeners.delete(listener as (event: MediaQueryListEvent) => void);
+        }
+      },
+      dispatchEvent: () => false,
+    }));
+
+    try {
+      localStorage.clear();
+      setupMockApi({ user: null, healthOnline: true });
+
+      render(
+        <MemoryRouter>
+          <ThemeProvider>
+            <AuthProvider>
+              <AppShell>
+                <div>Theme Probe</div>
+              </AppShell>
+            </AuthProvider>
+          </ThemeProvider>
+        </MemoryRouter>
+      );
+
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(localStorage.getItem('codearena.theme')).toBeNull();
+
+      matchesLight = false;
+      for (const listener of listeners) {
+        listener({ matches: false, media: '(prefers-color-scheme: light)' } as MediaQueryListEvent);
+      }
+      await waitFor(() => {
+        expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      });
+      expect(localStorage.getItem('codearena.theme')).toBeNull();
+
+      // Manual toggle persists choice and locks against subsequent OS changes
+      fireEvent.click(screen.getByRole('button', { name: /switch to light theme/i }));
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(localStorage.getItem('codearena.theme')).toBe('light');
+
+      matchesLight = false;
+      for (const listener of listeners) {
+        listener({ matches: false, media: '(prefers-color-scheme: light)' } as MediaQueryListEvent);
+      }
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

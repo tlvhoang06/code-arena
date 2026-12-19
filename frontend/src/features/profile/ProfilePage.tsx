@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { ApiClientError } from '@/core/api/httpClient';
 import { useAuth } from '@/core/auth';
@@ -52,6 +52,8 @@ export function ProfilePage() {
 
   const displayNameId = useId();
   const avatarUrlId = useId();
+  const displayNameRef = useRef<HTMLInputElement | null>(null);
+  const avatarUrlRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const trimmed = avatarUrlDraft.trim();
@@ -156,6 +158,7 @@ export function ProfilePage() {
 
     if (trimmedName.length < 1 || trimmedName.length > 100) {
       setEditError('Tên hiển thị phải từ 1 đến 100 ký tự.');
+      displayNameRef.current?.focus();
       return;
     }
 
@@ -164,6 +167,7 @@ export function ProfilePage() {
       (trimmedAvatar.length > 0 && !/^https?:\/\/\S+$/i.test(trimmedAvatar))
     ) {
       setEditError('Avatar URL tối đa 500 ký tự và phải bắt đầu bằng http:// hoặc https://.');
+      avatarUrlRef.current?.focus();
       return;
     }
 
@@ -279,6 +283,11 @@ export function ProfilePage() {
             <form
               noValidate
               className="flex flex-col gap-4"
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing && e.key === 'Enter') {
+                  e.preventDefault();
+                }
+              }}
               onSubmit={(e) => void handleSaveProfile(e)}
             >
               {editError ? (
@@ -297,6 +306,9 @@ export function ProfilePage() {
                       data-testid="avatar-live-preview"
                       src={debouncedPreviewUrl}
                       alt={displayNameDraft.trim() || profile.displayName}
+                      width={56}
+                      height={56}
+                      decoding="async"
                       onError={() => setPreviewAvatarFailed(true)}
                       className="size-14 shrink-0 rounded-md border border-border-muted object-cover"
                     />
@@ -324,6 +336,7 @@ export function ProfilePage() {
                 <div className="flex flex-col gap-1.5 sm:col-span-5">
                   <Label htmlFor={displayNameId}>Tên hiển thị</Label>
                   <Input
+                    ref={displayNameRef}
                     id={displayNameId}
                     name="displayName"
                     value={displayNameDraft}
@@ -336,6 +349,7 @@ export function ProfilePage() {
                   <Label htmlFor={avatarUrlId}>Avatar URL</Label>
                   <div className="flex items-center gap-2">
                     <Input
+                      ref={avatarUrlRef}
                       id={avatarUrlId}
                       name="avatarUrl"
                       value={avatarUrlDraft}
@@ -388,7 +402,7 @@ export function ProfilePage() {
 
             {eloItems.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <Table>
+                <Table caption="Lịch sử biến động ELO">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Trận</TableHead>

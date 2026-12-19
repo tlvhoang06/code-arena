@@ -174,7 +174,7 @@ export function ModeCard({
               <button
                 type="button"
                 aria-label={`Thông tin ${title}`}
-                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
               >
                 <Info className="size-3.5" aria-hidden="true" />
               </button>

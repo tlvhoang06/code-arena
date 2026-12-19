@@ -94,6 +94,9 @@ export function ProfileSummaryCard({
               <img
                 src={avatarUrl!}
                 alt={displayName}
+                width={64}
+                height={64}
+                decoding="async"
                 onError={() => setAvatarFailed(true)}
                 className="size-16 shrink-0 rounded-xl border border-border-muted object-cover"
               />
@@ -207,7 +210,7 @@ export function MatchHistorySection({ matches }: { matches: RecentMatchSummary[]
         ) : (
           <>
             <div className="hidden sm:block">
-              <Table>
+              <Table caption="Lịch sử đấu gần đây">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Trận</TableHead>

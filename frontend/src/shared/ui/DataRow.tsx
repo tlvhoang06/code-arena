@@ -85,7 +85,7 @@ export function DataRow({
             aria-label={bookmarkAriaLabel ?? (bookmarked ? `Bỏ ghim ${title}` : `Ghim ${title}`)}
             aria-pressed={bookmarked}
             className={cn(
-              'inline-flex size-7 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]',
+              'inline-flex size-7 items-center justify-center rounded-sm border border-border-subtle transition-colors hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11',
               bookmarked ? 'text-ink-primary' : 'text-ink-muted'
             )}
           >
