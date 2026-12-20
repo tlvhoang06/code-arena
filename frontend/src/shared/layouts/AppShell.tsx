@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ChevronDown,
+  Bookmark,
+  HelpCircle,
   LogIn,
   LogOut,
   Menu,
   Moon,
+  Settings,
   ShieldAlert,
   Sun,
   Swords,
@@ -20,12 +22,12 @@ import { useTheme } from '@/core/theme/ThemeProvider';
 import type { HealthResponse, UserRole } from '@/core/types/api';
 import { cn } from '@/shared/lib/cn';
 import {
+  AccountMenu,
   Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Tooltip,
   TooltipContent,
@@ -67,15 +69,6 @@ const GUEST_ANCHOR_ITEMS = [
   { label: 'FAQ', hash: '#faq' },
 ] as const;
 
-function getInitials(displayName: string, username: string): string {
-  const source = displayName.trim() || username.trim() || '?';
-  const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
-
 const WIDTH_CONTAINER_CLASSES: Record<AppShellWidth, string> = {
   fluid: 'mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8',
   full: 'w-full px-4 sm:px-6',
@@ -91,16 +84,12 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
   const { user, status, hasRole, logout, sessionNotice, clearSessionNotice } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState(false);
-  const [headerAvatarFailed, setHeaderAvatarFailed] = useState(false);
 
   const isAuthenticated = status === 'authenticated' && Boolean(user);
   const isHeroSurface = location.pathname === '/' || location.pathname === '/hero';
-
-  useEffect(() => {
-    setHeaderAvatarFailed(false);
-  }, [user?.avatarUrl]);
 
   useEffect(() => {
     let active = true;
@@ -283,68 +272,50 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
               </Button>
 
               {isAuthenticated && user ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="gap-2"
-                    >
-                      {user.avatarUrl && user.avatarUrl.trim().length > 0 && !headerAvatarFailed ? (
-                        <img
-                          src={user.avatarUrl}
-                          alt={user.displayName}
-                          width={20}
-                          height={20}
-                          decoding="async"
-                          onError={() => setHeaderAvatarFailed(true)}
-                          className="size-5 shrink-0 rounded-sm border border-border-muted object-cover"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="grid size-5 shrink-0 place-items-center rounded-sm border border-border-muted bg-elevated text-[10px] font-bold text-ink-primary"
-                        >
-                          {getInitials(user.displayName, user.username)}
-                        </span>
-                      )}
-                      <span className="hidden max-w-32 truncate sm:inline">{user.displayName}</span>
-                      <span className="hidden text-xs font-medium text-ink-muted lg:inline">
-                        {user.rankTitle}
-                      </span>
-                      <Badge tone="neutral" mono className="hidden md:inline-flex">
-                        {user.eloRating}
-                      </Badge>
-                      <ChevronDown className="size-3.5 text-ink-muted" aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <div className="px-2.5 py-1.5 text-xs text-ink-muted">
-                      <p className="font-medium text-ink-primary">{user.username}</p>
-                      <p className="ca-tabular">
-                        {user.rankTitle} · {user.role}
-                      </p>
-                    </div>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/profile">
-                        <UserIcon className="size-4" aria-hidden="true" />
-                        Hồ sơ
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      tone="danger"
-                      onSelect={() => {
+                <AccountMenu
+                  displayName={user.displayName}
+                  username={user.username}
+                  rankTitle={user.rankTitle}
+                  eloRating={user.eloRating}
+                  avatarUrl={user.avatarUrl}
+                  online={!healthError}
+                  items={[
+                    {
+                      id: 'profile',
+                      label: 'Hồ sơ',
+                      icon: <UserIcon aria-hidden="true" />,
+                      onSelect: () => navigate('/profile'),
+                    },
+                    {
+                      id: 'bookmarks',
+                      label: 'Bookmarks',
+                      icon: <Bookmark aria-hidden="true" />,
+                      onSelect: () => navigate('/practice/bookmarks'),
+                    },
+                    {
+                      id: 'settings',
+                      label: 'Cài đặt',
+                      icon: <Settings aria-hidden="true" />,
+                      onSelect: () => navigate('/settings'),
+                    },
+                    {
+                      id: 'help',
+                      label: 'Trợ giúp',
+                      icon: <HelpCircle aria-hidden="true" />,
+                      onSelect: () => navigate('/help'),
+                    },
+                    {
+                      id: 'logout',
+                      label: 'Đăng xuất',
+                      icon: <LogOut aria-hidden="true" />,
+                      danger: true,
+                      separatorBefore: true,
+                      onSelect: () => {
                         void logout();
-                      }}
-                    >
-                      <LogOut className="size-4" aria-hidden="true" />
-                      Đăng xuất
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      },
+                    },
+                  ]}
+                />
               ) : (
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   <Button asChild variant="ghost" size="sm" className="px-2 sm:px-3">

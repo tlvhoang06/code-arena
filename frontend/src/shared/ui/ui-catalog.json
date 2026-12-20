@@ -699,6 +699,28 @@
         "as"
       ],
       "usage": "Flat 1px-divided problem/feed row with tabular index, difficulty badge, and bookmark action."
+    },
+    {
+      "name": "PaginationBar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #449 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/PaginationBar",
+      "exports": ["PaginationBar", "computePaginationSlots", "type PaginationBarProps", "type PaginationSlot"],
+      "variants": {},
+      "props": ["page", "totalPages", "onPageChange", "disabled", "ariaLabel", "className"],
+      "usage": "Fixed-slot pagination bar with spring-animated active pill and vertical rolling digit transitions for paginated tables and Speed Drills."
+    },
+    {
+      "name": "AccountMenu",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #408 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/AccountMenu",
+      "exports": ["AccountMenu", "type AccountMenuProps", "type AccountMenuItem"],
+      "variants": {},
+      "props": ["displayName", "username", "rankTitle", "eloRating", "avatarUrl", "online", "items", "className"],
+      "usage": "Circular avatar button opening a spring-animated right-aligned (GitHub-style left-expanding) account menu with full keyboard navigation."
     }
   ]
 }

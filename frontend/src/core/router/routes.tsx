@@ -5,8 +5,8 @@ import { ArenaDashboardPage } from '@/features/arena/ArenaDashboardPage';
 import { ArenaLandingPage } from '@/features/arena/ArenaLandingPage';
 import { LoginPage, RegisterPage } from '@/features/auth';
 import { PracticeAppRoutes } from '@/features/practice/PracticeRoutes';
-import { AppShell } from '@/shared/layouts';
-import { Button, ErrorState, LoadingState } from '@/shared/ui';
+import { AppShell, PageHeader } from '@/shared/layouts';
+import { Button, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
 
 const ArenaHeroPage = lazy(() =>
   import('@/features/arena/ArenaHeroPage').then((m) => ({
@@ -101,6 +101,8 @@ function resolveDocumentTitle(pathname: string): string {
   if (pathname.startsWith('/rooms')) return 'Private Room | CodeArena';
   if (pathname.startsWith('/leaderboard')) return 'Bảng xếp hạng | CodeArena';
   if (pathname.startsWith('/profile')) return 'Hồ sơ cá nhân | CodeArena';
+  if (pathname.startsWith('/settings')) return 'Cài đặt | CodeArena';
+  if (pathname.startsWith('/help')) return 'Trợ giúp | CodeArena';
   if (pathname.startsWith('/users/')) return 'Hồ sơ đấu thủ | CodeArena';
   if (pathname.startsWith('/setter')) return 'Setter Studio | CodeArena';
   if (pathname.startsWith('/admin')) return 'Admin Console | CodeArena';
@@ -117,6 +119,30 @@ function RouteTitleSync() {
   }, [pathname]);
 
   return null;
+}
+
+function PlaceholderSectionPage({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={title} description={description} />
+      <EmptyState
+        title={title}
+        description={description}
+        mascot={null}
+        action={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/">Về Dashboard</Link>
+          </Button>
+        }
+      />
+    </div>
+  );
 }
 
 function NotFoundPage() {
@@ -229,6 +255,24 @@ export function AppRoutes() {
                 <Suspense fallback={<LoadingState label="Đang tải hồ sơ..." />}>
                   <ProfileAppRoutes />
                 </Suspense>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <PlaceholderSectionPage
+                  title="Cài đặt"
+                  description="Trang cài đặt tài khoản hiện chưa có nội dung."
+                />
+              }
+            />
+            <Route
+              path="/help"
+              element={
+                <PlaceholderSectionPage
+                  title="Trợ giúp"
+                  description="Trang trợ giúp hiện chưa có nội dung."
+                />
               }
             />
             <Route

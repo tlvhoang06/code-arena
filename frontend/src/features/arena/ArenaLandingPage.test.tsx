@@ -111,46 +111,83 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'jwt-arena-test');
     localStorage.setItem('codearena.auth.user', JSON.stringify(AUTH_USER));
 
-    const sampleProblems: ProblemSummary[] = [
-      {
-        id: 1,
-        slug: 'two-sum',
-        title: 'Two Sum',
-        difficulty: 'EASY',
-        eloDifficulty: 1100,
-        tags: 'Arrays, Hashing',
+    const sampleProblems: ProblemSummary[] = Array.from({ length: 7 }, (_, idx) => {
+      const id = idx + 1;
+      if (id === 1) {
+        return {
+          id: 1,
+          slug: 'two-sum',
+          title: 'Two Sum',
+          difficulty: 'EASY' as const,
+          eloDifficulty: 1100,
+          tags: 'Arrays, Hashing',
+          timeLimitMs: 1000,
+          memoryLimitMb: 256,
+          status: 'PUBLISHED' as const,
+          authorId: 2,
+          createdAt: '2026-12-01T10:00:00Z',
+        };
+      }
+      if (id === 2) {
+        return {
+          id: 2,
+          slug: 'longest-path',
+          title: 'Longest Path',
+          difficulty: 'HARD' as const,
+          eloDifficulty: 1750,
+          tags: 'Graphs, DP',
+          timeLimitMs: 2000,
+          memoryLimitMb: 256,
+          status: 'PUBLISHED' as const,
+          authorId: 2,
+          createdAt: '2026-12-01T10:00:00Z',
+        };
+      }
+      return {
+        id,
+        slug: `drill-problem-${id}`,
+        title: `Drill Problem ${id}`,
+        difficulty: id % 2 === 0 ? ('MEDIUM' as const) : ('EASY' as const),
+        eloDifficulty: 1200 + id * 50,
+        tags: 'Implementation',
         timeLimitMs: 1000,
         memoryLimitMb: 256,
-        status: 'PUBLISHED',
+        status: 'PUBLISHED' as const,
         authorId: 2,
         createdAt: '2026-12-01T10:00:00Z',
-      },
-      {
-        id: 2,
-        slug: 'longest-path',
-        title: 'Longest Path',
-        difficulty: 'HARD',
-        eloDifficulty: 1750,
-        tags: 'Graphs, DP',
-        timeLimitMs: 2000,
-        memoryLimitMb: 256,
-        status: 'PUBLISHED',
-        authorId: 2,
-        createdAt: '2026-12-01T10:00:00Z',
-      },
-    ];
+      };
+    });
 
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
       if (config.url === '/users/me') {
         return { data: AUTH_USER, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
       }
       if (config.url === '/problems') {
+        const params = (config.params ?? {}) as {
+          page?: number;
+          size?: number;
+          difficulty?: string;
+          keyword?: string;
+        };
+        const pageIndex = params.page ?? 0;
+        const size = params.size ?? 8;
+        const keyword = (params.keyword ?? '').trim().toLowerCase();
+        const filtered = sampleProblems.filter((item) => {
+          if (params.difficulty && item.difficulty !== params.difficulty) return false;
+          if (!keyword) return true;
+          return (
+            item.title.toLowerCase().includes(keyword) ||
+            item.tags.toLowerCase().includes(keyword) ||
+            String(item.id).includes(keyword)
+          );
+        });
+        const start = pageIndex * size;
         const page: PageResponse<ProblemSummary> = {
-          content: sampleProblems,
-          page: 0,
-          size: 8,
-          totalElements: sampleProblems.length,
-          totalPages: 1,
+          content: filtered.slice(start, start + size),
+          page: pageIndex,
+          size,
+          totalElements: filtered.length,
+          totalPages: Math.max(1, Math.ceil(filtered.length / size)),
         };
         return { data: page, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
       }
@@ -209,15 +246,36 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
       expect(mascotImg).toHaveAttribute('data-avatar-mood', expectedMood);
     }
 
+    // Removed ca-tabular tags stay absent from Dashboard UI
+    expect(screen.queryByText(/1520 ELO · Specialist/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('1 / 2')).not.toBeInTheDocument();
+    expect(screen.queryByText('5 / 5')).not.toBeInTheDocument();
+
+    // PaginationBar (#449) sits beside difficulty filters and fetches page 2 from API
+    const paginationNav = screen.getByRole('navigation', {
+      name: 'Phân trang bài tập Training Dojo',
+    });
+    expect(paginationNav).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 2' }));
+    expect(await screen.findByRole('link', { name: 'Giải bài Drill Problem 6' })).toHaveAttribute(
+      'href',
+      '/practice/solve/6'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 1' }));
+    expect(await screen.findByRole('link', { name: 'Giải bài Longest Path' })).toHaveAttribute(
+      'href',
+      '/practice/solve/2'
+    );
+
     // Local search landmark filters Training Dojo rows
     expect(screen.getByRole('search', { name: 'Tìm kiếm và lọc bài tập' })).toBeInTheDocument();
     const searchInput = screen.getByLabelText('Tìm bài tập nhanh');
     fireEvent.change(searchInput, { target: { value: 'Longest' } });
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Giải bài Longest Path' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Giải bài Longest Path' })).toHaveAttribute(
       'href',
       '/practice/solve/2'
     );
+    expect(screen.queryByRole('link', { name: 'Giải bài Two Sum' })).not.toBeInTheDocument();
 
     // Bookmark toggle persists to localStorage
     const bookmarkBtn = screen.getByRole('button', { name: 'Ghim Longest Path' });

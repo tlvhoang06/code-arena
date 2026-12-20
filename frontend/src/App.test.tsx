@@ -215,6 +215,35 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bookmark|luyện tập/i);
   });
 
+  it('renders empty placeholder pages for /settings and /help when authenticated', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeInTheDocument();
+    });
+    expect(document.title).toBe('Cài đặt | CodeArena');
+    expect(screen.getByRole('link', { name: 'Về Dashboard' })).toHaveAttribute('href', '/');
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/help']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Trợ giúp' })).toBeInTheDocument();
+    });
+    expect(document.title).toBe('Trợ giúp | CodeArena');
+    expect(screen.getByRole('link', { name: 'Về Dashboard' })).toHaveAttribute('href', '/');
+  });
+
   it('renders single-header WorkspaceShell with zero double headers on /practice/solve/1 and /matches/1 when authenticated', async () => {
     setupMockApi({ user: makeUser('CODER') });
 

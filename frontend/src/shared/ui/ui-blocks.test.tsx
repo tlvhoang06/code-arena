@@ -2,14 +2,17 @@ import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AccountMenu,
   FlipCountdownTimer,
   GridBeamBackdrop,
   JudgeProgressBar,
   MatchmakingRadar,
   MorphSubmitButton,
+  PaginationBar,
   RollingNumber,
   RoomCodeInput,
   ShapeTrailBackdrop,
+  computePaginationSlots,
   type RoomCodeStatus,
 } from './index';
 
@@ -218,5 +221,118 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
     const errBtn = screen.getByRole('button', { name: 'Thử lại' });
     expect(errBtn).toBeEnabled();
     expect(errBtn).toHaveAttribute('data-state', 'error');
+  });
+
+  it('PaginationBar computes exact slots and handles sliding window, disabled ends, and live status', () => {
+    expect(computePaginationSlots(1, 1)).toEqual([1]);
+    expect(computePaginationSlots(2, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(computePaginationSlots(1, 20)).toEqual([1, 2, 3, 4, 5, '', 20]);
+    expect(computePaginationSlots(10, 20)).toEqual([1, '', 9, 10, 11, '', 20]);
+    expect(computePaginationSlots(19, 20)).toEqual([1, '', 16, 17, 18, 19, 20]);
+
+    function Harness({ initialPage = 1, total = 20 }: { initialPage?: number; total?: number }) {
+      const [page, setPage] = useState(initialPage);
+      return (
+        <PaginationBar
+          page={page}
+          totalPages={total}
+          onPageChange={setPage}
+          ariaLabel="Training Dojo pages"
+        />
+      );
+    }
+
+    const { unmount } = render(<Harness initialPage={1} total={1} />);
+    expect(screen.getByRole('navigation', { name: 'Training Dojo pages' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trang 1' })).toHaveAttribute('aria-current', 'page');
+    unmount();
+
+    render(<Harness initialPage={1} total={20} />);
+    expect(screen.getByRole('button', { name: 'Trang trước' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByRole('button', { name: 'Trang 2' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('status')).toHaveTextContent('Trang 2 / 20');
+    expect(screen.getByRole('button', { name: 'Trang trước' })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 20' }));
+    expect(screen.getByRole('button', { name: 'Trang 20' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Trang 16' })).toBeInTheDocument();
+  });
+
+  it('AccountMenu opens from circular avatar, supports keyboard navigation, outside click dismiss, and item callbacks', () => {
+    const onProfile = vi.fn();
+    const onBookmarks = vi.fn();
+    const onSettings = vi.fn();
+    const onHelp = vi.fn();
+    const onLogout = vi.fn();
+
+    render(
+      <div>
+        <button type="button">Outside target</button>
+        <AccountMenu
+          displayName="Dev Coder"
+          username="dev_coder"
+          rankTitle="Specialist"
+          eloRating={1520}
+          online
+          items={[
+            { id: 'profile', label: 'Hồ sơ', icon: <span aria-hidden="true" />, onSelect: onProfile },
+            { id: 'bookmarks', label: 'Bookmarks', icon: <span aria-hidden="true" />, onSelect: onBookmarks },
+            { id: 'settings', label: 'Cài đặt', icon: <span aria-hidden="true" />, onSelect: onSettings },
+            { id: 'help', label: 'Trợ giúp', icon: <span aria-hidden="true" />, onSelect: onHelp },
+            { id: 'logout', label: 'Đăng xuất', icon: <span aria-hidden="true" />, danger: true, separatorBefore: true, onSelect: onLogout },
+          ]}
+        />
+      </div>
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Mở menu tài khoản' });
+    const menu = screen.getByRole('menu', { name: 'Menu tài khoản' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveAttribute('aria-controls', menu.id);
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Dev Coder')).toBeInTheDocument();
+    expect(screen.getByText('@dev_coder')).toBeInTheDocument();
+    expect(screen.getByText('Specialist')).toBeInTheDocument();
+    expect(screen.getByText('1520')).toBeInTheDocument();
+
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const profileItem = screen.getByRole('menuitem', { name: 'Hồ sơ' });
+    expect(document.activeElement).toBe(profileItem);
+
+    fireEvent.keyDown(menu, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: 'Bookmarks' }));
+
+    fireEvent.keyDown(menu, { key: 'End' });
+    const logoutItem = screen.getByRole('menuitem', { name: 'Đăng xuất' });
+    expect(document.activeElement).toBe(logoutItem);
+
+    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(document.activeElement).toBe(profileItem);
+
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Outside target' }));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
+    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(menu, { key: 'Tab' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });

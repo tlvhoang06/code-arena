@@ -267,6 +267,18 @@ describe('shared/layouts', () => {
     expect(screen.getByText('CODER User')).toBeInTheDocument();
     expect(screen.getByText('Specialist')).toBeInTheDocument();
     expect(screen.getByText('1500')).toBeInTheDocument();
+
+    const accountTrigger = screen.getByRole('button', { name: 'Mở menu tài khoản' });
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(accountTrigger);
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Hồ sơ' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Bookmarks' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Cài đặt' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Trợ giúp' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Đăng xuất' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu', { name: 'Menu tài khoản' }), { key: 'Escape' });
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('AppShell width variants apply fluid (max-w-[1600px]), full, and reading (max-w-5xl) containers without fixed 1120px lock', async () => {

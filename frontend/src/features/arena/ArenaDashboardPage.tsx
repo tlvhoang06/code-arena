@@ -5,7 +5,6 @@ import {
   Bookmark,
   ChevronDown,
   Code2,
-  Flame,
   LogIn,
   Search,
   User as UserIcon,
@@ -34,6 +33,7 @@ import {
   MascotSlot,
   ModeCard,
   ModeCardArtwork,
+  PaginationBar,
   RollingNumber,
   Table,
   TableBody,
@@ -172,9 +172,13 @@ const ARENA_MASCOT_STEPS: ReadonlyArray<{ state: AvatarState; mood: AvatarMood }
 export function ArenaDashboardPage() {
   const { user, status } = useAuth();
   const [bookmarks, setBookmarks] = useState<number[]>(() => readBookmarkedProblemIds());
-  const [problems, setProblems] = useState<ProblemSummary[]>([]);
+  const [recommendedSource, setRecommendedSource] = useState<ProblemSummary[]>([]);
+  const [drillProblems, setDrillProblems] = useState<ProblemSummary[]>([]);
+  const [drillPage, setDrillPage] = useState(1);
+  const [drillTotalPages, setDrillTotalPages] = useState(1);
   const [problemsLoading, setProblemsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<'ALL' | ProblemDifficulty>('ALL');
   const [mobileBookmarksOpen, setMobileBookmarksOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -192,22 +196,62 @@ export function ArenaDashboardPage() {
   }, [user?.avatarUrl]);
 
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
     if (status !== 'authenticated') {
-      setProblems([]);
+      setRecommendedSource([]);
+      return;
+    }
+
+    let active = true;
+    void listProblems({ page: 0, size: 8, sort: 'id,asc' })
+      .then((res) => {
+        if (!active) return;
+        setRecommendedSource(Array.isArray(res?.content) ? res.content : []);
+      })
+      .catch(() => {
+        if (active) {
+          setRecommendedSource([]);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [status]);
+
+  useEffect(() => {
+    if (status !== 'authenticated') {
+      setDrillProblems([]);
+      setDrillTotalPages(1);
       setProblemsLoading(false);
       return;
     }
 
     let active = true;
     setProblemsLoading(true);
-    void listProblems({ page: 0, size: 8, sort: 'id,asc' })
+    const trimmedKeyword = debouncedSearch.trim();
+    void listProblems({
+      page: drillPage - 1,
+      size: 5,
+      sort: 'id,asc',
+      difficulty: difficultyFilter === 'ALL' ? undefined : difficultyFilter,
+      keyword: trimmedKeyword.length > 0 ? trimmedKeyword : undefined,
+    })
       .then((res) => {
         if (!active) return;
-        setProblems(Array.isArray(res?.content) ? res.content : []);
+        setDrillProblems(Array.isArray(res?.content) ? res.content : []);
+        setDrillTotalPages(Math.max(1, res?.totalPages ?? 1));
       })
       .catch(() => {
         if (active) {
-          setProblems([]);
+          setDrillProblems([]);
+          setDrillTotalPages(1);
         }
       })
       .finally(() => {
@@ -219,7 +263,7 @@ export function ArenaDashboardPage() {
     return () => {
       active = false;
     };
-  }, [status]);
+  }, [debouncedSearch, difficultyFilter, drillPage, status]);
 
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
@@ -233,25 +277,31 @@ export function ArenaDashboardPage() {
     });
   }, []);
 
-  const problemById = useMemo(
-    () => new Map(problems.map((problem) => [problem.id, problem])),
-    [problems]
-  );
+  const problemById = useMemo(() => {
+    const map = new Map<number, ProblemSummary>();
+    for (const problem of recommendedSource) {
+      map.set(problem.id, problem);
+    }
+    for (const problem of drillProblems) {
+      map.set(problem.id, problem);
+    }
+    return map;
+  }, [drillProblems, recommendedSource]);
 
   const recommendedProblems = useMemo(() => {
     const targetElo = user?.eloRating ?? 1200;
-    return [...problems]
+    return [...recommendedSource]
       .sort(
         (a, b) =>
           Math.abs(a.eloDifficulty - targetElo) - Math.abs(b.eloDifficulty - targetElo) ||
           a.id - b.id
       )
       .slice(0, 4);
-  }, [problems, user?.eloRating]);
+  }, [recommendedSource, user?.eloRating]);
 
   const filteredProblems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
-    return problems
+    return drillProblems
       .filter((problem) => {
         if (difficultyFilter !== 'ALL' && problem.difficulty !== difficultyFilter) {
           return false;
@@ -266,7 +316,7 @@ export function ArenaDashboardPage() {
         );
       })
       .slice(0, 5);
-  }, [difficultyFilter, problems, searchQuery]);
+  }, [difficultyFilter, drillProblems, searchQuery]);
 
   const profileSlot = (
     <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary">
@@ -439,13 +489,6 @@ export function ArenaDashboardPage() {
             </Badge>
             <span className="font-mono">{getLanguageConfig(primaryDraft.language).label}</span>
           </div>
-        ) : user ? (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">
-            <Flame className="size-3.5 text-ink-muted" aria-hidden="true" />
-            <span className="ca-tabular">
-              {user.eloRating} ELO · {user.rankTitle}
-            </span>
-          </div>
         ) : null}
       </div>
 
@@ -521,7 +564,10 @@ export function ArenaDashboardPage() {
               autoCorrect="off"
               autoCapitalize="none"
               value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+                setDrillPage(1);
+              }}
               placeholder="Tìm bài tập..."
               aria-label="Tìm bài tập nhanh"
               className="h-9 pl-8 text-base md:text-sm"
@@ -529,26 +575,39 @@ export function ArenaDashboardPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo độ khó">
-          {DIFFICULTY_FILTERS.map((item) => {
-            const active = difficultyFilter === item.value;
-            return (
-              <button
-                key={item.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setDifficultyFilter(item.value)}
-                className={cn(
-                  'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                  active
-                    ? 'border-border-strong bg-elevated text-ink-primary'
-                    : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
-                )}
-              >
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo độ khó">
+            {DIFFICULTY_FILTERS.map((item) => {
+              const active = difficultyFilter === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setDifficultyFilter(item.value);
+                    setDrillPage(1);
+                  }}
+                  className={cn(
+                    'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+                    active
+                      ? 'border-border-strong bg-elevated text-ink-primary'
+                      : 'border-border-subtle bg-subtle/60 text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
+                  )}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <PaginationBar
+            page={drillPage}
+            totalPages={drillTotalPages}
+            onPageChange={setDrillPage}
+            disabled={problemsLoading}
+            ariaLabel="Phân trang bài tập Training Dojo"
+          />
         </div>
       </search>
 
@@ -643,10 +702,7 @@ export function ArenaDashboardPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-xs text-ink-muted">
-        <span className="ca-tabular">
-          {filteredProblems.length} / {problems.length}
-        </span>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle pt-2.5 text-xs text-ink-muted">
         <Link to="/practice" className="inline-flex items-center gap-1 font-medium text-ink-secondary hover:text-ink-primary hover:underline">
           Xem tất cả
           <ArrowRight className="size-3.5" aria-hidden="true" />
