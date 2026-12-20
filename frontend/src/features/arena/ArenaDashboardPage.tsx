@@ -50,7 +50,6 @@ interface ArenaModeItem {
   statusLabel: 'Đang mở' | 'Đang hoàn thiện';
   title: string;
   mobileActionLabel: string;
-  description: string;
   infoText: string;
   to: string;
   ctaLabel: string;
@@ -66,9 +65,8 @@ const ARENA_MODES: ArenaModeItem[] = [
     statusLabel: 'Đang mở',
     title: 'Practice Dojo',
     mobileActionLabel: 'Vào Dojo',
-    description: 'Kho bài thuật toán kèm Monaco Editor và chấm go-judge.',
     infoText:
-      'Chế độ đã sẵn sàng: mở bài tập, tự động lưu nháp mã nguồn cục bộ và nộp bài chấm sandbox realtime.',
+      'Kho bài thuật toán kèm Monaco Editor và chấm go-judge. Chế độ đã sẵn sàng: mở bài tập, tự động lưu nháp mã nguồn cục bộ và nộp bài chấm sandbox realtime.',
     to: '/practice',
     ctaLabel: 'Vào Dojo',
     icon: Code2,
@@ -79,9 +77,8 @@ const ARENA_MODES: ArenaModeItem[] = [
     statusLabel: 'Đang hoàn thiện',
     title: 'Solo Ranked 1vs1',
     mobileActionLabel: 'Xem trước',
-    description: 'Ghép cặp theo ELO và cập nhật điểm xếp hạng trực tiếp.',
     infoText:
-      'Đang hoàn thiện luồng ghép trận thời gian thực. Bấm để xem khung chờ tương tác Preview.',
+      'Ghép cặp theo ELO và cập nhật điểm xếp hạng trực tiếp. Đang hoàn thiện luồng ghép trận thời gian thực. Bấm để xem khung chờ tương tác Preview.',
     to: '/matches/1',
     ctaLabel: 'Xem trước',
     icon: Swords,
@@ -92,9 +89,8 @@ const ARENA_MODES: ArenaModeItem[] = [
     statusLabel: 'Đang hoàn thiện',
     title: 'Private Room',
     mobileActionLabel: 'Xem trước',
-    description: 'Tạo phòng đấu 1vs1 bằng mã phòng 6 ký tự cùng bạn bè.',
     infoText:
-      'Đang hoàn thiện phòng đấu riêng 6 ký tự (mặc định Unranked). Bấm để xem khung chờ Preview.',
+      'Tạo phòng đấu 1vs1 bằng mã phòng 6 ký tự cùng bạn bè (mặc định Unranked). Bấm để xem khung chờ Preview.',
     to: '/rooms',
     ctaLabel: 'Xem trước',
     icon: KeyRound,
@@ -105,9 +101,8 @@ const ARENA_MODES: ArenaModeItem[] = [
     statusLabel: 'Đang hoàn thiện',
     title: 'Contests & Rankings',
     mobileActionLabel: 'Xem trước',
-    description: 'Kỳ thi theo khung giờ và bảng xếp hạng tổng thời gian thực.',
     infoText:
-      'Khu vực Contest và Bảng xếp hạng mùa giải đang kết nối dữ liệu backend.',
+      'Kỳ thi theo khung giờ và bảng xếp hạng tổng thời gian thực. Đang kết nối dữ liệu backend.',
     to: '/contests',
     ctaLabel: 'Xem trước',
     icon: Trophy,
@@ -244,67 +239,63 @@ export function ArenaDashboardPage() {
 
   const profileSlot = (
     <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-          Phiên đấu thủ
-        </h2>
-        {status === 'authenticated' && user ? (
-          <RankBadge rankTitle={user.rankTitle} />
-        ) : (
-          <Badge tone="neutral">Khách</Badge>
-        )}
-      </div>
-
       {status === 'authenticated' && user ? (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2.5">
-            {user.avatarUrl && user.avatarUrl.trim().length > 0 && !avatarFailed ? (
-              <img
-                src={user.avatarUrl}
-                alt={user.displayName}
-                width={36}
-                height={36}
-                decoding="async"
-                onError={() => setAvatarFailed(true)}
-                className="size-9 shrink-0 rounded-md border border-border-muted object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-md border border-border-muted bg-elevated text-xs font-bold text-ink-primary"
-              >
-                {getInitials(user.displayName, user.username)}
-              </span>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-ink-primary">
-                {user.displayName}
-              </p>
-              <p className="truncate font-mono text-xs text-ink-muted">@{user.username}</p>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {user.avatarUrl && user.avatarUrl.trim().length > 0 && !avatarFailed ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.displayName}
+                  width={36}
+                  height={36}
+                  decoding="async"
+                  onError={() => setAvatarFailed(true)}
+                  className="size-9 shrink-0 rounded-md border border-border-muted object-cover"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-md border border-border-muted bg-elevated text-xs font-bold text-ink-primary"
+                >
+                  {getInitials(user.displayName, user.username)}
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink-primary">
+                  {user.displayName}
+                </p>
+                <p className="truncate font-mono text-xs text-ink-muted">@{user.username}</p>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-1 border-t border-border-subtle pt-2.5">
-            <span className="text-xs text-ink-muted">Chỉ số ELO</span>
-            <RollingNumber
-              value={user.eloRating}
-              size="md"
-              ariaLabel={`ELO ${user.eloRating}`}
-            />
+          <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-2.5">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                ELO
+              </span>
+              <RollingNumber
+                value={user.eloRating}
+                size="md"
+                ariaLabel={`ELO ${user.eloRating}`}
+              />
+            </div>
+            <RankBadge rankTitle={user.rankTitle} />
           </div>
 
           <Button asChild variant="outline" size="sm" className="w-full">
             <Link to="/profile">
               <UserIcon className="size-3.5" aria-hidden="true" />
-              Mở hồ sơ cá nhân
+              Hồ sơ
             </Link>
           </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-xs leading-relaxed text-ink-secondary">
-            Đăng nhập để lưu tiến độ luyện tập, xem lịch sử nộp bài và ghép trận ELO.
-          </p>
+          <div className="flex justify-end">
+            <Badge tone="neutral">Khách</Badge>
+          </div>
           <div className="flex flex-col gap-2">
             <Button asChild variant="secondary" size="sm">
               <Link to="/login">
@@ -377,9 +368,7 @@ export function ArenaDashboardPage() {
             })}
           </ul>
         ) : (
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Chưa có bài đánh dấu. Mở Practice Dojo để ghim bài toán cần ôn lại.
-          </p>
+          <p className="text-xs text-ink-muted">Chưa có bài.</p>
         )}
       </div>
     </div>
@@ -393,11 +382,6 @@ export function ArenaDashboardPage() {
             ? `Quay lại bài toán #${primaryDraft.problemId}`
             : `Chào ${user?.displayName ?? 'Đấu thủ'}!`}
         </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          {primaryDraft
-            ? 'Bản nháp mã nguồn đang lưu cục bộ trên trình duyệt.'
-            : 'Sẵn sàng cho lần nộp bài tiếp theo?'}
-        </p>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
@@ -426,17 +410,10 @@ export function ArenaDashboardPage() {
       >
         <span className="flex min-w-0 items-center gap-3">
           <Code2 className="size-4 shrink-0 text-ink-secondary" aria-hidden="true" />
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-semibold text-ink-primary group-hover:underline">
-              {primaryDraft
-                ? `Tiếp tục giải #${primaryDraft.problemId}`
-                : 'Luyện tập ngay'}
-            </span>
-            <span className="block truncate text-xs text-ink-muted">
-              {primaryDraft
-                ? `Mở lại trình soạn thảo (${getLanguageConfig(primaryDraft.language).label}) · Nộp bài`
-                : 'Practice Dojo · Chọn bài và chấm tự động'}
-            </span>
+          <span className="min-w-0 truncate text-sm font-semibold text-ink-primary group-hover:underline">
+            {primaryDraft
+              ? `Tiếp tục giải #${primaryDraft.problemId}`
+              : 'Luyện tập ngay'}
           </span>
         </span>
         <ArrowRight className="size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -458,7 +435,6 @@ export function ArenaDashboardPage() {
             status={mode.status}
             statusLabel={mode.statusLabel}
             title={mode.title}
-            description={mode.description}
             infoText={mode.infoText}
             to={mode.to}
             ctaLabel={mode.ctaLabel}
@@ -485,14 +461,9 @@ export function ArenaDashboardPage() {
     >
       <search role="search" aria-label="Tìm kiếm và lọc bài tập" className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="text-base font-semibold tracking-tight text-ink-primary">
-              Training Dojo — Speed Drills
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Chọn nhanh bài thuật toán thực tế và mở ngay trình soạn thảo.
-            </p>
-          </div>
+          <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+            Training Dojo — Speed Drills
+          </h2>
 
           <div className="relative w-full sm:w-56">
             <Search
@@ -620,19 +591,19 @@ export function ArenaDashboardPage() {
         </Table>
       ) : (
         <div className="flex flex-col items-start gap-2 rounded-md border border-border-subtle bg-subtle/50 p-4 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>Chưa có bài tập phù hợp với bộ lọc hiện tại.</span>
+          <span>Không có bài tập.</span>
           <Link to="/practice" className="font-medium text-brand hover:underline">
-            Mở toàn bộ Practice Dojo →
+            Practice Dojo →
           </Link>
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-2.5 text-xs text-ink-muted">
         <span className="ca-tabular">
-          Hiển thị {filteredProblems.length} / {problems.length} bài tập
+          {filteredProblems.length} / {problems.length}
         </span>
         <Link to="/practice" className="inline-flex items-center gap-1 font-medium text-ink-secondary hover:text-ink-primary hover:underline">
-          Xem tất cả bài tập
+          Xem tất cả
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </div>
@@ -676,11 +647,9 @@ export function ArenaDashboardPage() {
           </ul>
         ) : (
           <div className="flex flex-col gap-2 text-xs text-ink-muted">
-            <p className="leading-relaxed">
-              Chưa có danh sách gợi ý phù hợp theo ELO. Mở Practice Dojo để khám phá bài mới.
-            </p>
+            <p>Chưa có gợi ý.</p>
             <Button asChild variant="outline" size="sm" className="w-full">
-              <Link to="/practice">Mở Practice Dojo</Link>
+              <Link to="/practice">Practice Dojo</Link>
             </Button>
           </div>
         )}
@@ -696,10 +665,6 @@ export function ArenaDashboardPage() {
           </h2>
           <Badge tone="neutral">Preview</Badge>
         </div>
-
-        <p className="text-xs leading-relaxed text-ink-muted">
-          Bảng xếp hạng toàn hệ thống đang hoàn thiện kết nối API mùa giải.
-        </p>
 
         {status === 'authenticated' && user ? (
           <div className="flex items-center justify-between gap-2 rounded-md border border-border-subtle bg-subtle/60 px-3 py-2 text-xs">
@@ -717,7 +682,7 @@ export function ArenaDashboardPage() {
           to="/leaderboard"
           className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary hover:underline"
         >
-          Mở bảng xếp hạng
+          Xem tất cả
           <ArrowRight className="size-3.5" aria-hidden="true" />
         </Link>
       </section>

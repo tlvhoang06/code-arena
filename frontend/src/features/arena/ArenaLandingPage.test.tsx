@@ -177,11 +177,16 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
     expect(modesGrid.className).toContain('grid-cols-2');
 
+    // Explanatory copy stays out of visible Dashboard surfaces
+    expect(screen.queryByText(/Phiên đấu thủ/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sẵn sàng cho lần nộp bài/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Kho bài thuật toán/i)).not.toBeInTheDocument();
+
     // Local search landmark filters Training Dojo rows
     expect(screen.getByRole('search', { name: 'Tìm kiếm và lọc bài tập' })).toBeInTheDocument();
     const searchInput = screen.getByLabelText('Tìm bài tập nhanh');
     fireEvent.change(searchInput, { target: { value: 'Longest' } });
-    expect(screen.getByText(/Hiển thị 1 \/ 2 bài tập/i)).toBeInTheDocument();
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Giải bài Longest Path' })).toHaveAttribute(
       'href',
       '/practice/solve/2'

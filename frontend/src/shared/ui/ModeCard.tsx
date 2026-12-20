@@ -63,7 +63,8 @@ export function ModeCard({
   return (
     <article
       className={cn(
-        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card sm:min-h-[168px]',
+        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card',
+        description ? 'sm:min-h-[168px]' : 'sm:min-h-[128px]',
         'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
           ? 'border-brand/50 bg-surface hover:border-brand'
