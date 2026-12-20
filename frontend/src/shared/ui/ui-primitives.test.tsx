@@ -200,6 +200,20 @@ describe('shared/ui primitives', () => {
 
     rerender(
       <MascotSlot
+        mood="idle"
+        avatarState="working"
+        avatarMood="happy"
+        size="xl"
+      />
+    );
+
+    const interactiveSlot = screen.getByRole('img', { name: /CodeArena mascot idle/i });
+    expect(interactiveSlot.className).toContain('size-32');
+    expect(interactiveSlot).toHaveAttribute('data-avatar-state', 'working');
+    expect(interactiveSlot).toHaveAttribute('data-avatar-mood', 'happy');
+
+    rerender(
+      <MascotSlot
         mood="celebrate"
         size="lg"
         asset={<span data-testid="custom-mascot">Custom Victory Emblem</span>}

@@ -182,6 +182,24 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(screen.queryByText(/Sẵn sàng cho lần nộp bài/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Kho bài thuật toán/i)).not.toBeInTheDocument();
 
+    // Clicking the Arena mascot cycles independent state/mood without reverting to (idle, neutral)
+    const mascotTrigger = screen.getByTestId('arena-mascot-trigger');
+    const mascotImg = mascotTrigger.querySelector('[role="img"]');
+    expect(mascotImg).toHaveAttribute('data-avatar-state', 'idle');
+    expect(mascotImg).toHaveAttribute('data-avatar-mood', 'neutral');
+    const expectedSteps = [
+      ['idle', 'happy'],
+      ['working', 'happy'],
+      ['waiting', 'neutral'],
+      ['working', 'neutral'],
+      ['idle', 'happy'],
+    ] as const;
+    for (const [expectedState, expectedMood] of expectedSteps) {
+      fireEvent.click(mascotTrigger);
+      expect(mascotImg).toHaveAttribute('data-avatar-state', expectedState);
+      expect(mascotImg).toHaveAttribute('data-avatar-mood', expectedMood);
+    }
+
     // Local search landmark filters Training Dojo rows
     expect(screen.getByRole('search', { name: 'Tìm kiếm và lọc bài tập' })).toBeInTheDocument();
     const searchInput = screen.getByLabelText('Tìm bài tập nhanh');

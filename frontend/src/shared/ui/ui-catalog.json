@@ -430,9 +430,9 @@
       "exports": ["MascotSlot"],
       "variants": {
         "mood": ["idle", "waiting", "celebrate", "error", "empty"],
-        "size": ["sm", "md", "lg"]
+        "size": ["sm", "md", "lg", "xl"]
       },
-      "props": ["mood", "size", "asset", "followPointer", "still"],
+      "props": ["mood", "size", "asset", "avatarState", "avatarMood", "followPointer", "still"],
       "usage": "Accessible mascot slot powered by the Neon Citrus Orb (open-bot-avatar) with 5 mapped moods, optional pointer gaze tracking, static SVG fallback, and custom @/shared/assets overrides."
     },
     {

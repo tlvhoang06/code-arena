@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AvatarMood, AvatarState } from 'open-bot-avatar';
 import {
   ArrowRight,
   Bookmark,
@@ -143,6 +144,13 @@ function getPrimaryTag(tags: string): string {
  * Authenticated Arena cockpit built on the 3-breakpoint fluid `MagazineLayout` grid.
  * Uses 100% real user/problem/draft/bookmark data and honest preview states.
  */
+const ARENA_MASCOT_STEPS: ReadonlyArray<{ state: AvatarState; mood: AvatarMood }> = [
+  { state: 'idle', mood: 'happy' },
+  { state: 'working', mood: 'happy' },
+  { state: 'waiting', mood: 'neutral' },
+  { state: 'working', mood: 'neutral' },
+];
+
 export function ArenaDashboardPage() {
   const { user, status } = useAuth();
   const [bookmarks, setBookmarks] = useState<number[]>(() => readBookmarkedProblemIds());
@@ -155,6 +163,11 @@ export function ArenaDashboardPage() {
 
   const activeDrafts = useMemo(() => listActiveDrafts(), []);
   const primaryDraft = activeDrafts[0] ?? null;
+  const [mascotStep, setMascotStep] = useState<number>(-1);
+  const activeMascotState: AvatarState =
+    mascotStep === -1 ? (primaryDraft ? 'waiting' : 'idle') : ARENA_MASCOT_STEPS[mascotStep].state;
+  const activeMascotMood: AvatarMood =
+    mascotStep === -1 ? 'neutral' : ARENA_MASCOT_STEPS[mascotStep].mood;
 
   useEffect(() => {
     setAvatarFailed(false);
@@ -385,7 +398,21 @@ export function ArenaDashboardPage() {
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
-        <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="lg" followPointer />
+        <button
+          type="button"
+          data-testid="arena-mascot-trigger"
+          aria-label="Đổi biểu cảm linh vật"
+          onClick={() => setMascotStep((prev) => (prev + 1) % ARENA_MASCOT_STEPS.length)}
+          className="cursor-pointer rounded-full p-2 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+        >
+          <MascotSlot
+            mood={primaryDraft ? 'waiting' : 'idle'}
+            avatarState={activeMascotState}
+            avatarMood={activeMascotMood}
+            size="xl"
+            followPointer
+          />
+        </button>
 
         {primaryDraft ? (
           <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">

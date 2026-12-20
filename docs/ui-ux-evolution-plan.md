@@ -24,7 +24,7 @@ Không làm tất cả một lần, và không tự ý đổi gu khi chưa có b
 
 | # | Hạng mục | Đích trong `frontend/` | Nguồn / Đường dẫn | Trạng thái | Ghi chú tích hợp |
 |---|---|---|---|---|---|
-| 1 | **Mascot** | `src/shared/ui/MascotSlot.tsx` (`src/shared/ui/mascot/` hoặc `src/shared/assets/mascot-*.svg`) | `docs/personal/new-assets/neon-citrus-orb` | **Đã tích hợp** (Phương án A — npm `open-bot-avatar@^0.5.2`) | Gồm bản live Canvas+SVG (`src/mascot/`, 6 file) đã chép vào `frontend/src/shared/ui/mascot/`. |
+| 1 | **Mascot** | `src/shared/ui/MascotSlot.tsx` (`src/shared/ui/mascot/` hoặc `src/shared/assets/mascot-*.svg`) | `docs/personal/new-assets/neon-citrus-orb` | **Đã tích hợp** (Phương án A — npm `open-bot-avatar@^0.5.2`) | Gồm bản live Canvas+SVG (`src/mascot/`, 6 file). Xem chi tiết biểu cảm & cách mở rộng tại `docs/mascot-guide.md`. |
 | 2 | **Brand Logo** | `src/shared/assets/brand-logo.svg` | *(Điền tại đây)* | Chờ mẫu | Đang dùng emblem SVG hiện tại. |
 | 3 | **Rank Badges** | `src/shared/assets/rank-<tier>.svg` | *(Điền tại đây)* | Chờ mẫu | Đồng bộ các hạng (Newbie → Expert → Grandmaster...). |
 | 4 | **Button & Segmented Control** | `src/shared/ui/Button.tsx`, `Tabs.tsx` | *(Điền tại đây)* | Chờ chốt / mẫu | Thích dáng `8px` machined hay `pill`? |

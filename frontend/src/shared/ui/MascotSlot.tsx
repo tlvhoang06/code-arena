@@ -1,15 +1,17 @@
 import * as React from 'react';
-import type { AvatarMood, AvatarState } from 'open-bot-avatar';
+import type { AvatarMood, AvatarState, AvatarStateDefinition } from 'open-bot-avatar';
 import { cn } from '@/shared/lib/cn';
 import { MascotAvatar } from './mascot';
 
 export type MascotMood = 'idle' | 'waiting' | 'celebrate' | 'error' | 'empty';
-export type MascotSize = 'sm' | 'md' | 'lg';
+export type MascotSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface MascotSlotProps extends React.HTMLAttributes<HTMLElement> {
   mood?: MascotMood;
   size?: MascotSize;
   asset?: React.ReactNode;
+  avatarState?: AvatarState | AvatarStateDefinition;
+  avatarMood?: AvatarMood;
   followPointer?: boolean;
   still?: boolean;
 }
@@ -18,12 +20,14 @@ const SIZE_CLASSES: Record<MascotSize, string> = {
   sm: 'size-10',
   md: 'size-16',
   lg: 'size-24',
+  xl: 'size-32',
 };
 
 const SIZE_PX: Record<MascotSize, number> = {
   sm: 40,
   md: 64,
   lg: 96,
+  xl: 128,
 };
 
 const MOOD_LABELS: Record<MascotMood, string> = {
@@ -52,6 +56,8 @@ export function MascotSlot({
   mood = 'idle',
   size = 'md',
   asset,
+  avatarState,
+  avatarMood,
   followPointer = false,
   still,
   className,
@@ -61,6 +67,9 @@ export function MascotSlot({
   const label = ariaLabel ?? MOOD_LABELS[mood];
   const sizeClass = SIZE_CLASSES[size];
   const moodConfig = MOOD_MAP[mood];
+  const resolvedState = avatarState ?? moodConfig.state;
+  const resolvedMood = avatarMood ?? moodConfig.mood;
+  const resolvedStateId = typeof resolvedState === 'string' ? resolvedState : resolvedState.id;
   const effectiveStill = still ?? (isJsdom || moodConfig.defaultStill);
 
   return (
@@ -68,6 +77,8 @@ export function MascotSlot({
       role="img"
       aria-label={label}
       data-mood={mood}
+      data-avatar-state={resolvedStateId}
+      data-avatar-mood={resolvedMood}
       className={cn(
         'inline-flex shrink-0 items-center justify-center overflow-visible',
         sizeClass,
@@ -78,8 +89,8 @@ export function MascotSlot({
       {asset ?? (
         <MascotAvatar
           size={SIZE_PX[size]}
-          state={moodConfig.state}
-          mood={moodConfig.mood}
+          state={resolvedState}
+          mood={resolvedMood}
           followPointer={followPointer}
           still={effectiveStill}
           label=""
