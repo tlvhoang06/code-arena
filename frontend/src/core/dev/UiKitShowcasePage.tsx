@@ -482,8 +482,8 @@ export default function UiKitShowcasePage() {
                   spread={40}
                   proximity={64}
                   inactiveZone={0.01}
-                  borderWidth={1.5}
-                  insetBorder={true}
+                  borderWidth={1}
+                  insetBorder={false}
                   disabled={false}
                 />
                 <div className="relative flex flex-col gap-1">
@@ -506,8 +506,8 @@ export default function UiKitShowcasePage() {
                   spread={40}
                   proximity={64}
                   inactiveZone={0.01}
-                  borderWidth={1.5}
-                  insetBorder={true}
+                  borderWidth={1}
+                  insetBorder={false}
                   disabled={false}
                 />
                 <div className="relative flex flex-col gap-1">

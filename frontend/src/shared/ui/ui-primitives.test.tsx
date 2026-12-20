@@ -32,6 +32,7 @@ import {
   LoadingState,
   MascotSlot,
   ModeCard,
+  ModeCardArtwork,
   Select,
   SelectContent,
   SelectItem,
@@ -547,8 +548,9 @@ describe('shared/ui primitives', () => {
     const dojoLink = screen.getByRole('link', { name: /Vào Dojo/i });
     expect(dojoLink).toHaveAttribute('href', '/practice');
     const dojoCard = dojoLink.closest('article')!;
-    expect(dojoCard.className).toContain('border-brand/50');
-    expect(dojoCard.className).toContain('overflow-clip');
+    expect(dojoCard.className).toContain('border-border-subtle');
+    expect(dojoCard.className).not.toContain('border-brand');
+    expect(dojoCard.querySelector('.overflow-clip')).not.toBeNull();
     expect(screen.getByTestId('mode-watermark')).toBeInTheDocument();
 
     const stretchedLink = screen.getByRole('link', { name: 'Practice Dojo' });
@@ -557,7 +559,7 @@ describe('shared/ui primitives', () => {
 
     const infoBtn = screen.getByRole('button', { name: 'Thông tin Practice Dojo' });
     expect(infoBtn.closest('a')).toBeNull();
-    expect(infoBtn.closest('div')?.className).toContain('backdrop-blur-[8px]');
+    expect(infoBtn.closest('div')?.className).toContain('backdrop-blur-md');
 
     const rankedLink = screen.getByRole('link', { name: /Xem trước/i });
     expect(rankedLink).toHaveAttribute('href', '/matches/1');
@@ -595,7 +597,7 @@ describe('shared/ui primitives', () => {
     expect(glowEl.style.getPropertyValue('--start')).toBe('315');
 
     const rimEl = container.querySelector('[data-glow-rim="true"]') as HTMLElement;
-    expect(rimEl.className).toContain('!block');
+    expect(rimEl.className).not.toContain('!block');
 
     rerender(
       <div className="relative size-48">
@@ -684,5 +686,146 @@ describe('shared/ui primitives', () => {
 
     const cardWithoutGlow = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
     expect(cardWithoutGlow.querySelector('[data-glow-effect="true"]')).toBeNull();
+  });
+
+  it('ModeCardArtwork renders all 4 exact inline SVGs with xMaxYMid slice and ModeCard supports tactile CTA, link dock, and click-toggle info tooltip', () => {
+    const onCardNavigate = vi.fn();
+    const { container } = render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <div>
+            {(['dojo', 'pvp', 'room', 'contest'] as const).map((variant) => (
+              <ModeCardArtwork key={variant} variant={variant} />
+            ))}
+            <div onClick={onCardNavigate}>
+              <ModeCard
+                eyebrow="01 / PRACTICE"
+                status="available"
+                title="Practice Dojo"
+                infoText="Kho bài thuật toán kèm sandbox."
+                artwork={<ModeCardArtwork variant="dojo" />}
+                to="/practice"
+                ctaLabel="Vào Dojo"
+                ctaVariant="tactile"
+              />
+              <ModeCard
+                eyebrow="04 / EVENT"
+                status="coming_soon"
+                title="Contests & Rankings"
+                artwork={<ModeCardArtwork variant="contest" />}
+                to="/contests"
+                ctaLabel="Mở trang Kỳ thi"
+                dockStyle="link"
+              />
+            </div>
+          </div>
+        </TooltipProvider>
+      </MemoryRouter>
+    );
+
+    const expectedGradients = [
+      ['dojo', 'ca-dojo-glow'],
+      ['pvp', 'ca-pvp-glow'],
+      ['room', 'ca-room-glow'],
+      ['contest', 'ca-contest-glow'],
+    ] as const;
+
+    for (const [variant, gradientId] of expectedGradients) {
+      const svg = container.querySelector(`svg[data-artwork-variant="${variant}"]`);
+      expect(svg).toBeInTheDocument();
+      expect(svg).toHaveAttribute('preserveAspectRatio', 'xMaxYMid slice');
+      expect(svg).toHaveAttribute('aria-hidden', 'true');
+      expect(svg?.querySelector(`#${gradientId}`)).not.toBeNull();
+    }
+
+    const dojoCta = screen.getByRole('link', { name: /Vào Dojo/i });
+    expect(dojoCta.className).toContain('shadow-[0_4px_0_0_var(--ca-brand-lip)]');
+
+    const contestDockLink = screen.getByRole('link', { name: /Mở trang Kỳ thi/i });
+    expect(contestDockLink).toHaveAttribute('href', '/contests');
+    expect(contestDockLink.className).not.toContain('shadow-[0_4px_0_0_var(--ca-brand-lip)]');
+
+    const infoBtn = screen.getByRole('button', { name: 'Thông tin Practice Dojo' });
+    fireEvent.click(infoBtn);
+    expect(onCardNavigate).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Kho bài thuật toán kèm sandbox.').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('ModeCard defaults active Dojo glow to emerald and switches preview glow color strictly on hover', async () => {
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback: FrameRequestCallback) => {
+        callback(0);
+        return 1;
+      });
+
+    try {
+      render(
+        <MemoryRouter>
+          <TooltipProvider>
+            <div>
+              <ModeCard
+                eyebrow="01 / PRACTICE"
+                status="available"
+                title="Practice Dojo"
+                to="/practice"
+                ctaLabel="Vào Dojo"
+              />
+              <ModeCard
+                eyebrow="02 / 1VS1"
+                status="coming_soon"
+                title="Solo Ranked 1vs1"
+                to="/matches/1"
+                ctaLabel="Xem trước"
+                hoverGlowColor="var(--ca-glow-pvp)"
+              />
+            </div>
+          </TooltipProvider>
+        </MemoryRouter>
+      );
+
+      const dojoGlow = screen
+        .getByRole('link', { name: 'Practice Dojo' })
+        .closest('article')!
+        .querySelector('[data-glow-effect="true"]') as HTMLElement;
+      expect(dojoGlow.style.getPropertyValue('--glow-current')).toBe('var(--ca-glow-dojo)');
+      expect(parseFloat(dojoGlow.style.getPropertyValue('--active'))).toBeCloseTo(0.94);
+
+      const pvpGlow = screen
+        .getByRole('link', { name: 'Solo Ranked 1vs1' })
+        .closest('article')!
+        .querySelector('[data-glow-effect="true"]') as HTMLElement;
+      expect(pvpGlow.style.getPropertyValue('--glow-current')).toBe('var(--ca-glow-white-spot)');
+      expect(parseFloat(pvpGlow.style.getPropertyValue('--active'))).toBeCloseTo(0.36);
+      expect(pvpGlow).toHaveAttribute('data-glow-hovered', 'false');
+
+      vi.spyOn(pvpGlow, 'getBoundingClientRect').mockReturnValue({
+        left: 100,
+        top: 100,
+        width: 240,
+        height: 160,
+        right: 340,
+        bottom: 260,
+        x: 100,
+        y: 100,
+        toJSON: () => ({}),
+      });
+
+      document.body.dispatchEvent(
+        new MouseEvent('pointermove', { clientX: 180, clientY: 160, bubbles: true })
+      );
+      expect(pvpGlow).toHaveAttribute('data-glow-hovered', 'true');
+      expect(pvpGlow.style.getPropertyValue('--glow-current')).toBe('var(--ca-glow-pvp)');
+      expect(pvpGlow.style.getPropertyValue('--active')).toBe('1');
+
+      document.body.dispatchEvent(
+        new MouseEvent('pointermove', { clientX: 10, clientY: 10, bubbles: true })
+      );
+      expect(pvpGlow).toHaveAttribute('data-glow-hovered', 'false');
+      expect(pvpGlow.style.getPropertyValue('--glow-current')).toBe('var(--ca-glow-white-spot)');
+      expect(parseFloat(pvpGlow.style.getPropertyValue('--active'))).toBeCloseTo(0.36);
+    } finally {
+      rafSpy.mockRestore();
+    }
   });
 });

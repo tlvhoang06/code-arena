@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
@@ -22,15 +22,23 @@ export interface ModeCardProps {
   secondaryAction?: ReactNode;
   /** Optional custom footer content rendered inside the PC glass strip. */
   footerSlot?: ReactNode;
+  /** Full-bleed right-anchored inline SVG backdrop (`ModeCardArtwork`). */
+  artwork?: ReactNode;
   /** Non-interactive clipped background SVG watermark positioned at the top-right corner. */
   watermark?: ReactNode;
   /** Optional explanatory copy revealed via an independent `(i)` tooltip trigger on PC. */
   infoText?: string;
+  /** Controls whether the desktop glass dock renders a button or a clean single-row link. */
+  dockStyle?: 'button' | 'link';
   ctaVariant?: ButtonProps['variant'];
   /** Enable always-visible glowing border effect around the card perimeter. */
   glow?: boolean;
   /** Choose subtle white/neutral border glow (default) or multi-color Aceternity glow. */
   glowVariant?: 'white' | 'default';
+  /** Resting CSS color for the single-color `GlowingEffect` border. */
+  glowColor?: string;
+  /** CSS color smoothly applied when the pointer hovers inside the card bounds. */
+  hoverGlowColor?: string;
   className?: string;
 }
 
@@ -41,8 +49,8 @@ const DEFAULT_STATUS_LABEL: Record<ModeCardStatus, string> = {
 };
 
 /**
- * Reusable Arena game-mode card adapting natively via `@container/mode-card` between
- * PC (`4:3` Bento with clipped watermark + 8px glass strip) and Mobile (`1:1` full-tile link).
+ * Reusable Arena game-mode card with right-anchored inline SVG artwork,
+ * always-visible subtle white border glow, desktop glass dock, and square mobile tap target.
  */
 export function ModeCard({
   eyebrow,
@@ -56,75 +64,103 @@ export function ModeCard({
   icon,
   secondaryAction,
   footerSlot,
+  artwork,
   watermark,
   infoText,
+  dockStyle = 'button',
   ctaVariant,
   glow = true,
   glowVariant = 'white',
+  glowColor,
+  hoverGlowColor,
   className,
 }: ModeCardProps) {
+  const [infoOpen, setInfoOpen] = useState(false);
   const isAvailable = status === 'available';
   const resolvedLabel = statusLabel ?? DEFAULT_STATUS_LABEL[status];
-  const resolvedCtaVariant = ctaVariant ?? (isAvailable ? 'pill' : 'outline');
+  const resolvedCtaVariant = ctaVariant ?? (isAvailable ? 'tactile' : 'outline');
+  const resolvedGlowColor =
+    glowColor ?? (isAvailable ? 'var(--ca-glow-dojo)' : 'var(--ca-glow-white-spot)');
 
   return (
     <article
       className={cn(
-        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary shadow-[var(--ca-shadow-card)] motion-safe:transition-[border-color,transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-px @container/mode-card',
-        description ? 'sm:min-h-[168px]' : 'sm:min-h-[128px]',
+        'group relative h-full min-w-0 aspect-square rounded-lg border text-ink-primary shadow-[var(--ca-shadow-card)] motion-safe:transition-[border-color,transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-px sm:aspect-auto sm:min-h-[164px]',
         'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
-          ? 'border-brand/50 bg-surface hover:border-brand'
-          : 'border-border-subtle bg-surface/90 hover:border-border-muted',
+          ? 'border-border-subtle bg-surface'
+          : 'border-border-subtle bg-surface hover:border-border-muted',
         className
       )}
     >
-      <div
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-0 z-0',
-          isAvailable
-            ? 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-brand-soft),transparent_58%)]'
-            : 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-glow-white-halo),transparent_58%)]'
-        )}
-      />
-
       {glow ? (
         <GlowingEffect
           variant={glowVariant}
           glow={true}
           alwaysVisible={true}
-          ambientOpacity={isAvailable ? 0.68 : 0.48}
-          restingAngle={isAvailable ? 315 : 330}
-          spread={44}
-          proximity={72}
-          inactiveZone={0.01}
-          borderWidth={1.5}
-          insetBorder={true}
+          glowColor={resolvedGlowColor}
+          hoverGlowColor={hoverGlowColor}
+          ambientOpacity={isAvailable ? 0.94 : 0.36}
+          restingAngle={315}
+          spread={56}
+          proximity={0}
+          inactiveZone={0}
+          borderWidth={1}
+          insetBorder={false}
+          bloom={true}
           disabled={false}
           className="z-30"
         />
       ) : null}
-      {watermark ? (
+
+      <div className="relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-[calc(var(--ca-radius-lg)-1px)]">
+      {artwork ? (
         <div
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute -right-4 top-2 z-0 select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.04]',
-            isAvailable ? 'text-brand/[0.11]' : 'text-ink-muted/[0.10]'
+            'pointer-events-none absolute inset-0 z-0 overflow-hidden',
+            isAvailable
+              ? 'opacity-100'
+              : 'opacity-65 transition-opacity duration-200 group-hover:opacity-85'
           )}
         >
-          {watermark}
+          <div className="h-full w-full origin-right motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-105">
+            {artwork}
+          </div>
         </div>
-      ) : null}
+      ) : (
+        <>
+          <div
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute inset-0 z-0',
+              isAvailable
+                ? 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-brand-soft),transparent_58%)]'
+                : 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-glow-white-halo),transparent_58%)]'
+            )}
+          />
+          {watermark ? (
+            <div
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute -right-4 top-2 z-0 select-none motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:scale-[1.04]',
+                isAvailable ? 'text-brand/[0.11]' : 'text-ink-muted/[0.10]'
+              )}
+            >
+              {watermark}
+            </div>
+          ) : null}
+        </>
+      )}
 
-      <div className="relative z-10 flex min-w-0 flex-col justify-between gap-2 p-3.5">
-        <div className="min-w-0 flex flex-col gap-1.5">
+      <div className="relative z-10 flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
                 className={cn(
-                  'size-1.5 shrink-0 rounded-full',
+                  'size-2 shrink-0 rounded-full sm:size-1.5',
                   isAvailable
                     ? 'bg-brand'
                     : status === 'upcoming'
@@ -133,15 +169,15 @@ export function ModeCard({
                 )}
               />
               {eyebrow ? (
-                <span className="truncate font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+                <span className="hidden truncate font-mono text-[10px] font-medium uppercase tracking-wider text-ink-muted sm:inline">
                   {eyebrow}
                 </span>
               ) : null}
             </div>
-            {icon ? (
+            {icon && !artwork ? (
               <span
                 className={cn(
-                  'inline-flex size-6 shrink-0 items-center justify-center rounded-md border bg-elevated/90 @min-[180px]/mode-card:size-7',
+                  'hidden size-7 shrink-0 items-center justify-center rounded-md border bg-elevated/90 sm:inline-flex',
                   isAvailable
                     ? 'border-brand/30 text-brand'
                     : 'border-border-muted/80 text-ink-secondary'
@@ -152,16 +188,16 @@ export function ModeCard({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="hidden items-center gap-1.5 sm:flex">
             <Badge
-              tone="neutral"
-              className="px-1.5 py-0 text-[10px] @min-[180px]/mode-card:px-2 @min-[180px]/mode-card:py-0.5 @min-[180px]/mode-card:text-xs"
+              tone={isAvailable ? 'brand' : 'neutral'}
+              className="px-2 py-0.5 text-xs"
             >
               {resolvedLabel}
             </Badge>
           </div>
 
-          <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-ink-primary">
+          <h2 className="max-w-[78%] text-sm font-semibold leading-snug tracking-tight text-ink-primary sm:max-w-[72%] sm:text-[15px]">
             <Link
               to={to}
               className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary"
@@ -170,37 +206,51 @@ export function ModeCard({
             </Link>
           </h2>
           {description ? (
-            <p className="hidden text-xs leading-relaxed text-ink-muted @min-[180px]/mode-card:line-clamp-2 @min-[180px]/mode-card:block">
+            <p className="hidden max-w-[78%] text-xs leading-relaxed text-ink-muted sm:line-clamp-1 sm:block">
               {description}
             </p>
           ) : null}
         </div>
 
-        <span
-          aria-hidden="true"
-          className={cn(
-            'mt-1 inline-flex items-center gap-1 text-xs font-medium @min-[180px]/mode-card:hidden',
-            isAvailable ? 'text-brand' : 'text-ink-secondary'
-          )}
-        >
-          <span>{mobileActionLabel ?? ctaLabel}</span>
-          <ArrowUpRight className="size-3.5 shrink-0" />
-        </span>
+        {!artwork ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'mt-1 inline-flex items-center gap-1 text-xs font-medium sm:hidden',
+              isAvailable ? 'text-brand' : 'text-ink-secondary'
+            )}
+          >
+            <span>{mobileActionLabel ?? ctaLabel}</span>
+            <ArrowUpRight className="size-3.5 shrink-0" />
+          </span>
+        ) : null}
       </div>
 
-      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 backdrop-blur-[8px] @min-[180px]/mode-card:flex">
+      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 pb-3 backdrop-blur-md sm:flex">
         {footerSlot ? (
           <div className="min-w-0 flex-1">{footerSlot}</div>
+        ) : dockStyle === 'link' ? (
+          <Link
+            to={to}
+            onClick={(event) => event.stopPropagation()}
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+          >
+            <span className="truncate">{ctaLabel}</span>
+            <ArrowRight
+              className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
         ) : (
           <div className="flex min-w-0 items-center gap-2">
             <Button
               asChild
               variant={resolvedCtaVariant}
-              shape={isAvailable ? 'pill' : 'default'}
+              shape={resolvedCtaVariant === 'pill' ? 'pill' : 'default'}
               size="sm"
               className="max-w-full"
             >
-              <Link to={to}>
+              <Link to={to} onClick={(event) => event.stopPropagation()}>
                 <span>{ctaLabel}</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
               </Link>
@@ -210,11 +260,15 @@ export function ModeCard({
         )}
 
         {infoText ? (
-          <Tooltip>
+          <Tooltip open={infoOpen} onOpenChange={setInfoOpen}>
             <TooltipTrigger asChild>
               <button
                 type="button"
                 aria-label={`Thông tin ${title}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setInfoOpen((prev) => !prev);
+                }}
                 className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
               >
                 <Info className="size-3.5" aria-hidden="true" />
@@ -225,6 +279,7 @@ export function ModeCard({
             </TooltipContent>
           </Tooltip>
         ) : null}
+      </div>
       </div>
     </article>
   );

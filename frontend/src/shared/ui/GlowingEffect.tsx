@@ -23,6 +23,12 @@ export interface GlowingEffectProps {
   ambientOpacity?: number;
   /** Render the glow pseudo-element flush inside (`after:inset-0`) for `overflow-clip` cards. */
   insetBorder?: boolean;
+  /** CSS color for the single-color `variant="white"` glow at rest. */
+  glowColor?: string;
+  /** CSS color smoothly applied only while the pointer is strictly inside the card bounds. */
+  hoverGlowColor?: string;
+  /** Add a subtle blurred outer bloom underneath the crisp 1px core arc (`variant="white"`). */
+  bloom?: boolean;
 }
 
 function clampOpacity(value: number): number {
@@ -79,6 +85,9 @@ const GlowingEffect = memo(
     restingAngle = 315,
     ambientOpacity = 0.48,
     insetBorder = false,
+    glowColor,
+    hoverGlowColor,
+    bloom = true,
   }: GlowingEffectProps) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const lastPosition = useRef({ x: 0, y: 0 });
@@ -89,6 +98,7 @@ const GlowingEffect = memo(
     const clampedAmbientOpacity = clampOpacity(ambientOpacity);
     const restingActiveValue = alwaysVisible ? String(clampedAmbientOpacity) : '0';
     const restingStartValue = alwaysVisible ? String(restingAngle) : '0';
+    const resolvedRestingColor = glowColor ?? 'var(--ca-glow-white-spot)';
 
     const handleMove = useCallback(
       (e?: MouseEvent | { x: number; y: number }) => {
@@ -103,27 +113,43 @@ const GlowingEffect = memo(
           if (!element) return;
 
           const { left, top, width, height } = element.getBoundingClientRect();
-          const mouseX = e?.x ?? lastPosition.current.x;
-          const mouseY = e?.y ?? lastPosition.current.y;
+          const mouseX =
+            (e ? ('clientX' in e ? e.clientX : e.x) : undefined) ?? lastPosition.current.x;
+          const mouseY =
+            (e ? ('clientY' in e ? e.clientY : e.y) : undefined) ?? lastPosition.current.y;
 
           if (e) {
             lastPosition.current = { x: mouseX, y: mouseY };
           }
 
+          const isInside =
+            mouseX >= left &&
+            mouseX <= left + width &&
+            mouseY >= top &&
+            mouseY <= top + height;
+
+          element.style.setProperty(
+            '--glow-current',
+            isInside && hoverGlowColor ? hoverGlowColor : resolvedRestingColor
+          );
+          element.dataset.glowHovered = isInside ? 'true' : 'false';
+
           const center = [left + width * 0.5, top + height * 0.5];
           const distanceFromCenter = Math.hypot(mouseX - center[0], mouseY - center[1]);
           const inactiveRadius = 0.5 * Math.min(width, height) * inactiveZone;
 
-          if (distanceFromCenter < inactiveRadius) {
-            element.style.setProperty('--active', restingActiveValue);
+          if (inactiveZone > 0 && distanceFromCenter < inactiveRadius) {
+            element.style.setProperty('--active', isInside ? '1' : restingActiveValue);
             return;
           }
 
           const isActive =
-            mouseX > left - proximity &&
-            mouseX < left + width + proximity &&
-            mouseY > top - proximity &&
-            mouseY < top + height + proximity;
+            isInside ||
+            (proximity > 0 &&
+              mouseX > left - proximity &&
+              mouseX < left + width + proximity &&
+              mouseY > top - proximity &&
+              mouseY < top + height + proximity);
 
           element.style.setProperty('--active', isActive ? '1' : restingActiveValue);
 
@@ -146,7 +172,7 @@ const GlowingEffect = memo(
           });
         });
       },
-      [inactiveZone, proximity, movementDuration, restingActiveValue]
+      [inactiveZone, proximity, movementDuration, restingActiveValue, hoverGlowColor, resolvedRestingColor]
     );
 
     useEffect(() => {
@@ -154,15 +180,30 @@ const GlowingEffect = memo(
       if (element) {
         element.style.setProperty('--start', restingStartValue);
         element.style.setProperty('--active', restingActiveValue);
+        element.style.setProperty('--glow-current', resolvedRestingColor);
+        element.dataset.glowHovered = 'false';
       }
 
       if (disabled || prefersReducedMotion) return;
 
       const handleScroll = () => handleMove();
       const handlePointerMove = (e: PointerEvent) => handleMove(e);
+      const handleLeave = () => {
+        if (animationFrameRef.current) {
+          cancelAnimationFrame(animationFrameRef.current);
+        }
+        const current = containerRef.current;
+        if (!current) return;
+        current.style.setProperty('--active', restingActiveValue);
+        current.style.setProperty('--glow-current', resolvedRestingColor);
+        current.dataset.glowHovered = 'false';
+      };
 
       window.addEventListener('scroll', handleScroll, { passive: true });
       document.body.addEventListener('pointermove', handlePointerMove, {
+        passive: true,
+      });
+      document.documentElement.addEventListener('pointerleave', handleLeave, {
         passive: true,
       });
 
@@ -174,10 +215,18 @@ const GlowingEffect = memo(
         animationControlsRef.current = null;
         window.removeEventListener('scroll', handleScroll);
         document.body.removeEventListener('pointermove', handlePointerMove);
+        document.documentElement.removeEventListener('pointerleave', handleLeave);
       };
-    }, [handleMove, disabled, prefersReducedMotion, restingStartValue, restingActiveValue]);
+    }, [
+      handleMove,
+      disabled,
+      prefersReducedMotion,
+      restingStartValue,
+      restingActiveValue,
+      resolvedRestingColor,
+    ]);
 
-    const showStaticRim = glow && (disabled || alwaysVisible);
+    const showStaticRim = glow && disabled;
 
     return (
       <>
@@ -188,8 +237,7 @@ const GlowingEffect = memo(
             'pointer-events-none absolute hidden rounded-[inherit] border opacity-0 transition-opacity',
             insetBorder ? 'inset-0' : '-inset-px',
             glow && 'opacity-100',
-            variant === 'white' &&
-              'border-[var(--ca-glow-white-rim)] shadow-[inset_0_1px_0_0_var(--ca-glow-white-specular)]',
+            variant === 'white' && 'border-[var(--ca-glow-white-rim)]',
             showStaticRim && '!block',
             className
           )}
@@ -200,23 +248,19 @@ const GlowingEffect = memo(
           data-glow-effect="true"
           data-glow-variant={variant}
           data-glow-always-visible={alwaysVisible ? 'true' : 'false'}
+          data-glow-hovered="false"
           style={
             {
               '--blur': `${blur}px`,
               '--spread': spread,
               '--start': restingStartValue,
               '--active': restingActiveValue,
+              '--glow-current': resolvedRestingColor,
               '--glowingeffect-border-width': `${borderWidth}px`,
               '--repeating-conic-gradient-times': '5',
               '--gradient':
                 variant === 'white'
-                  ? `radial-gradient(circle at 50% 50%, var(--ca-glow-white-spot) 0%, transparent 72%),
-                repeating-conic-gradient(
-                  from 236.84deg at 50% 50%,
-                  var(--ca-glow-white-spot) 0%,
-                  var(--ca-glow-white-rim) calc(12.5% / var(--repeating-conic-gradient-times)),
-                  var(--ca-glow-white-spot) calc(25% / var(--repeating-conic-gradient-times))
-                )`
+                  ? resolvedRestingColor
                   : `radial-gradient(circle, #dd7bbb 10%, #dd7bbb00 20%),
                 radial-gradient(circle at 40% 40%, #d79f1e 5%, #d79f1e00 15%),
                 radial-gradient(circle at 60% 60%, #5a922c 10%, #5a922c00 20%),
@@ -248,14 +292,28 @@ const GlowingEffect = memo(
                 ? 'after:inset-0'
                 : 'after:inset-[calc(-1*var(--glowingeffect-border-width))]',
               'after:[border:var(--glowingeffect-border-width)_solid_transparent]',
-              'after:[background:var(--gradient)]',
               variant === 'white'
-                ? 'after:[background-attachment:local]'
-                : 'after:[background-attachment:fixed]',
-              'after:opacity-[var(--active)] after:transition-opacity after:duration-300',
+                ? 'after:[background-color:var(--glow-current)] after:transition-[opacity,background-color] after:duration-300'
+                : 'after:[background:var(--gradient)] after:[background-origin:border-box] after:[background-attachment:fixed] after:transition-opacity after:duration-300',
+              'after:opacity-[var(--active)]',
               'after:[mask-clip:padding-box,border-box]',
               'after:[mask-composite:intersect]',
-              'after:[mask-image:linear-gradient(#0000,#0000),conic-gradient(from_calc((var(--start)-var(--spread))*1deg),#00000000_0deg,#fff,#00000000_calc(var(--spread)*2deg))]'
+              alwaysVisible && variant === 'white'
+                ? 'after:[mask-image:linear-gradient(#0000,#0000),conic-gradient(from_calc((var(--start)-var(--spread))*1deg),rgba(255,255,255,0.14)_0deg,#fff_calc(var(--spread)*1deg),rgba(255,255,255,0.14)_calc(var(--spread)*2deg))]'
+                : 'after:[mask-image:linear-gradient(#0000,#0000),conic-gradient(from_calc((var(--start)-var(--spread))*1deg),#00000000_0deg,#fff,#00000000_calc(var(--spread)*2deg))]',
+              bloom &&
+                variant === 'white' &&
+                !insetBorder && [
+                  'before:content-[""] before:rounded-[inherit] before:absolute before:inset-[-2px]',
+                  'before:[border:2px_solid_transparent]',
+                  'before:[background-color:var(--glow-current)]',
+                  'before:blur-[6px]',
+                  'before:opacity-[calc(var(--active)*var(--ca-glow-bloom-opacity,0.55))]',
+                  'before:transition-[opacity,background-color] before:duration-300',
+                  'before:[mask-clip:padding-box,border-box]',
+                  'before:[mask-composite:intersect]',
+                  'before:[mask-image:linear-gradient(#0000,#0000),conic-gradient(from_calc((var(--start)-var(--spread))*1deg),#00000000_0deg,#fff_calc(var(--spread)*1deg),#00000000_calc(var(--spread)*2deg))]',
+                ]
             )}
           />
         </div>

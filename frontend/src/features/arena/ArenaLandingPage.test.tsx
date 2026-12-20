@@ -176,6 +176,15 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
     expect(modesGrid.className).toContain('grid-cols-2');
+    for (const variant of ['dojo', 'pvp', 'room', 'contest'] as const) {
+      const svg = modesGrid.querySelector(`svg[data-artwork-variant="${variant}"]`);
+      expect(svg).toBeInTheDocument();
+      expect(svg).toHaveAttribute('preserveAspectRatio', 'xMaxYMid slice');
+    }
+    const dojoCta = screen.getByRole('link', { name: /Vào Dojo/i });
+    expect(dojoCta.className).toContain('shadow-[0_4px_0_0_var(--ca-brand-lip)]');
+    const contestDockLink = screen.getByRole('link', { name: /Mở trang Kỳ thi/i });
+    expect(contestDockLink).toHaveAttribute('href', '/contests');
 
     // Explanatory copy stays out of visible Dashboard surfaces
     expect(screen.queryByText(/Phiên đấu thủ/i)).not.toBeInTheDocument();

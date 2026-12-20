@@ -107,9 +107,14 @@
   --ca-shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.42);
   --ca-glow-white-rim: rgba(255, 255, 255, 0.16);
   --ca-glow-white-specular: rgba(255, 255, 255, 0.12);
-  --ca-glow-white-spot: rgba(255, 255, 255, 0.80);
+  --ca-glow-white-spot: rgba(255, 255, 255, 0.92);
   --ca-glow-white-halo: rgba(255, 255, 255, 0.055);
-  --ca-shadow-card: 0 10px 26px -14px rgba(0, 0, 0, 0.78), 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
+  --ca-glow-dojo: var(--ca-brand);
+  --ca-glow-pvp: #F87171;
+  --ca-glow-room: #38BDF8;
+  --ca-glow-contest: #FBBF24;
+  --ca-glow-bloom-opacity: 0.58;
+  --ca-shadow-card: 0 10px 26px -14px rgba(0, 0, 0, 0.78);
 
   --ca-radius-sm: 4px;
   --ca-radius-md: 8px;
@@ -175,8 +180,13 @@ html[data-theme="light"] {
   --ca-shadow-elevated: 0 8px 24px rgba(17, 19, 23, 0.10);
   --ca-glow-white-rim: rgba(17, 19, 23, 0.10);
   --ca-glow-white-specular: rgba(255, 255, 255, 0.92);
-  --ca-glow-white-spot: rgba(17, 19, 23, 0.42);
+  --ca-glow-white-spot: rgba(17, 19, 23, 0.52);
   --ca-glow-white-halo: rgba(17, 19, 23, 0.035);
+  --ca-glow-dojo: var(--ca-brand);
+  --ca-glow-pvp: #DC2626;
+  --ca-glow-room: #0284C7;
+  --ca-glow-contest: #B45309;
+  --ca-glow-bloom-opacity: 0.28;
   --ca-shadow-card: 0 6px 18px -10px rgba(17, 19, 23, 0.14), 0 1px 2px rgba(17, 19, 23, 0.06);
 
   color-scheme: light;
@@ -353,6 +363,11 @@ html[data-theme="light"][data-palette="legacy"] {
     --ca-focus-ring: Highlight;
     --ca-glow-white-rim: ButtonBorder;
     --ca-glow-white-spot: Highlight;
+    --ca-glow-dojo: Highlight;
+    --ca-glow-pvp: Highlight;
+    --ca-glow-room: Highlight;
+    --ca-glow-contest: Highlight;
+    --ca-glow-bloom-opacity: 0;
   }
 
   :focus-visible {

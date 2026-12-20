@@ -91,5 +91,10 @@ export {
   type MorphSubmitState,
 } from './MorphSubmitButton';
 export { ModeCard, type ModeCardProps, type ModeCardStatus } from './ModeCard';
+export {
+  ModeCardArtwork,
+  type ModeCardArtworkProps,
+  type ModeCardArtworkVariant,
+} from './ModeCardArtwork';
 export { DataRow, type DataRowProps } from './DataRow';
 export { GlowingEffect, type GlowingEffectProps } from './GlowingEffect';

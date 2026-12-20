@@ -6,11 +6,8 @@ import {
   ChevronDown,
   Code2,
   Flame,
-  KeyRound,
   LogIn,
   Search,
-  Swords,
-  Trophy,
   User as UserIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -36,6 +33,7 @@ import {
   LoadingState,
   MascotSlot,
   ModeCard,
+  ModeCardArtwork,
   RollingNumber,
   Table,
   TableBody,
@@ -43,6 +41,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  type ModeCardArtworkVariant,
 } from '@/shared/ui';
 
 interface ArenaModeItem {
@@ -54,9 +53,13 @@ interface ArenaModeItem {
   infoText: string;
   to: string;
   ctaLabel: string;
+  ctaVariant?: 'tactile' | 'outline';
+  dockStyle: 'button' | 'link';
+  artworkVariant: ModeCardArtworkVariant;
+  glowColor?: string;
+  hoverGlowColor?: string;
   secondaryTo?: string;
   secondaryLabel?: string;
-  icon: typeof Code2;
 }
 
 const ARENA_MODES: ArenaModeItem[] = [
@@ -70,7 +73,11 @@ const ARENA_MODES: ArenaModeItem[] = [
       'Kho bài thuật toán kèm Monaco Editor và chấm go-judge. Chế độ đã sẵn sàng: mở bài tập, tự động lưu nháp mã nguồn cục bộ và nộp bài chấm sandbox realtime.',
     to: '/practice',
     ctaLabel: 'Vào Dojo',
-    icon: Code2,
+    ctaVariant: 'tactile',
+    dockStyle: 'button',
+    artworkVariant: 'dojo',
+    glowColor: 'var(--ca-glow-dojo)',
+    hoverGlowColor: 'var(--ca-glow-dojo)',
   },
   {
     eyebrow: '02 / 1VS1',
@@ -82,7 +89,11 @@ const ARENA_MODES: ArenaModeItem[] = [
       'Ghép cặp theo ELO và cập nhật điểm xếp hạng trực tiếp. Đang hoàn thiện luồng ghép trận thời gian thực. Bấm để xem khung chờ tương tác Preview.',
     to: '/matches/1',
     ctaLabel: 'Xem trước',
-    icon: Swords,
+    ctaVariant: 'outline',
+    dockStyle: 'button',
+    artworkVariant: 'pvp',
+    glowColor: 'var(--ca-glow-white-spot)',
+    hoverGlowColor: 'var(--ca-glow-pvp)',
   },
   {
     eyebrow: '03 / ROOM',
@@ -94,7 +105,11 @@ const ARENA_MODES: ArenaModeItem[] = [
       'Tạo phòng đấu 1vs1 bằng mã phòng 6 ký tự cùng bạn bè (mặc định Unranked). Bấm để xem khung chờ Preview.',
     to: '/rooms',
     ctaLabel: 'Xem trước',
-    icon: KeyRound,
+    ctaVariant: 'outline',
+    dockStyle: 'button',
+    artworkVariant: 'room',
+    glowColor: 'var(--ca-glow-white-spot)',
+    hoverGlowColor: 'var(--ca-glow-room)',
   },
   {
     eyebrow: '04 / EVENT',
@@ -105,8 +120,11 @@ const ARENA_MODES: ArenaModeItem[] = [
     infoText:
       'Kỳ thi theo khung giờ và bảng xếp hạng tổng thời gian thực. Đang kết nối dữ liệu backend.',
     to: '/contests',
-    ctaLabel: 'Xem trước',
-    icon: Trophy,
+    ctaLabel: 'Mở trang Kỳ thi',
+    dockStyle: 'link',
+    artworkVariant: 'contest',
+    glowColor: 'var(--ca-glow-white-spot)',
+    hoverGlowColor: 'var(--ca-glow-contest)',
   },
 ];
 
@@ -453,31 +471,31 @@ export function ArenaDashboardPage() {
       aria-label="Các chế độ CodeArena"
       className="grid h-full grid-cols-2 gap-3 lg:gap-4"
     >
-      {ARENA_MODES.map((mode) => {
-        const Icon = mode.icon;
-        return (
-          <ModeCard
-            key={mode.title}
-            eyebrow={mode.eyebrow}
-            status={mode.status}
-            statusLabel={mode.statusLabel}
-            title={mode.title}
-            infoText={mode.infoText}
-            to={mode.to}
-            ctaLabel={mode.ctaLabel}
-            mobileActionLabel={mode.mobileActionLabel}
-            icon={<Icon className="size-3.5" aria-hidden="true" />}
-            watermark={<Icon className="size-28" strokeWidth={1.25} aria-hidden="true" />}
-            secondaryAction={
-              mode.secondaryTo && mode.secondaryLabel ? (
-                <Button asChild variant="ghost" size="sm">
-                  <Link to={mode.secondaryTo}>{mode.secondaryLabel}</Link>
-                </Button>
-              ) : null
-            }
-          />
-        );
-      })}
+      {ARENA_MODES.map((mode) => (
+        <ModeCard
+          key={mode.title}
+          eyebrow={mode.eyebrow}
+          status={mode.status}
+          statusLabel={mode.statusLabel}
+          title={mode.title}
+          infoText={mode.infoText}
+          to={mode.to}
+          ctaLabel={mode.ctaLabel}
+          ctaVariant={mode.ctaVariant}
+          dockStyle={mode.dockStyle}
+          mobileActionLabel={mode.mobileActionLabel}
+          artwork={<ModeCardArtwork variant={mode.artworkVariant} />}
+          glowColor={mode.glowColor}
+          hoverGlowColor={mode.hoverGlowColor}
+          secondaryAction={
+            mode.secondaryTo && mode.secondaryLabel ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link to={mode.secondaryTo}>{mode.secondaryLabel}</Link>
+              </Button>
+            ) : null
+          }
+        />
+      ))}
     </section>
   );
 

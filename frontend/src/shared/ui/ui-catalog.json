@@ -620,13 +620,29 @@
         "icon",
         "secondaryAction",
         "footerSlot",
+        "artwork",
         "watermark",
         "infoText",
+        "dockStyle",
         "ctaVariant",
         "glow",
-        "glowVariant"
+        "glowVariant",
+        "glowColor",
+        "hoverGlowColor"
       ],
-      "usage": "Responsive Arena game-mode card adapting across PC 4:3 Bento (clipped watermark, 8px backdrop-blur glass strip, independent (i) tooltip) and Mobile 1:1 Tile (stretched-link full-tile hitbox)."
+      "usage": "Responsive Arena game-mode card adapting across PC 4:3 Bento (right-anchored inline SVG artwork, subtle white GlowingEffect rim, backdrop-blur-md glass dock, independent (i) tooltip) and Mobile 1:1 Tile (status dot + title + clipped SVG artwork)."
+    },
+    {
+      "name": "ModeCardArtwork",
+      "tier": "primitive",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ModeCardArtwork",
+      "exports": ["ModeCardArtwork", "type ModeCardArtworkProps", "type ModeCardArtworkVariant"],
+      "variants": {
+        "variant": ["dojo", "pvp", "room", "contest"]
+      },
+      "props": ["variant", "className"],
+      "usage": "Zero-network inline geometric SVG backdrops anchored to the right half of Arena ModeCards using preserveAspectRatio='xMaxYMid slice' and unique ca-* <defs> IDs."
     },
     {
       "name": "GlowingEffect",
@@ -652,7 +668,10 @@
         "alwaysVisible",
         "restingAngle",
         "ambientOpacity",
-        "insetBorder"
+        "insetBorder",
+        "glowColor",
+        "hoverGlowColor",
+        "bloom"
       ],
       "usage": "Pointer-tracking glowing border effect adapted to reuse framer-motion and --ca-* tokens, with optional alwaysVisible subtle white resting rim and insetBorder support for overflow-clip cards."
     },
