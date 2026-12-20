@@ -76,13 +76,13 @@ export function ArenaIdentityCard({
       </h1>
 
       <div className="flex flex-1 items-center justify-center py-2">
-        <EloSegmentedRing elo={elo} progress={progress} segments={8} size={204}>
+        <EloSegmentedRing elo={elo} progress={progress} segments={8} size={220}>
           <button
             type="button"
             data-testid="arena-mascot-trigger"
             aria-label="Đổi biểu cảm linh vật"
             onClick={() => setMascotStep((prev) => (prev + 1) % ARENA_MASCOT_STEPS.length)}
-            className="cursor-pointer rounded-full p-2 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+            className="cursor-pointer rounded-full p-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
           >
             <MascotSlot
               mood="idle"

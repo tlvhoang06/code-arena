@@ -52,7 +52,7 @@ export function EloSegmentedRing({
   elo,
   progress,
   segments = 8,
-  size = 204,
+  size = 220,
   children,
   className,
 }: EloSegmentedRingProps) {
@@ -105,7 +105,7 @@ export function EloSegmentedRing({
   const safeSegments = Math.max(1, Math.round(segments));
   const cx = 100;
   const cy = 100;
-  const radius = 84;
+  const radius = 87;
   const startOffset = 132;
   const totalSweep = 276;
   const gapDeg = 4.5;

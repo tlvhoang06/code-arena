@@ -478,11 +478,18 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
     expect(meProfile.avatarUrl).toBeNull();
   });
 
-  it('renders Apprentice rank badge cleanly with info tone styling', () => {
-    render(<RankBadge rankTitle="Apprentice" eloRating={1280} />);
-    const badgeText = screen.getByText('Apprentice');
-    expect(badgeText).toBeInTheDocument();
-    expect(badgeText.parentElement).toHaveClass('text-info');
+  it('syncs RankBadge pill tones with the registered SVG rank medal colors', () => {
+    const { rerender } = render(<RankBadge rankTitle="Apprentice" eloRating={1280} />);
+    expect(screen.getByText('Apprentice').parentElement).toHaveClass('text-success');
     expect(screen.getByText('(1280)')).toBeInTheDocument();
+
+    rerender(<RankBadge rankTitle="Specialist" eloRating={1680} />);
+    expect(screen.getByText('Specialist').parentElement).toHaveClass('text-warning');
+
+    rerender(<RankBadge rankTitle="Expert" eloRating={1900} />);
+    expect(screen.getByText('Expert').parentElement).toHaveClass('text-info');
+
+    rerender(<RankBadge rankTitle="Master" eloRating={2200} />);
+    expect(screen.getByText('Master').parentElement).toHaveClass('text-purple');
   });
 });

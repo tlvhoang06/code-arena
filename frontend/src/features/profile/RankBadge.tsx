@@ -5,12 +5,11 @@ type BadgeTone = NonNullable<BadgeProps['tone']>;
 
 const RANK_VISUALS: Array<{ match: RegExp; tone: BadgeTone }> = [
   { match: /grandmaster|legend/i, tone: 'danger' },
-  { match: /master/i, tone: 'warning' },
-  { match: /candidate/i, tone: 'purple' },
-  { match: /expert/i, tone: 'brand' },
-  { match: /specialist/i, tone: 'info' },
-  { match: /pupil/i, tone: 'success' },
-  { match: /apprentice/i, tone: 'info' },
+  { match: /master/i, tone: 'purple' },
+  { match: /expert/i, tone: 'info' },
+  { match: /specialist|candidate/i, tone: 'warning' },
+  { match: /pupil|apprentice/i, tone: 'success' },
+  { match: /newbie/i, tone: 'neutral' },
 ];
 
 export interface RankBadgeProps {
