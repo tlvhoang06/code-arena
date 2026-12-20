@@ -155,12 +155,18 @@ export function ModeCard({
 
       <div className="relative z-10 flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2',
+              !eyebrow && !(icon && !artwork) && 'sm:hidden'
+            )}
+          >
             <div className="flex min-w-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
                 className={cn(
                   'size-2 shrink-0 rounded-full sm:size-1.5',
+                  !eyebrow && 'sm:hidden',
                   isAvailable
                     ? 'bg-brand'
                     : status === 'upcoming'

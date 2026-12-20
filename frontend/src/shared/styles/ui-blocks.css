@@ -650,7 +650,7 @@
   width: 32px;
   height: 32px;
   border-radius: var(--ca-radius-md);
-  background: var(--ca-text-primary);
+  background: var(--ca-brand);
   border: 1px solid transparent;
   transform: translateX(var(--x, 0px));
   transition: transform 0.55s var(--u449-spring);
@@ -696,7 +696,7 @@
 }
 
 .u449-n[aria-current='page'] {
-  color: var(--ca-bg-surface);
+  color: var(--ca-brand-foreground);
 }
 
 .u449-n.is-dots {

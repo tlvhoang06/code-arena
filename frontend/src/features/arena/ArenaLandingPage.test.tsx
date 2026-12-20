@@ -223,10 +223,13 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     const contestDockLink = screen.getByRole('link', { name: /Mở trang Kỳ thi/i });
     expect(contestDockLink).toHaveAttribute('href', '/contests');
 
-    // Explanatory copy stays out of visible Dashboard surfaces
+    // Explanatory copy and redundant index eyebrows stay out of visible Dashboard surfaces
     expect(screen.queryByText(/Phiên đấu thủ/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Sẵn sàng cho lần nộp bài/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Kho bài thuật toán/i)).not.toBeInTheDocument();
+    for (const removedEyebrow of ['01 / PRACTICE', '02 / 1VS1', '03 / ROOM', '04 / EVENT']) {
+      expect(screen.queryByText(removedEyebrow)).not.toBeInTheDocument();
+    }
 
     // Clicking the Arena mascot cycles independent state/mood without reverting to (idle, neutral)
     const mascotTrigger = screen.getByTestId('arena-mascot-trigger');
@@ -321,6 +324,7 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     const starterOnly = renderWithProviders(<ArenaLandingPage />);
     expect(await screen.findByRole('link', { name: /luyện tập ngay/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /tiếp tục giải/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Practice Dojo →' })).not.toBeInTheDocument();
     starterOnly.unmount();
 
     // Meaningful local draft prioritizes "Tiếp tục giải #ID" in Spotlight

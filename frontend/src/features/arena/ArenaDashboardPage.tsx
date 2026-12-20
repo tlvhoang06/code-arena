@@ -45,7 +45,6 @@ import {
 } from '@/shared/ui';
 
 interface ArenaModeItem {
-  eyebrow: string;
   status: 'available' | 'coming_soon';
   statusLabel: 'Đang mở' | 'Đang hoàn thiện';
   title: string;
@@ -64,7 +63,6 @@ interface ArenaModeItem {
 
 const ARENA_MODES: ArenaModeItem[] = [
   {
-    eyebrow: '01 / PRACTICE',
     status: 'available',
     statusLabel: 'Đang mở',
     title: 'Practice Dojo',
@@ -80,7 +78,6 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-dojo)',
   },
   {
-    eyebrow: '02 / 1VS1',
     status: 'coming_soon',
     statusLabel: 'Đang hoàn thiện',
     title: 'Solo Ranked 1vs1',
@@ -96,7 +93,6 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-pvp)',
   },
   {
-    eyebrow: '03 / ROOM',
     status: 'coming_soon',
     statusLabel: 'Đang hoàn thiện',
     title: 'Private Room',
@@ -112,7 +108,6 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-room)',
   },
   {
-    eyebrow: '04 / EVENT',
     status: 'coming_soon',
     statusLabel: 'Đang hoàn thiện',
     title: 'Contests & Rankings',
@@ -517,7 +512,6 @@ export function ArenaDashboardPage() {
       {ARENA_MODES.map((mode) => (
         <ModeCard
           key={mode.title}
-          eyebrow={mode.eyebrow}
           status={mode.status}
           statusLabel={mode.statusLabel}
           title={mode.title}
@@ -694,11 +688,8 @@ export function ArenaDashboardPage() {
           </TableBody>
         </Table>
       ) : (
-        <div className="flex flex-col items-start gap-2 rounded-md border border-border-subtle bg-subtle/50 p-4 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-md border border-border-subtle bg-subtle/50 p-4 text-xs text-ink-muted">
           <span>Không có bài tập.</span>
-          <Link to="/practice" className="font-medium text-brand hover:underline">
-            Practice Dojo →
-          </Link>
         </div>
       )}
 
