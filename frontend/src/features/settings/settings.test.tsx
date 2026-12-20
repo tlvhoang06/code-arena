@@ -90,8 +90,8 @@ describe('SettingsPage', () => {
     expect(blockedState).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('switches color schema to Sunset, updates data-palette, and persists in localStorage', () => {
-    renderSettings();
+  it('switches color schema to Sunset, updates data-palette, syncs Mascot gradient, and persists in localStorage', () => {
+    const { container } = renderSettings();
 
     const emeraldOption = screen.getByRole('radio', { name: /Emerald/i });
     const sunsetOption = screen.getByRole('radio', { name: /Sunset/i });
@@ -103,15 +103,45 @@ describe('SettingsPage', () => {
     expect(gameOption).toBeInTheDocument();
     expect(legacyOption).toBeInTheDocument();
 
+    const getMascotSlots = () =>
+      Array.from(container.querySelectorAll('[data-mascot-palette]'));
+
+    expect(getMascotSlots().length).toBeGreaterThan(0);
+    expect(
+      getMascotSlots().every((el) => el.getAttribute('data-mascot-palette') === 'emerald')
+    ).toBe(true);
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#F4FF61');
+
     fireEvent.click(sunsetOption);
     expect(sunsetOption).toHaveAttribute('aria-checked', 'true');
     expect(emeraldOption).toHaveAttribute('aria-checked', 'false');
     expect(document.documentElement.getAttribute('data-palette')).toBe('sunset');
     expect(localStorage.getItem('codearena.palette')).toBe('sunset');
+    expect(
+      getMascotSlots().every((el) => el.getAttribute('data-mascot-palette') === 'sunset')
+    ).toBe(true);
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#F88F22');
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#EA6113');
+
+    fireEvent.click(gameOption);
+    expect(
+      getMascotSlots().every((el) => el.getAttribute('data-mascot-palette') === 'game')
+    ).toBe(true);
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#5DD62C');
+
+    fireEvent.click(legacyOption);
+    expect(
+      getMascotSlots().every((el) => el.getAttribute('data-mascot-palette') === 'legacy')
+    ).toBe(true);
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#7AC943');
 
     fireEvent.click(emeraldOption);
     expect(document.documentElement.hasAttribute('data-palette')).toBe(false);
     expect(localStorage.getItem('codearena.palette')).toBe('emerald');
+    expect(
+      getMascotSlots().every((el) => el.getAttribute('data-mascot-palette') === 'emerald')
+    ).toBe(true);
+    expect(container.querySelector('#mascot')?.innerHTML).toContain('#F4FF61');
   });
 
   it('switches Dark/Light theme and shows honest account summary', () => {

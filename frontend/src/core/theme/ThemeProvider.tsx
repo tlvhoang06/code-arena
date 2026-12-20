@@ -144,3 +144,8 @@ export function useTheme(): ThemeContextValue {
   }
   return ctx;
 }
+
+/** Returns current theme context when rendered inside ThemeProvider, or null otherwise. */
+export function useOptionalTheme(): ThemeContextValue | null {
+  return useContext(ThemeContext);
+}

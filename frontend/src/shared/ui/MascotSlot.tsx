@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { AvatarMood, AvatarState, AvatarStateDefinition } from 'open-bot-avatar';
+import { useOptionalTheme, type ColorPalette } from '@/core/theme/ThemeProvider';
 import { cn } from '@/shared/lib/cn';
-import { MascotAvatar } from './mascot';
+import { MascotAvatar, getMascotPalette } from './mascot';
 
 export type MascotMood = 'idle' | 'waiting' | 'celebrate' | 'error' | 'empty';
 export type MascotSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -12,6 +13,7 @@ export interface MascotSlotProps extends React.HTMLAttributes<HTMLElement> {
   asset?: React.ReactNode;
   avatarState?: AvatarState | AvatarStateDefinition;
   avatarMood?: AvatarMood;
+  palette?: ColorPalette;
   followPointer?: boolean;
   still?: boolean;
 }
@@ -58,18 +60,22 @@ export function MascotSlot({
   asset,
   avatarState,
   avatarMood,
+  palette,
   followPointer = false,
   still,
   className,
   'aria-label': ariaLabel,
   ...props
 }: MascotSlotProps) {
+  const themeContext = useOptionalTheme();
   const label = ariaLabel ?? MOOD_LABELS[mood];
   const sizeClass = SIZE_CLASSES[size];
   const moodConfig = MOOD_MAP[mood];
   const resolvedState = avatarState ?? moodConfig.state;
   const resolvedMood = avatarMood ?? moodConfig.mood;
   const resolvedStateId = typeof resolvedState === 'string' ? resolvedState : resolvedState.id;
+  const resolvedPalette: ColorPalette = palette ?? themeContext?.palette ?? 'emerald';
+  const mascotTheme = getMascotPalette(resolvedPalette);
   const effectiveStill = still ?? (isJsdom || moodConfig.defaultStill);
 
   return (
@@ -79,6 +85,7 @@ export function MascotSlot({
       data-mood={mood}
       data-avatar-state={resolvedStateId}
       data-avatar-mood={resolvedMood}
+      data-mascot-palette={resolvedPalette}
       className={cn(
         'inline-flex shrink-0 items-center justify-center overflow-visible',
         sizeClass,
@@ -91,6 +98,9 @@ export function MascotSlot({
           size={SIZE_PX[size]}
           state={resolvedState}
           mood={resolvedMood}
+          gradient={mascotTheme.gradient}
+          eyeColor={mascotTheme.eyeColor}
+          ribbonColor={mascotTheme.ribbonColor}
           followPointer={followPointer}
           still={effectiveStill}
           label=""
