@@ -50,7 +50,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.hibernate.ddl-auto=validate",
         "app.matchmaking.scheduler.enabled=false",
         "app.match.scheduler.enabled=false",
-        "app.room.scheduler.enabled=false"
+        "app.room.scheduler.enabled=false",
+        // Its contests are in the past: the status sweep would close them and push to the mocked broker.
+        "app.contest.scheduler.enabled=false"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
