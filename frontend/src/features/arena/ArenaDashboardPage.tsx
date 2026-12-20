@@ -385,7 +385,7 @@ export function ArenaDashboardPage() {
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
-        <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="lg" />
+        <MascotSlot mood={primaryDraft ? 'waiting' : 'idle'} size="lg" followPointer />
 
         {primaryDraft ? (
           <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">

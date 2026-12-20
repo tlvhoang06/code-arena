@@ -432,8 +432,8 @@
         "mood": ["idle", "waiting", "celebrate", "error", "empty"],
         "size": ["sm", "md", "lg"]
       },
-      "props": ["mood", "size", "asset"],
-      "usage": "Token-styled SVG mascot placeholder supporting 5 moods and custom @/shared/assets overrides."
+      "props": ["mood", "size", "asset", "followPointer", "still"],
+      "usage": "Accessible mascot slot powered by the Neon Citrus Orb (open-bot-avatar) with 5 mapped moods, optional pointer gaze tracking, static SVG fallback, and custom @/shared/assets overrides."
     },
     {
       "name": "LoadingState",

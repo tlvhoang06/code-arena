@@ -194,7 +194,8 @@ describe('shared/ui primitives', () => {
     for (const mood of moods) {
       const slot = screen.getByRole('img', { name: new RegExp(mood, 'i') });
       expect(slot).toBeInTheDocument();
-      expect(slot.tagName.toLowerCase()).toBe('svg');
+      expect(slot).toHaveAttribute('data-mood', mood);
+      expect(slot.querySelector('svg, canvas')).not.toBeNull();
     }
 
     rerender(
