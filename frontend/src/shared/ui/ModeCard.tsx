@@ -88,8 +88,8 @@ export function ModeCard({
         'group relative h-full min-w-0 aspect-square rounded-lg border text-ink-primary shadow-[var(--ca-shadow-card)] motion-safe:transition-[border-color,transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-px sm:aspect-auto sm:min-h-[164px]',
         'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
-          ? 'border-border-subtle bg-surface'
-          : 'border-border-subtle bg-surface hover:border-border-muted',
+          ? 'border-mode-card-border bg-mode-card'
+          : 'border-mode-card-border bg-mode-card hover:border-mode-card-border-hover',
         className
       )}
     >
@@ -226,7 +226,7 @@ export function ModeCard({
         ) : null}
       </div>
 
-      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-border-subtle/80 bg-[var(--ca-glass-tint)] px-3.5 py-2.5 pb-3 backdrop-blur-md sm:flex">
+      <div className="relative z-20 hidden items-center justify-between gap-2 border-t border-mode-card-border/80 bg-[var(--ca-mode-card-glass)] px-3.5 py-2.5 pb-3 backdrop-blur-md sm:flex">
         {footerSlot ? (
           <div className="min-w-0 flex-1">{footerSlot}</div>
         ) : dockStyle === 'link' ? (
@@ -269,7 +269,7 @@ export function ModeCard({
                   event.stopPropagation();
                   setInfoOpen((prev) => !prev);
                 }}
-                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-border-muted bg-surface/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded-full border border-mode-card-border-hover bg-mode-card/80 text-ink-muted transition-colors hover:border-border-strong hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
               >
                 <Info className="size-3.5" aria-hidden="true" />
               </button>

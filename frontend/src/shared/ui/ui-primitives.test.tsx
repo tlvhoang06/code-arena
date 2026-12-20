@@ -548,7 +548,7 @@ describe('shared/ui primitives', () => {
     const dojoLink = screen.getByRole('link', { name: /Vào Dojo/i });
     expect(dojoLink).toHaveAttribute('href', '/practice');
     const dojoCard = dojoLink.closest('article')!;
-    expect(dojoCard.className).toContain('border-border-subtle');
+    expect(dojoCard.className).toContain('border-mode-card-border');
     expect(dojoCard.className).not.toContain('border-brand');
     expect(dojoCard.querySelector('.overflow-clip')).not.toBeNull();
     expect(screen.getByTestId('mode-watermark')).toBeInTheDocument();
@@ -563,7 +563,7 @@ describe('shared/ui primitives', () => {
 
     const rankedLink = screen.getByRole('link', { name: /Xem trước/i });
     expect(rankedLink).toHaveAttribute('href', '/matches/1');
-    expect(rankedLink.closest('article')?.className).toContain('border-border-subtle');
+    expect(rankedLink.closest('article')?.className).toContain('border-mode-card-border');
 
     fireEvent.click(screen.getByRole('button', { name: 'Ghim Two Sum' }));
     expect(onBookmark).toHaveBeenCalledTimes(1);
@@ -684,8 +684,41 @@ describe('shared/ui primitives', () => {
       </MemoryRouter>
     );
 
-    const cardWithoutGlow = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
+      const cardWithoutGlow = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
     expect(cardWithoutGlow.querySelector('[data-glow-effect="true"]')).toBeNull();
+  });
+
+  it('ModeCard locks its surface/border tokens while Card uses global hairline border-border-subtle and rounded-lg', () => {
+    render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <div>
+            <Card data-testid="carbon-card">
+              <CardContent>Panel body</CardContent>
+            </Card>
+            <ModeCard
+              eyebrow="01 / PRACTICE"
+              status="available"
+              title="Practice Dojo"
+              to="/practice"
+              ctaLabel="Vào Dojo"
+            />
+          </div>
+        </TooltipProvider>
+      </MemoryRouter>
+    );
+
+    const card = screen.getByTestId('carbon-card');
+    expect(card.className).toContain('rounded-lg');
+    expect(card.className).toContain('bg-surface');
+    expect(card.className).toContain('border-border-subtle');
+
+    const modeCard = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
+    expect(modeCard.className).toContain('rounded-lg');
+    expect(modeCard.className).toContain('bg-mode-card');
+    expect(modeCard.className).toContain('border-mode-card-border');
+    expect(modeCard.className).not.toContain('bg-surface');
+    expect(modeCard.className).not.toContain('border-border-subtle');
   });
 
   it('ModeCardArtwork renders all 4 exact inline SVGs with xMaxYMid slice and ModeCard supports tactile CTA, link dock, and click-toggle info tooltip', () => {

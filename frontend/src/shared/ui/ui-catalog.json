@@ -3,66 +3,66 @@
   "designTokens": {
     "surfaces": {
       "--ca-bg-app": {
-        "dark": "#101113",
+        "dark": "#09090B",
         "light": "#F6F7F9",
-        "usage": "Main application canvas background (60% neutral charcoal dark / clean mineral light)"
+        "usage": "Main application canvas background (60% carbon deep dark / clean mineral light)"
       },
       "--ca-depth": {
-        "dark": "#090A0C",
+        "dark": "#050506",
         "light": "#E3E7EC",
         "usage": "Recessed depth backdrop and 3D shadow wells"
       },
       "--ca-bg-subtle": {
-        "dark": "#141619",
+        "dark": "#0D0D0F",
         "light": "#eef0f3",
         "usage": "Header, sidebar, and toolbar background"
       },
       "--ca-bg-surface": {
-        "dark": "#181B1E",
+        "dark": "#111113",
         "light": "#FFFFFF",
         "usage": "30% card, panel, and modal surface"
       },
       "--ca-bg-elevated": {
-        "dark": "#22262A",
+        "dark": "#18181B",
         "light": "#FFFFFF",
         "usage": "Inputs, elevated overlays, and dropdown surfaces"
       },
       "--ca-surface-hover": {
-        "dark": "#22262A",
+        "dark": "#18181B",
         "light": "#EEF0F3",
         "usage": "Row and subtle interactive surface hover state"
       }
     },
     "borders": {
       "--ca-border-subtle": {
-        "dark": "#2A2E33",
+        "dark": "rgba(255, 255, 255, 0.08)",
         "light": "#D6DBE0",
         "usage": "Hairline dividers and subtle panel borders"
       },
       "--ca-border-muted": {
-        "dark": "#383D44",
+        "dark": "rgba(255, 255, 255, 0.14)",
         "light": "#BFC6CE",
         "usage": "Standard card and input borders"
       },
       "--ca-border-strong": {
-        "dark": "#58606A",
+        "dark": "rgba(255, 255, 255, 0.28)",
         "light": "#68737E",
         "usage": "Active borders, resize handles, and focus outlines"
       }
     },
     "text": {
       "--ca-text-primary": {
-        "dark": "#F2F4F7",
+        "dark": "#F4F4F5",
         "light": "#111317",
         "usage": "Primary headings and body copy"
       },
       "--ca-text-secondary": {
-        "dark": "#B4BCC6",
+        "dark": "#B4B4BC",
         "light": "#434B54",
         "usage": "Secondary labels and supporting text"
       },
       "--ca-text-muted": {
-        "dark": "#8B949E",
+        "dark": "#8E8E98",
         "light": "#5A6470",
         "usage": "Captions, timestamps, and placeholders (WCAG AA >= 4.5:1)"
       }

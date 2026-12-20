@@ -13,6 +13,10 @@
   --color-border-muted: var(--ca-border-muted);
   --color-border-strong: var(--ca-border-strong);
 
+  --color-mode-card: var(--ca-mode-card-bg);
+  --color-mode-card-border: var(--ca-mode-card-border);
+  --color-mode-card-border-hover: var(--ca-mode-card-border-hover);
+
   --color-ink-primary: var(--ca-text-primary);
   --color-ink-secondary: var(--ca-text-secondary);
   --color-ink-muted: var(--ca-text-muted);
@@ -44,25 +48,31 @@
 }
 
 :root {
-  /* Neutral Charcoal 60-30 + First Figma Style Lab Emerald Accent 10% (Dark Default) */
-  --ca-bg: #101113;
-  --ca-depth: #090A0C;
+  /* Carbon Deep Dark 60-30 (neutral achromatic) + Emerald Accent 10% (Dark Default) */
+  --ca-bg: #09090B;
+  --ca-depth: #050506;
   --ca-bg-app: var(--ca-bg);
-  --ca-bg-subtle: #141619;
-  --ca-surface: #181B1E;
+  --ca-bg-subtle: #0D0D0F;
+  --ca-surface: #111113;
   --ca-bg-surface: var(--ca-surface);
-  --ca-bg-elevated: #22262A;
-  --ca-surface-hover: #22262A;
-  --ca-glass-tint: rgba(16, 17, 19, 0.78);
+  --ca-bg-elevated: #18181B;
+  --ca-surface-hover: #18181B;
+  --ca-glass-tint: rgba(9, 9, 11, 0.78);
 
-  --ca-border: #2A2E33;
-  --ca-border-subtle: #2A2E33;
-  --ca-border-muted: #383D44;
-  --ca-border-strong: #58606A;
+  --ca-border: rgba(255, 255, 255, 0.08);
+  --ca-border-subtle: rgba(255, 255, 255, 0.08);
+  --ca-border-muted: rgba(255, 255, 255, 0.14);
+  --ca-border-strong: rgba(255, 255, 255, 0.28);
 
-  --ca-text-primary: #F2F4F7;
-  --ca-text-secondary: #B4BCC6;
-  --ca-text-muted: #8B949E;
+  /* Locked ModeCard tokens — preserves the 4 Dojo cards' surface/border/glass */
+  --ca-mode-card-bg: #181B1E;
+  --ca-mode-card-border: #2A2E33;
+  --ca-mode-card-border-hover: #383D44;
+  --ca-mode-card-glass: rgba(16, 17, 19, 0.78);
+
+  --ca-text-primary: #F4F4F5;
+  --ca-text-secondary: #B4B4BC;
+  --ca-text-muted: #8E8E98;
 
   /* Primary Accent — Style Lab Emerald (#69F591 / #268545) */
   --ca-accent: #69F591;
@@ -142,6 +152,12 @@ html[data-theme="light"] {
   --ca-border-subtle: #D6DBE0;
   --ca-border-muted: #BFC6CE;
   --ca-border-strong: #68737E;
+
+  /* Locked ModeCard tokens (Light) */
+  --ca-mode-card-bg: #FFFFFF;
+  --ca-mode-card-border: #D6DBE0;
+  --ca-mode-card-border-hover: #BFC6CE;
+  --ca-mode-card-glass: rgba(246, 247, 249, 0.82);
 
   --ca-text-primary: #111317;
   --ca-text-secondary: #434B54;
@@ -358,6 +374,10 @@ html[data-theme="light"][data-palette="legacy"] {
     --ca-border-subtle: ButtonBorder;
     --ca-border-muted: ButtonBorder;
     --ca-border-strong: Highlight;
+    --ca-mode-card-bg: Canvas;
+    --ca-mode-card-border: ButtonBorder;
+    --ca-mode-card-border-hover: Highlight;
+    --ca-mode-card-glass: Canvas;
     --ca-accent: Highlight;
     --ca-accent-fg: HighlightText;
     --ca-focus-ring: Highlight;
