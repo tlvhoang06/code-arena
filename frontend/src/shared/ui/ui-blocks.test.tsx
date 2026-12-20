@@ -371,17 +371,25 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
     expect(onCenterClick).toHaveBeenCalledTimes(1);
   });
 
-  it('StreakFlameBadge renders muted inactive state at 0 and glowing active state when count > 0', () => {
-    const { rerender } = render(<StreakFlameBadge count={0} size={32} />);
+  it('StreakFlameBadge renders muted inactive state at 0 and glowing scaling active state when count > 0', () => {
+    const { rerender } = render(<StreakFlameBadge count={0} doneDays={0} size={32} />);
     const inactive = screen.getByLabelText('Chuỗi 0 ngày liên tiếp');
     expect(inactive).toHaveAttribute('data-active', 'false');
+    expect(inactive).toHaveAttribute('data-done-days', '0');
     expect(inactive.querySelector('.u379-badge-glow')).toBeNull();
+    expect((inactive.querySelector('.u379-fl-wrap') as HTMLElement).style.transform).toBe(
+      'scale(1)'
+    );
     expect(inactive).toHaveTextContent('0');
 
-    rerender(<StreakFlameBadge count={5} size={32} />);
+    rerender(<StreakFlameBadge count={5} doneDays={4} size={32} />);
     const active = screen.getByLabelText('Chuỗi 5 ngày liên tiếp');
     expect(active).toHaveAttribute('data-active', 'true');
+    expect(active).toHaveAttribute('data-done-days', '4');
     expect(active.querySelector('.u379-badge-glow')).not.toBeNull();
+    expect((active.querySelector('.u379-fl-wrap') as HTMLElement).style.transform).toBe(
+      'scale(0.98)'
+    );
     expect(active).toHaveTextContent('5');
   });
 });

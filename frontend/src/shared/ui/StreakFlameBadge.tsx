@@ -5,6 +5,7 @@ import { cn } from '@/shared/lib/cn';
 export interface StreakFlameBadgeProps {
   count: number;
   active?: boolean;
+  doneDays?: number;
   size?: number;
   className?: string;
 }
@@ -86,6 +87,7 @@ const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.user
 export function StreakFlameBadge({
   count,
   active = count > 0,
+  doneDays,
   size = 34,
   className,
 }: StreakFlameBadgeProps) {
@@ -95,6 +97,8 @@ export function StreakFlameBadge({
   const midRef = useRef<SVGPathElement>(null);
   const coreRef = useRef<SVGPathElement>(null);
   const sparkGroupRef = useRef<SVGGElement>(null);
+  const resolvedDoneDays = Math.min(7, Math.max(0, doneDays ?? count));
+  const flameScale = active ? Number((0.84 + resolvedDoneDays * 0.035).toFixed(3)) : 1;
 
   useEffect(() => {
     const paths = [outerRef.current, midRef.current, coreRef.current];
@@ -149,7 +153,7 @@ export function StreakFlameBadge({
       observer.observe(rootRef.current);
     }
 
-    const activeSparks = Math.min(SPARK_COUNT, 2 + Math.round(Math.min(count, 7) * 0.7));
+    const activeSparks = Math.min(SPARK_COUNT, 2 + Math.round(resolvedDoneDays * 0.7));
 
     const tick = (now: number) => {
       if (visible) {
@@ -188,7 +192,7 @@ export function StreakFlameBadge({
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
-  }, [active, count]);
+  }, [active, resolvedDoneDays]);
 
   const height = Math.round((size * 144) / 120);
 
@@ -196,20 +200,25 @@ export function StreakFlameBadge({
     <div
       ref={rootRef}
       data-active={active ? 'true' : 'false'}
+      data-done-days={resolvedDoneDays}
       aria-label={`Chuỗi ${count} ngày liên tiếp`}
       className={cn('u379-badge', active && 'is-active', className)}
       style={{ width: size, height }}
     >
       {active ? <span className="u379-badge-glow" aria-hidden="true" /> : null}
-      <svg
-        viewBox="0 0 120 144"
-        width={size}
-        height={height}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="relative z-[1] overflow-visible"
+      <span
+        className="u379-fl-wrap relative z-[1]"
+        style={{ transform: `scale(${flameScale})` }}
       >
+        <svg
+          viewBox="0 0 120 144"
+          width={size}
+          height={height}
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          className="overflow-visible"
+        >
         <defs>
           <linearGradient id={`${uid}-o`} x1="0" y1="1" x2="0" y2="0">
             {active ? (
@@ -275,9 +284,10 @@ export function StreakFlameBadge({
           d={buildFlamePath(FLAME_LAYERS[2], 0)}
           fill={`url(#${uid}-c)`}
         />
-      </svg>
+        </svg>
+      </span>
 
-      <span className="absolute -bottom-1 -right-1.5 z-[2] flex min-w-[18px] items-center justify-center rounded-full border-2 border-subtle bg-ink-primary px-1 font-mono text-[10px] font-bold leading-[14px] tabular-nums text-app">
+      <span className="absolute -bottom-0.5 -right-1 z-[2] flex min-w-[18px] items-center justify-center rounded-full border-2 border-subtle bg-ink-primary px-1 font-mono text-[10px] font-bold leading-[14px] tabular-nums text-app">
         {count}
       </span>
     </div>

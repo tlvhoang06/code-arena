@@ -47,6 +47,8 @@ export function ArenaIdentityCard({
     mascotStep === -1 ? 'idle' : ARENA_MASCOT_STEPS[mascotStep].state;
   const activeMascotMood: AvatarMood =
     mascotStep === -1 ? 'neutral' : ARENA_MASCOT_STEPS[mascotStep].mood;
+  const doneDaysCount = weekDays.filter((day) => day.state === 'done').length;
+  const isStreakActive = activeTab === 'streak' && streakCount > 0;
 
   return (
     <div
@@ -79,16 +81,26 @@ export function ArenaIdentityCard({
         </EloSegmentedRing>
       </div>
 
-      <div className="flex min-h-[64px] items-center gap-2.5 rounded-md border border-border-subtle bg-subtle px-3 py-2">
+      <div
+        data-testid="identity-rank-streak-dock"
+        data-streak-active={isStreakActive ? 'true' : 'false'}
+        className={cn(
+          'ca-identity-dock u379-dock flex min-h-[64px] items-center rounded-md border border-border-subtle bg-subtle py-2',
+          activeTab === 'rank' ? 'gap-2 pl-3 pr-1.5' : 'gap-1.5 pl-1.5 pr-2.5',
+          isStreakActive && 'is-streak-active'
+        )}
+      >
+        {isStreakActive ? <span className="u379-dock-glow" aria-hidden="true" /> : null}
+
         {activeTab === 'rank' ? (
           <>
-            <RankMedal tier={tier} size={40} className="shrink-0" />
+            <RankMedal tier={tier} size={40} className="relative z-[1] shrink-0" />
 
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-bold tracking-wide text-ink-primary">
+            <div className="relative z-[1] flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="truncate text-sm font-bold leading-tight tracking-wide text-ink-primary">
                 {displayLabel}
               </div>
-              <div className="truncate font-mono text-xs tabular-nums text-ink-secondary">
+              <div className="truncate font-mono text-[11px] leading-tight tabular-nums text-ink-muted/75">
                 {next
                   ? `${eloToNext.toLocaleString('en-US')} ELO to ${next.label}`
                   : 'Max rank reached'}
@@ -99,9 +111,9 @@ export function ArenaIdentityCard({
               type="button"
               onClick={() => setActiveTab('streak')}
               aria-label="Chuyển sang xem chuỗi ngày streak"
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+              className="relative z-[1] flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
             >
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <ChevronRight className="size-3.5" aria-hidden="true" />
             </button>
           </>
         ) : (
@@ -110,12 +122,12 @@ export function ArenaIdentityCard({
               type="button"
               onClick={() => setActiveTab('rank')}
               aria-label="Quay lại xem bậc xếp hạng"
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+              className="relative z-[1] flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <ChevronLeft className="size-3.5" aria-hidden="true" />
             </button>
 
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-1 px-0.5">
+            <div className="relative z-[1] flex min-w-0 flex-1 items-center justify-between gap-1 px-0.5">
               {weekDays.map((day, idx) => (
                 <div key={`${day.label}-${idx}`} className="flex flex-col items-center gap-1">
                   <span
@@ -124,7 +136,7 @@ export function ArenaIdentityCard({
                       day.state === 'today'
                         ? 'font-bold text-ink-primary'
                         : day.state === 'missed'
-                          ? 'text-ink-muted opacity-45'
+                          ? 'text-ink-muted opacity-65'
                           : 'text-ink-muted'
                     )}
                   >
@@ -151,7 +163,7 @@ export function ArenaIdentityCard({
 
                   {day.state === 'missed' ? (
                     <span
-                      className="size-5 rounded-full border border-border-subtle bg-surface opacity-40"
+                      className="size-5 rounded-full border border-border-muted bg-surface opacity-60"
                       title={`${day.label}: Bỏ lỡ`}
                     />
                   ) : null}
@@ -166,7 +178,12 @@ export function ArenaIdentityCard({
               ))}
             </div>
 
-            <StreakFlameBadge count={streakCount} size={32} className="mr-0.5" />
+            <StreakFlameBadge
+              count={streakCount}
+              doneDays={doneDaysCount}
+              size={32}
+              className="relative z-[1] mr-0.5"
+            />
           </>
         )}
       </div>

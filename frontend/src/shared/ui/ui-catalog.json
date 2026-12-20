@@ -796,7 +796,7 @@
       "variants": {
         "active": [true, false]
       },
-      "props": ["count", "active", "size", "className"],
+      "props": ["count", "active", "doneDays", "size", "className"],
       "usage": "Compact 3-layer organic animated SVG streak flame with localized warm glow when active and muted static state at zero."
     }
   ]

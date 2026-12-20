@@ -338,6 +338,9 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     const emptyView = renderWithProviders(<ArenaLandingPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    const emptyDock = screen.getByTestId('identity-rank-streak-dock');
+    expect(emptyDock).toHaveAttribute('data-streak-active', 'false');
+    expect(emptyDock.querySelector('.u379-dock-glow')).toBeNull();
     expect(screen.getByLabelText('Chuỗi 0 ngày liên tiếp')).toHaveAttribute('data-active', 'false');
     expect(screen.queryByRole('link', { name: 'Practice Dojo →' })).not.toBeInTheDocument();
     emptyView.unmount();
@@ -357,6 +360,9 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     renderWithProviders(<ArenaLandingPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    const activeDock = screen.getByTestId('identity-rank-streak-dock');
+    expect(activeDock).toHaveAttribute('data-streak-active', 'true');
+    expect(activeDock.querySelector('.u379-dock-glow')).not.toBeNull();
     expect(screen.getByLabelText('Chuỗi 2 ngày liên tiếp')).toHaveAttribute('data-active', 'true');
   });
 
