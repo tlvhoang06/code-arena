@@ -1,5 +1,6 @@
 package com.codearena.modules.submission.service;
 
+import com.codearena.modules.contest.ContestSubmissionGateway;
 import com.codearena.modules.submission.domain.Submission;
 import com.codearena.modules.submission.domain.SubmissionRepository;
 import com.codearena.modules.submission.judge.GoJudgeException;
@@ -23,11 +24,14 @@ class JudgeWorker {
     private final SubmissionRepository repository;
     private final ProblemCatalog problems;
     private final Judge judge;
+    private final ContestSubmissionGateway contests;
 
-    JudgeWorker(SubmissionRepository repository, ProblemCatalog problems, Judge judge) {
+    JudgeWorker(SubmissionRepository repository, ProblemCatalog problems, Judge judge,
+                ContestSubmissionGateway contests) {
         this.repository = repository;
         this.problems = problems;
         this.judge = judge;
+        this.contests = contests;
     }
 
     void process(Long submissionId) {
@@ -47,6 +51,10 @@ class JudgeWorker {
             store(submission, JudgeOutcome.systemError(outcome.totalTestCases(), "Could not store the result"));
         }
         log.info("Submission {} judged: {}", submissionId, submission.getVerdict());
+        if (submission.getContestId() != null) {
+            // The verdict is committed by now (save runs in its own transaction); this call never throws.
+            contests.onSubmissionJudged(submission.getContestId(), submission.getUserId());
+        }
     }
 
     private void store(Submission submission, JudgeOutcome outcome) {

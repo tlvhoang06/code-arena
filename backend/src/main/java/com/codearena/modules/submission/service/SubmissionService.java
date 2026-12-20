@@ -1,5 +1,6 @@
 package com.codearena.modules.submission.service;
 
+import com.codearena.modules.contest.ContestSubmissionGateway;
 import com.codearena.modules.submission.domain.Language;
 import com.codearena.modules.submission.domain.Submission;
 import com.codearena.modules.submission.domain.SubmissionRepository;
@@ -29,12 +30,14 @@ public class SubmissionService {
     private final SubmissionRepository repository;
     private final ProblemCatalog problems;
     private final ApplicationEventPublisher events;
+    private final ContestSubmissionGateway contests;
 
     public SubmissionService(SubmissionRepository repository, ProblemCatalog problems,
-                             ApplicationEventPublisher events) {
+                             ApplicationEventPublisher events, ContestSubmissionGateway contests) {
         this.repository = repository;
         this.problems = problems;
         this.events = events;
+        this.contests = contests;
     }
 
     /** Stores a QUEUED submission and returns at once; judging starts after the transaction commits. */
@@ -44,9 +47,9 @@ public class SubmissionService {
         if (matchId != null && contestId != null) {
             throw badRequest("matchId and contestId cannot both be set");
         }
-        // Accepting these without the match/contest permission checks would let anyone submit into them.
-        if (matchId != null || contestId != null) {
-            throw badRequest("Match and contest submissions are not supported yet");
+        // Accepting this without the match permission checks would let anyone submit into a match.
+        if (matchId != null) {
+            throw badRequest("Match submissions are not supported yet");
         }
         if (sourceCode.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {
             throw badRequest("sourceCode must not exceed 64KB");
@@ -57,7 +60,12 @@ public class SubmissionService {
         if (!problems.isPublished(problemId)) {
             throw notFound("Problem not found");
         }
-        Submission submission = repository.save(Submission.queued(userId, problemId, language, sourceCode));
+        Submission submission = Submission.queued(userId, problemId, language, sourceCode, contestId);
+        if (contestId != null) {
+            // Checked at the very instant that is stored, so a submission accepted here always counts.
+            contests.requireSubmittable(contestId, userId, problemId, submission.getSubmittedAt());
+        }
+        submission = repository.save(submission);
         events.publishEvent(new SubmissionQueuedEvent(submission.getId()));
         return submission;
     }
