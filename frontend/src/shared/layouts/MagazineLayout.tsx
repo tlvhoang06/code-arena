@@ -60,13 +60,6 @@ export function MagazineLayout({
         ? 'lg:row-start-2 xl:row-start-2'
         : 'lg:row-start-1 xl:row-start-1';
 
-  const bodyRow2 =
-    hasHeader && hasNav
-      ? 'lg:row-start-4 xl:row-start-4'
-      : hasHeader || hasNav
-        ? 'lg:row-start-3 xl:row-start-3'
-        : 'lg:row-start-2 xl:row-start-2';
-
   const desktopRow1 =
     hasHeader && hasNav
       ? 'xl:row-start-3'
@@ -198,8 +191,7 @@ export function MagazineLayout({
               'min-w-0 lg:col-start-2',
               tabletRow1,
               'xl:col-start-1',
-              desktopRow2,
-              !profileSlot && !leftRail && bodyRow2
+              profileSlot || leftRail ? desktopRow2 : cn(desktopRow1, 'xl:row-span-2')
             )}
           >
             {bookmarksSlot}

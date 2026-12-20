@@ -3,15 +3,18 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AccountMenu,
+  EloSegmentedRing,
   FlipCountdownTimer,
   GridBeamBackdrop,
   JudgeProgressBar,
   MatchmakingRadar,
   MorphSubmitButton,
   PaginationBar,
+  RankMedal,
   RollingNumber,
   RoomCodeInput,
   ShapeTrailBackdrop,
+  StreakFlameBadge,
   computePaginationSlots,
   type RoomCodeStatus,
 } from './index';
@@ -334,5 +337,51 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
     fireEvent.click(trigger);
     fireEvent.keyDown(menu, { key: 'Tab' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('RankMedal renders registered static SVG assets with accessible and decorative modes', () => {
+    const { rerender, container } = render(<RankMedal tier="expert" size={40} />);
+    const img = screen.getByRole('img', { name: 'Huy hiệu EXPERT' });
+    expect(img).toHaveAttribute('width', '40');
+    expect(img).toHaveAttribute('height', '40');
+    expect(img).toHaveAttribute('src');
+
+    rerender(<RankMedal tier="pupil" size={18} decorative />);
+    const decorativeImg = container.querySelector('img');
+    expect(decorativeImg).toHaveAttribute('aria-hidden', 'true');
+    expect(decorativeImg).toHaveAttribute('alt', '');
+  });
+
+  it('EloSegmentedRing renders 8 segmented tracks, keeps center children interactive, and shows matte ELO pill', () => {
+    const onCenterClick = vi.fn();
+    render(
+      <EloSegmentedRing elo={1900} progress={0.5} segments={8} size={204}>
+        <button type="button" onClick={onCenterClick}>
+          Mascot
+        </button>
+      </EloSegmentedRing>
+    );
+
+    const svg = screen.getByLabelText('Tiến trình ELO: 1,900');
+    expect(svg.querySelectorAll('g')).toHaveLength(8);
+    expect(svg.getAttribute('class')).toContain('pointer-events-none');
+    expect(screen.getByLabelText('ELO 1900')).toHaveTextContent('1,900ELO');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mascot' }));
+    expect(onCenterClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('StreakFlameBadge renders muted inactive state at 0 and glowing active state when count > 0', () => {
+    const { rerender } = render(<StreakFlameBadge count={0} size={32} />);
+    const inactive = screen.getByLabelText('Chuỗi 0 ngày liên tiếp');
+    expect(inactive).toHaveAttribute('data-active', 'false');
+    expect(inactive.querySelector('.u379-badge-glow')).toBeNull();
+    expect(inactive).toHaveTextContent('0');
+
+    rerender(<StreakFlameBadge count={5} size={32} />);
+    const active = screen.getByLabelText('Chuỗi 5 ngày liên tiếp');
+    expect(active).toHaveAttribute('data-active', 'true');
+    expect(active.querySelector('.u379-badge-glow')).not.toBeNull();
+    expect(active).toHaveTextContent('5');
   });
 });

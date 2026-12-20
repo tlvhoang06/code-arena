@@ -109,3 +109,6 @@ export {
   type AccountMenuProps,
   type AccountMenuItem,
 } from './AccountMenu';
+export { RankMedal, type RankMedalProps } from './RankMedal';
+export { EloSegmentedRing, type EloSegmentedRingProps } from './EloSegmentedRing';
+export { StreakFlameBadge, type StreakFlameBadgeProps } from './StreakFlameBadge';

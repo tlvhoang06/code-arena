@@ -601,6 +601,25 @@ describe('shared/layouts', () => {
     expect(container.querySelectorAll('aside')).toHaveLength(2);
   });
 
+  it('MagazineLayout promotes bookmarksSlot to xl:row-start-1 when profileSlot and leftRail are omitted', () => {
+    render(
+      <MemoryRouter>
+        <MagazineLayout
+          bookmarksSlot={<div data-testid="wf-bookmarks">Bookmarks List</div>}
+          featuredSlot={<div data-testid="wf-featured">Identity Card</div>}
+          gridSlot={<div data-testid="wf-grid">2x2 Modes</div>}
+          rightRail={<div data-testid="wf-right">Right Rail</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const bookmarksSection = screen.getByRole('region', { name: 'Bookmarks' });
+    expect(bookmarksSection.className).toContain('xl:col-start-1');
+    expect(bookmarksSection.className).toContain('xl:row-start-1');
+    expect(bookmarksSection.className).toContain('xl:row-span-2');
+    expect(screen.queryByRole('complementary', { name: 'Phiên đấu thủ' })).not.toBeInTheDocument();
+  });
+
   it('ThemeProvider follows OS prefers-color-scheme and change events until manually overridden', async () => {
     const originalMatchMedia = window.matchMedia;
     let matchesLight = true;

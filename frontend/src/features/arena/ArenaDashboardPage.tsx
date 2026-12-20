@@ -1,27 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AvatarMood, AvatarState } from 'open-bot-avatar';
 import {
   ArrowRight,
   Bookmark,
   ChevronDown,
-  Code2,
-  LogIn,
   Search,
-  User as UserIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/core/auth';
 import type { ProblemDifficulty, ProblemSummary } from '@/core/types/api';
 import {
-  getLanguageConfig,
-  listActiveDrafts,
-} from '@/features/practice/languageTemplates';
-import {
   listProblems,
   readBookmarkedProblemIds,
   writeBookmarkedProblemIds,
 } from '@/features/practice/practiceApi';
-import { RankBadge } from '@/features/profile/RankBadge';
 import { MagazineLayout } from '@/shared/layouts';
 import { cn } from '@/shared/lib/cn';
 import {
@@ -30,11 +21,9 @@ import {
   DataRow,
   Input,
   LoadingState,
-  MascotSlot,
   ModeCard,
   ModeCardArtwork,
   PaginationBar,
-  RollingNumber,
   Table,
   TableBody,
   TableCell,
@@ -43,6 +32,8 @@ import {
   TableRow,
   type ModeCardArtworkVariant,
 } from '@/shared/ui';
+import { ArenaIdentityCard } from './ArenaIdentityCard';
+import { readLocalStreakSnapshot } from './streakStorage';
 
 interface ArenaModeItem {
   status: 'available' | 'coming_soon';
@@ -136,15 +127,6 @@ const DIFFICULTY_FILTERS: Array<{ value: 'ALL' | ProblemDifficulty; label: strin
   { value: 'HARD', label: 'Hard' },
 ];
 
-function getInitials(displayName: string, username: string): string {
-  const source = displayName.trim() || username.trim() || '?';
-  const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }
-  return source.slice(0, 2).toUpperCase();
-}
-
 function getPrimaryTag(tags: string): string {
   const first = tags
     .split(',')
@@ -155,15 +137,8 @@ function getPrimaryTag(tags: string): string {
 
 /**
  * Authenticated Arena cockpit built on the 3-breakpoint fluid `MagazineLayout` grid.
- * Uses 100% real user/problem/draft/bookmark data and honest preview states.
+ * Uses 100% real user/problem/bookmark/local-streak data and honest preview states.
  */
-const ARENA_MASCOT_STEPS: ReadonlyArray<{ state: AvatarState; mood: AvatarMood }> = [
-  { state: 'idle', mood: 'happy' },
-  { state: 'working', mood: 'happy' },
-  { state: 'waiting', mood: 'neutral' },
-  { state: 'working', mood: 'neutral' },
-];
-
 export function ArenaDashboardPage() {
   const { user, status } = useAuth();
   const [bookmarks, setBookmarks] = useState<number[]>(() => readBookmarkedProblemIds());
@@ -176,19 +151,8 @@ export function ArenaDashboardPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState<'ALL' | ProblemDifficulty>('ALL');
   const [mobileBookmarksOpen, setMobileBookmarksOpen] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
 
-  const activeDrafts = useMemo(() => listActiveDrafts(), []);
-  const primaryDraft = activeDrafts[0] ?? null;
-  const [mascotStep, setMascotStep] = useState<number>(-1);
-  const activeMascotState: AvatarState =
-    mascotStep === -1 ? (primaryDraft ? 'waiting' : 'idle') : ARENA_MASCOT_STEPS[mascotStep].state;
-  const activeMascotMood: AvatarMood =
-    mascotStep === -1 ? 'neutral' : ARENA_MASCOT_STEPS[mascotStep].mood;
-
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [user?.avatarUrl]);
+  const streakSnapshot = useMemo(() => readLocalStreakSnapshot(), []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -313,81 +277,6 @@ export function ArenaDashboardPage() {
       .slice(0, 5);
   }, [difficultyFilter, drillProblems, searchQuery]);
 
-  const profileSlot = (
-    <div className="flex flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary">
-      {status === 'authenticated' && user ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {user.avatarUrl && user.avatarUrl.trim().length > 0 && !avatarFailed ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.displayName}
-                  width={36}
-                  height={36}
-                  decoding="async"
-                  onError={() => setAvatarFailed(true)}
-                  className="size-9 shrink-0 rounded-md border border-border-muted object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-md border border-border-muted bg-elevated text-xs font-bold text-ink-primary"
-                >
-                  {getInitials(user.displayName, user.username)}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink-primary">
-                  {user.displayName}
-                </p>
-                <p className="truncate font-mono text-xs text-ink-muted">@{user.username}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 border-t border-border-subtle pt-2.5">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
-                ELO
-              </span>
-              <RollingNumber
-                value={user.eloRating}
-                size="md"
-                ariaLabel={`ELO ${user.eloRating}`}
-              />
-            </div>
-            <RankBadge rankTitle={user.rankTitle} />
-          </div>
-
-          <Button asChild variant="outline" size="sm" className="w-full">
-            <Link to="/profile">
-              <UserIcon className="size-3.5" aria-hidden="true" />
-              Hồ sơ
-            </Link>
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <div className="flex justify-end">
-            <Badge tone="neutral">Khách</Badge>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Button asChild variant="secondary" size="sm">
-              <Link to="/login">
-                <LogIn className="size-3.5" aria-hidden="true" />
-                Đăng nhập
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/register">Bắt đầu ngay</Link>
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-
   const bookmarksSlot = (
     <div className="flex flex-col rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary">
       <div className="flex items-center justify-between gap-2">
@@ -451,57 +340,13 @@ export function ArenaDashboardPage() {
   );
 
   const featuredSlot = (
-    <div className="flex h-full flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary sm:p-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl text-balance">
-          {primaryDraft
-            ? `Quay lại bài toán #${primaryDraft.problemId}`
-            : `Chào ${user?.displayName ?? 'Đấu thủ'}!`}
-        </h1>
-      </div>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 py-3">
-        <button
-          type="button"
-          data-testid="arena-mascot-trigger"
-          aria-label="Đổi biểu cảm linh vật"
-          onClick={() => setMascotStep((prev) => (prev + 1) % ARENA_MASCOT_STEPS.length)}
-          className="cursor-pointer rounded-full p-2 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
-        >
-          <MascotSlot
-            mood={primaryDraft ? 'waiting' : 'idle'}
-            avatarState={activeMascotState}
-            avatarMood={activeMascotMood}
-            size="xl"
-            followPointer
-          />
-        </button>
-
-        {primaryDraft ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-subtle px-3 py-1 text-xs font-medium text-ink-secondary">
-            <Badge tone="warning" mono>
-              ĐANG VIẾT DỞ
-            </Badge>
-            <span className="font-mono">{getLanguageConfig(primaryDraft.language).label}</span>
-          </div>
-        ) : null}
-      </div>
-
-      <Link
-        to={primaryDraft ? `/practice/solve/${primaryDraft.problemId}` : '/practice'}
-        className="group flex items-center justify-between gap-3 rounded-md border border-border-subtle bg-subtle/60 px-3.5 py-2.5 transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <Code2 className="size-4 shrink-0 text-ink-secondary" aria-hidden="true" />
-          <span className="min-w-0 truncate text-sm font-semibold text-ink-primary group-hover:underline">
-            {primaryDraft
-              ? `Tiếp tục giải #${primaryDraft.problemId}`
-              : 'Luyện tập ngay'}
-          </span>
-        </span>
-        <ArrowRight className="size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-      </Link>
-    </div>
+    <ArenaIdentityCard
+      displayName={user?.displayName ?? 'Đấu thủ'}
+      elo={user?.eloRating ?? 1200}
+      rankTitle={user?.rankTitle}
+      streakCount={streakSnapshot.streakCount}
+      weekDays={streakSnapshot.weekDays}
+    />
   );
 
   const gridSlot = (
@@ -803,7 +648,6 @@ export function ArenaDashboardPage() {
 
   return (
     <MagazineLayout
-      profileSlot={profileSlot}
       bookmarksSlot={bookmarksSlot}
       featuredSlot={featuredSlot}
       gridSlot={gridSlot}

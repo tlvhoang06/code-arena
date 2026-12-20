@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { httpClient } from '@/core/api/httpClient';
@@ -12,7 +12,7 @@ import {
   BOOKMARKED_PROBLEMS_STORAGE_KEY,
   readBookmarkedProblemIds,
 } from '@/features/practice/practiceApi';
-import { getLanguageConfig } from '@/features/practice/languageTemplates';
+import { LOCAL_STREAK_DAYS_STORAGE_KEY } from './streakStorage';
 import { TooltipProvider } from '@/shared/ui';
 import { ArenaHeroPage } from './ArenaHeroPage';
 import { ArenaLandingPage } from './ArenaLandingPage';
@@ -203,6 +203,25 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
       expect(screen.getByLabelText('ELO 1520')).toBeInTheDocument();
     });
 
+    // Removed left-rail profile card; Center Stage Identity Card hosts ELO ring, medal & streak tabs
+    expect(screen.queryByRole('complementary', { name: 'Phiên đấu thủ' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Chào Quang Nguyen!' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Tiến trình ELO: 1,520')).toBeInTheDocument();
+    expect(screen.getByText('SPECIALIST')).toBeInTheDocument();
+    expect(screen.getByText('280 ELO to EXPERT')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Huy hiệu SPECIALIST' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /luyện tập ngay/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    const streakBar = screen.getByRole('button', { name: 'Quay lại xem bậc xếp hạng' }).parentElement as HTMLElement;
+    for (const dayLabel of ['2', '3', '4', '5', '6', '7', 'CN']) {
+      expect(within(streakBar).getByText(dayLabel)).toBeInTheDocument();
+    }
+    expect(within(streakBar).getByLabelText('Chuỗi 0 ngày liên tiếp')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại xem bậc xếp hạng' }));
+    expect(screen.getByText('SPECIALIST')).toBeInTheDocument();
+    expect(screen.getByText('280 ELO to EXPERT')).toBeInTheDocument();
+
     // Real data only (no Acceptance %, no fake boilerplate)
     expect(screen.queryByText('Điều hướng nhanh')).not.toBeInTheDocument();
     expect(screen.queryByText(/Acceptance/i)).not.toBeInTheDocument();
@@ -286,7 +305,6 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(readBookmarkedProblemIds()).toEqual([2]);
     expect(localStorage.getItem(BOOKMARKED_PROBLEMS_STORAGE_KEY)).toBe('[2]');
 
-    expect(screen.getByRole('link', { name: /luyện tập ngay/i })).toHaveAttribute('href', '/practice');
     const heroLinks = screen.getAllByRole('link', { name: /trang giới thiệu/i });
     expect(heroLinks.length).toBeGreaterThanOrEqual(1);
     expect(heroLinks[0]).toHaveAttribute('href', '/hero');
@@ -297,7 +315,7 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(await screen.findByTestId('arena-hero-page')).toBeInTheDocument();
   });
 
-  it('Dashboard Spotlight ignores starter-only drafts and prioritizes active local drafts (P0-3)', async () => {
+  it('ArenaIdentityCard displays honest local streak data from localStorage without fabricating numbers', async () => {
     localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'jwt-arena-test');
     localStorage.setItem('codearena.auth.user', JSON.stringify(AUTH_USER));
 
@@ -318,23 +336,28 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
       return { data: {}, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
     };
 
-    // Starter-only or whitespace drafts must NOT show "Tiếp tục giải"
-    localStorage.setItem('codearena_draft_v1_9_CPP17', getLanguageConfig('CPP17').starterCode);
-    localStorage.setItem('codearena_draft_v1_10_JAVA17', '   \n  ');
-    const starterOnly = renderWithProviders(<ArenaLandingPage />);
-    expect(await screen.findByRole('link', { name: /luyện tập ngay/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /tiếp tục giải/i })).not.toBeInTheDocument();
+    const emptyView = renderWithProviders(<ArenaLandingPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    expect(screen.getByLabelText('Chuỗi 0 ngày liên tiếp')).toHaveAttribute('data-active', 'false');
     expect(screen.queryByRole('link', { name: 'Practice Dojo →' })).not.toBeInTheDocument();
-    starterOnly.unmount();
+    emptyView.unmount();
 
-    // Meaningful local draft prioritizes "Tiếp tục giải #ID" in Spotlight
-    localStorage.setItem('codearena_draft_v1_42_PYTHON3', 'print(sum(map(int, input().split())))');
-    renderWithProviders(<ArenaLandingPage />);
-    expect(await screen.findByRole('link', { name: /tiếp tục giải #42/i })).toHaveAttribute(
-      'href',
-      '/practice/solve/42'
+    const formatKey = (date: Date) => {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
+    const today = new Date();
+    const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    localStorage.setItem(
+      LOCAL_STREAK_DAYS_STORAGE_KEY,
+      JSON.stringify([formatKey(yesterday), formatKey(today)])
     );
-    expect(screen.getByText('ĐANG VIẾT DỞ')).toBeInTheDocument();
+
+    renderWithProviders(<ArenaLandingPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    expect(screen.getByLabelText('Chuỗi 2 ngày liên tiếp')).toHaveAttribute('data-active', 'true');
   });
 
   it('zero-network and Tensor color guard: growlio sources contain zero external URLs and zero legacy Growlio cream/teal hexes', () => {

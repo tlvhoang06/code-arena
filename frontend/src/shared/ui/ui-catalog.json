@@ -197,6 +197,48 @@
         "importPath": "@/shared/assets/brand-logo.svg",
         "exportName": "brandLogoUrl",
         "usage": "CodeArena geometric emblem SVG for headers, auth screens, and brand surfaces."
+      },
+      {
+        "name": "rank-newbie",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-newbie.svg",
+        "exportName": "rankNewbieUrl",
+        "usage": "Silver rank medal SVG for Newbie tier (0-1199 ELO)."
+      },
+      {
+        "name": "rank-pupil",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-pupil.svg",
+        "exportName": "rankPupilUrl",
+        "usage": "Teal rank medal SVG for Pupil / Apprentice tier (1200-1499 ELO)."
+      },
+      {
+        "name": "rank-specialist",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-specialist.svg",
+        "exportName": "rankSpecialistUrl",
+        "usage": "Gold rank medal SVG for Specialist / Candidate tier (1500-1799 ELO)."
+      },
+      {
+        "name": "rank-expert",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-expert.svg",
+        "exportName": "rankExpertUrl",
+        "usage": "Blue rank medal SVG for Expert tier (1800-2099 ELO)."
+      },
+      {
+        "name": "rank-master",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-master.svg",
+        "exportName": "rankMasterUrl",
+        "usage": "Purple rank medal SVG for Master tier (2100-2399 ELO)."
+      },
+      {
+        "name": "rank-grandmaster",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-grandmaster.svg",
+        "exportName": "rankGrandmasterUrl",
+        "usage": "Rainbow rank medal SVG for Grandmaster tier (2400+ ELO)."
       }
     ]
   },
@@ -721,6 +763,41 @@
       "variants": {},
       "props": ["displayName", "username", "rankTitle", "eloRating", "avatarUrl", "online", "items", "className"],
       "usage": "Circular avatar button opening a spring-animated right-aligned (GitHub-style left-expanding) account menu with full keyboard navigation."
+    },
+    {
+      "name": "RankMedal",
+      "tier": "primitive",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RankMedal",
+      "exports": ["RankMedal", "type RankMedalProps"],
+      "variants": {
+        "tier": ["newbie", "pupil", "specialist", "expert", "master", "grandmaster"]
+      },
+      "props": ["tier", "size", "decorative", "label", "className"],
+      "usage": "Renders registered rank medal SVG assets via <img> to prevent gradient ID collisions across Dashboard and Profile badges."
+    },
+    {
+      "name": "EloSegmentedRing",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/EloSegmentedRing",
+      "exports": ["EloSegmentedRing", "type EloSegmentedRingProps"],
+      "variants": {},
+      "props": ["elo", "progress", "segments", "size", "children", "className"],
+      "usage": "Open-bottom segmented ELO progress arc fixed to --ca-accent around an interactive mascot slot with a matte bottom ELO pill."
+    },
+    {
+      "name": "StreakFlameBadge",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #379 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/StreakFlameBadge",
+      "exports": ["StreakFlameBadge", "type StreakFlameBadgeProps"],
+      "variants": {
+        "active": [true, false]
+      },
+      "props": ["count", "active", "size", "className"],
+      "usage": "Compact 3-layer organic animated SVG streak flame with localized warm glow when active and muted static state at zero."
     }
   ]
 }

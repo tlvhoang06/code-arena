@@ -987,6 +987,31 @@
   background: var(--ca-border-subtle);
 }
 
+/* Growing streak flame badge (#379) — localized glow confined strictly to the flame icon */
+.u379-badge {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.u379-badge-glow {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(255, 118, 43, 0.34), rgba(239, 68, 68, 0.12) 55%, transparent);
+  pointer-events: none;
+}
+
+.u379-badge.is-active .u379-fo {
+  filter: drop-shadow(0 0 6px rgba(255, 110, 40, 0.55));
+}
+
+.u379-sp circle {
+  fill: #ffd08a;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .u449,
   .u449 *,
@@ -995,7 +1020,11 @@
   .u408,
   .u408 *,
   .u408 *::before,
-  .u408 *::after {
+  .u408 *::after,
+  .u379-badge,
+  .u379-badge *,
+  .u379-badge *::before,
+  .u379-badge *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
