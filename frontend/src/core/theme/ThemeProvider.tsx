@@ -9,14 +9,19 @@ import {
 } from 'react';
 
 export type ThemeMode = 'dark' | 'light';
+export type ColorPalette = 'emerald' | 'sunset' | 'game' | 'legacy';
 
 interface ThemeContextValue {
   theme: ThemeMode;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
+  palette: ColorPalette;
+  setPalette: (palette: ColorPalette) => void;
 }
 
 const THEME_STORAGE_KEY = 'codearena.theme';
+const PALETTE_STORAGE_KEY = 'codearena.palette';
+const VALID_PALETTES: readonly ColorPalette[] = ['emerald', 'sunset', 'game', 'legacy'];
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -30,6 +35,18 @@ function readStoredTheme(): ThemeMode | null {
     // Ignore storage access errors (e.g., private mode or restricted environments).
   }
   return null;
+}
+
+function readStoredPalette(): ColorPalette {
+  try {
+    const stored = localStorage.getItem(PALETTE_STORAGE_KEY);
+    if (stored && (VALID_PALETTES as readonly string[]).includes(stored)) {
+      return stored as ColorPalette;
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+  return 'emerald';
 }
 
 function readSystemTheme(): ThemeMode {
@@ -51,16 +68,33 @@ function writeStoredTheme(mode: ThemeMode): void {
   }
 }
 
-/** Provides dark/light theme state following OS preference until explicitly overridden in localStorage. */
+function writeStoredPalette(palette: ColorPalette): void {
+  try {
+    localStorage.setItem(PALETTE_STORAGE_KEY, palette);
+  } catch {
+    // Ignore storage write errors.
+  }
+}
+
+/** Provides dark/light theme and accent palette state persisted in localStorage. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [userPreference, setUserPreference] = useState<ThemeMode | null>(readStoredTheme);
   const [systemTheme, setSystemTheme] = useState<ThemeMode>(readSystemTheme);
+  const [palette, setPaletteState] = useState<ColorPalette>(readStoredPalette);
 
   const theme: ThemeMode = userPreference ?? systemTheme;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (palette === 'emerald') {
+      document.documentElement.removeAttribute('data-palette');
+    } else {
+      document.documentElement.setAttribute('data-palette', palette);
+    }
+  }, [palette]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -89,9 +123,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     writeStoredTheme(next);
   }, [userPreference, systemTheme]);
 
+  const setPalette = useCallback((nextPalette: ColorPalette) => {
+    setPaletteState(nextPalette);
+    writeStoredPalette(nextPalette);
+  }, []);
+
   const value = useMemo<ThemeContextValue>(
-    () => ({ theme, setTheme, toggleTheme }),
-    [theme, setTheme, toggleTheme]
+    () => ({ theme, setTheme, toggleTheme, palette, setPalette }),
+    [theme, setTheme, toggleTheme, palette, setPalette]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

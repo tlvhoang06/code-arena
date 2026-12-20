@@ -63,6 +63,11 @@ const PublicUserProfilePage = lazy(() =>
     default: m.PublicUserProfilePage,
   }))
 );
+const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((m) => ({
+    default: m.SettingsPage,
+  }))
+);
 const AdminAppRoutes = lazy(() =>
   import('@/features/admin/AdminRoutes').then((m) => ({
     default: m.AdminAppRoutes,
@@ -260,10 +265,9 @@ export function AppRoutes() {
             <Route
               path="/settings"
               element={
-                <PlaceholderSectionPage
-                  title="Cài đặt"
-                  description="Trang cài đặt tài khoản hiện chưa có nội dung."
-                />
+                <Suspense fallback={<LoadingState label="Đang tải cài đặt..." />}>
+                  <SettingsPage />
+                </Suspense>
               }
             />
             <Route

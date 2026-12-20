@@ -232,6 +232,29 @@ html[data-theme="light"][data-palette="game"] {
 }
 
 /*
+ * Sunset Red-Orange Preset (#EA6113 -> #F88F22 -> #FBB931 -> #FFE3B3)
+ * Dark accent: #F88F22 (on dark surface >8:1, #080A09 fg ~8.7:1)
+ * Light accent: #C2410C (WCAG AA >= 5.1:1 on #FFFFFF and with #FFFFFF fg)
+ */
+html[data-palette="sunset"] {
+  --ca-accent: #F88F22;
+  --ca-accent-hover: #FBA342;
+  --ca-accent-depth: #C84B08;
+  --ca-accent-fg: #080A09;
+  --ca-accent-soft: rgba(248, 143, 34, 0.15);
+  --ca-selection-bg: rgba(248, 143, 34, 0.24);
+}
+
+html[data-theme="light"][data-palette="sunset"] {
+  --ca-accent: #C2410C;
+  --ca-accent-hover: #A83709;
+  --ca-accent-depth: #8A2C06;
+  --ca-accent-fg: #FFFFFF;
+  --ca-accent-soft: rgba(194, 65, 12, 0.12);
+  --ca-selection-bg: rgba(194, 65, 12, 0.20);
+}
+
+/*
  * Instant Rollback Preset (Tensor Olive v1 — see theme.legacy.backup.css):
  * Enable by setting <html data-palette="legacy">. Extended tokens remain intact.
  */

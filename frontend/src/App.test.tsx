@@ -215,7 +215,7 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bookmark|luyện tập/i);
   });
 
-  it('renders empty placeholder pages for /settings and /help when authenticated', async () => {
+  it('renders Settings page on /settings and empty placeholder on /help when authenticated', async () => {
     setupMockApi({ user: makeUser('CODER') });
 
     const { unmount } = render(
@@ -228,7 +228,9 @@ describe('App routing & shell integration', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeInTheDocument();
     });
     expect(document.title).toBe('Cài đặt | CodeArena');
-    expect(screen.getByRole('link', { name: 'Về Dashboard' })).toHaveAttribute('href', '/');
+    expect(
+      screen.getByRole('navigation', { name: 'Điều hướng cài đặt' })
+    ).toBeInTheDocument();
     unmount();
 
     render(
