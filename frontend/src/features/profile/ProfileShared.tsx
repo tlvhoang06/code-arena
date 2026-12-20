@@ -1,6 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { RecentMatchSummary } from '@/core/types/api';
+import type { EloHistoryItem, RecentMatchSummary } from '@/core/types/api';
+import {
+  buildMatchHeatmapDataset,
+  buildSolvedHeatmapDataset,
+  type HeatmapMetric,
+} from '@/shared/lib/heatmapData';
 import {
   Badge,
   Card,
@@ -9,7 +14,19 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  RollingNumber,
+  HeatmapCells,
+  HeatmapChart,
+  HeatmapInteractionBoundary,
+  HeatmapInteractionProvider,
+  HeatmapLegend,
+  HeatmapTooltip,
+  HeatmapXAxis,
+  HeatmapYAxis,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -17,7 +34,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/shared/ui';
-import { RankBadge } from './RankBadge';
 
 export function formatShortDateTime(iso: string): string {
   const date = new Date(iso);
@@ -42,136 +58,75 @@ export function getInitials(displayName: string, username: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export interface ProfileSummaryCardProps {
-  displayName: string;
-  username: string;
-  email?: string;
-  avatarUrl: string | null;
-  eloRating: number;
-  rankTitle: string;
-  winsCount: number;
-  lossesCount: number;
-  drawsCount: number;
-  createdAt: string;
-  eloDelta?: number;
-  actions?: ReactNode;
+export interface ProfileActivityHeatmapCardProps {
+  eloHistory?: ReadonlyArray<EloHistoryItem>;
+  recentMatches: ReadonlyArray<RecentMatchSummary>;
+  className?: string;
 }
 
 /**
- * Shared profile summary header card with safe local initials fallback, ELO RollingNumber, and W/L/D stats.
+ * Full-width yearly activity heatmap card with metric switcher (`Match` / `Solved`).
+ * Uses real deduplicated match history and honest zero state when backend lacks yearly solved dates.
  */
-export function ProfileSummaryCard({
-  displayName,
-  username,
-  email,
-  avatarUrl,
-  eloRating,
-  rankTitle,
-  winsCount,
-  lossesCount,
-  drawsCount,
-  createdAt,
-  eloDelta,
-  actions,
-}: ProfileSummaryCardProps) {
-  const [avatarFailed, setAvatarFailed] = useState(false);
+export function ProfileActivityHeatmapCard({
+  eloHistory = [],
+  recentMatches,
+  className,
+}: ProfileActivityHeatmapCardProps) {
+  const [metric, setMetric] = useState<HeatmapMetric>('match');
 
-  useEffect(() => {
-    setAvatarFailed(false);
-  }, [avatarUrl]);
-  const totalMatches = winsCount + lossesCount + drawsCount;
-  const winRate =
-    totalMatches > 0 ? `${((winsCount / totalMatches) * 100).toFixed(1)}%` : '0.0%';
+  const matchDataset = useMemo(
+    () => buildMatchHeatmapDataset(eloHistory, recentMatches),
+    [eloHistory, recentMatches]
+  );
+  const solvedDataset = useMemo(() => buildSolvedHeatmapDataset(), []);
 
-  const shouldRenderImg = Boolean(avatarUrl && avatarUrl.trim().length > 0 && !avatarFailed);
+  const activeDataset = metric === 'match' ? matchDataset : solvedDataset;
+  const unitLabel = metric === 'match' ? 'Match' : 'Solved';
 
   return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {shouldRenderImg ? (
-              <img
-                src={avatarUrl!}
-                alt={displayName}
-                width={64}
-                height={64}
-                decoding="async"
-                onError={() => setAvatarFailed(true)}
-                className="size-16 shrink-0 rounded-xl border border-border-muted object-cover"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="grid size-16 shrink-0 place-items-center rounded-xl border border-brand/30 bg-brand-soft text-lg font-bold text-brand"
-              >
-                {getInitials(displayName, username)}
-              </div>
-            )}
+    <Card className={className}>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 pb-3">
+        <CardTitle
+          data-testid="heatmap-headline"
+          className="text-sm font-semibold text-ink-primary ca-tabular"
+        >
+          {activeDataset.totalCount} {unitLabel} in the last year
+        </CardTitle>
 
-            <div className="min-w-0 flex flex-col gap-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-xl font-bold text-ink-primary">{displayName}</h2>
-                <RankBadge rankTitle={rankTitle} />
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
-                <span className="font-mono">@{username}</span>
-                {email ? <span>{email}</span> : null}
-                <span>Tham gia: {formatShortDateTime(createdAt)}</span>
-              </div>
-            </div>
-          </div>
+        <Select
+          value={metric}
+          onValueChange={(value) => {
+            if (value === 'match' || value === 'solved') {
+              setMetric(value);
+            }
+          }}
+        >
+          <SelectTrigger
+            aria-label="Chọn dữ liệu biểu đồ hoạt động"
+            className="h-8 w-32 text-xs"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="match">Match</SelectItem>
+            <SelectItem value="solved">Solved</SelectItem>
+          </SelectContent>
+        </Select>
+      </CardHeader>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="rounded-lg border border-border-subtle bg-subtle/50 px-4 py-3">
-              <div className="text-xs font-medium text-ink-muted">Chỉ số ELO</div>
-              <RollingNumber
-                value={eloRating}
-                delta={eloDelta}
-                deltaLabel={typeof eloDelta === 'number' ? 'trận gần nhất' : undefined}
-                size="lg"
-                ariaLabel={`ELO ${eloRating.toLocaleString('en-US')}`}
-              />
-            </div>
-            {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md border border-border-subtle bg-subtle/40 px-3 py-2.5">
-            <div className="text-xs text-ink-muted">Thắng</div>
-            <div
-              data-testid="stat-wins"
-              className="mt-1 font-mono text-lg font-bold ca-tabular tabular-nums text-success"
-            >
-              {winsCount}
-            </div>
-          </div>
-          <div className="rounded-md border border-border-subtle bg-subtle/40 px-3 py-2.5">
-            <div className="text-xs text-ink-muted">Thua</div>
-            <div
-              data-testid="stat-losses"
-              className="mt-1 font-mono text-lg font-bold ca-tabular tabular-nums text-danger"
-            >
-              {lossesCount}
-            </div>
-          </div>
-          <div className="rounded-md border border-border-subtle bg-subtle/40 px-3 py-2.5">
-            <div className="text-xs text-ink-muted">Hòa</div>
-            <div
-              data-testid="stat-draws"
-              className="mt-1 font-mono text-lg font-bold ca-tabular tabular-nums text-warning"
-            >
-              {drawsCount}
-            </div>
-          </div>
-          <div className="rounded-md border border-border-subtle bg-subtle/40 px-3 py-2.5">
-            <div className="text-xs text-ink-muted">Tỉ lệ thắng ({totalMatches} trận)</div>
-            <div className="mt-1 font-mono text-lg font-bold ca-tabular tabular-nums text-ink-primary">
-              {winRate}
-            </div>
-          </div>
-        </div>
+      <CardContent className="pt-0">
+        <HeatmapInteractionProvider>
+          <HeatmapInteractionBoundary>
+            <HeatmapChart data={activeDataset.columns}>
+              <HeatmapXAxis />
+              <HeatmapYAxis tickFilter="even" />
+              <HeatmapCells inactiveOpacity={0.35} unitLabel={unitLabel} />
+              <HeatmapTooltip unitLabel={unitLabel} />
+            </HeatmapChart>
+            <HeatmapLegend inactiveOpacity={0.35} />
+          </HeatmapInteractionBoundary>
+        </HeatmapInteractionProvider>
       </CardContent>
     </Card>
   );
@@ -263,7 +218,7 @@ export function MatchHistorySection({ matches }: { matches: RecentMatchSummary[]
               {matches.map((match) => (
                 <div
                   key={`mobile-${match.matchId}`}
-                  className="rounded-md border border-border-subtle bg-subtle/40 p-3 flex flex-col gap-2"
+                  className="flex flex-col gap-2 rounded-md border border-border-subtle bg-subtle/40 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs ca-tabular tabular-nums text-ink-muted">

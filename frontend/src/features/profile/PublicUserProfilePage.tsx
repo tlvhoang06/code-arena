@@ -4,9 +4,14 @@ import { Link, useParams } from 'react-router-dom';
 import { ApiClientError } from '@/core/api/httpClient';
 import type { PublicUserProfile } from '@/core/types/api';
 import { PageHeader } from '@/shared/layouts';
-import { Button, ErrorState, LoadingState } from '@/shared/ui';
+import { Button, ErrorState, LoadingState, ProfileUserCard } from '@/shared/ui';
 import { getPublicProfile, parsePositiveUserId } from './profileApi';
-import { MatchHistorySection, ProfileSummaryCard } from './ProfileShared';
+import {
+  MatchHistorySection,
+  ProfileActivityHeatmapCard,
+  formatShortDateTime,
+} from './ProfileShared';
+import { RankBadge } from './RankBadge';
 
 /**
  * Read-only public profile page (`/users/:userId`) wired to `GET /api/users/{id}/profile`.
@@ -103,20 +108,27 @@ export function PublicUserProfilePage() {
         actions={headerAction}
       />
 
-      <ProfileSummaryCard
-        displayName={profile.displayName}
-        username={profile.username}
-        avatarUrl={profile.avatarUrl}
-        eloRating={profile.eloRating}
-        rankTitle={profile.rankTitle}
-        winsCount={profile.winsCount}
-        lossesCount={profile.lossesCount}
-        drawsCount={profile.drawsCount}
-        createdAt={profile.createdAt}
-        eloDelta={profile.recentMatches[0]?.eloDelta ?? undefined}
-      />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(280px,320px)_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-20">
+          <ProfileUserCard
+            displayName={profile.displayName}
+            username={profile.username}
+            avatarUrl={profile.avatarUrl}
+            rankBadge={<RankBadge rankTitle={profile.rankTitle} />}
+            eloRating={profile.eloRating}
+            eloDelta={profile.recentMatches[0]?.eloDelta ?? undefined}
+            winsCount={profile.winsCount}
+            lossesCount={profile.lossesCount}
+            drawsCount={profile.drawsCount}
+            createdAtFormatted={formatShortDateTime(profile.createdAt)}
+          />
+        </div>
 
-      <MatchHistorySection matches={profile.recentMatches} />
+        <div className="flex min-w-0 flex-col gap-6">
+          <ProfileActivityHeatmapCard recentMatches={profile.recentMatches} />
+          <MatchHistorySection matches={profile.recentMatches} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -809,6 +809,54 @@
       "variants": {},
       "props": ["value", "ariaLabel", "cellHeight", "suffix", "suffixClassName", "className"],
       "usage": "Hover-retriggerable odometer digit roller with staggered spring overshoot (#426) for ELO pills and key numeric callouts."
+    },
+    {
+      "name": "ProfileUserCard",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ProfileUserCard",
+      "exports": ["ProfileUserCard", "IllustratedAvatar", "type ProfileUserCardProps", "type IllustratedAvatarProps"],
+      "variants": {},
+      "props": [
+        "displayName",
+        "username",
+        "email",
+        "avatarUrl",
+        "rankBadge",
+        "eloRating",
+        "eloDelta",
+        "winsCount",
+        "lossesCount",
+        "drawsCount",
+        "createdAtFormatted",
+        "ctaAction",
+        "className"
+      ],
+      "usage": "Tokenized split-variant profile card for the 1/4 GitHub-style left column with fixed green mesh banner, IllustratedAvatar fallback, ELO RollingNumber, and W/D/L stats."
+    },
+    {
+      "name": "ActivityHeatmap",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ActivityHeatmap",
+      "exports": [
+        "HeatmapInteractionProvider",
+        "HeatmapInteractionBoundary",
+        "HeatmapChart",
+        "HeatmapXAxis",
+        "HeatmapYAxis",
+        "HeatmapCells",
+        "HeatmapTooltip",
+        "HeatmapLegend",
+        "type HeatmapChartProps",
+        "type HeatmapYAxisProps",
+        "type HeatmapCellsProps",
+        "type HeatmapTooltipProps",
+        "type HeatmapLegendProps"
+      ],
+      "variants": {},
+      "props": ["data", "inactiveOpacity", "unitLabel", "tickFilter", "lessLabel", "moreLabel", "className"],
+      "usage": "Zero-dependency Bklit-compatible 53-week calendar activity heatmap with keyboard arrow navigation, edge-clamped tooltip, and interactive legend filtering."
     }
   ]
 }

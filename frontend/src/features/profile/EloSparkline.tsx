@@ -7,8 +7,8 @@ export interface EloSparklineProps {
   currentElo: number;
 }
 
-const SVG_WIDTH = 360;
-const SVG_HEIGHT = 120;
+const SVG_WIDTH = 640;
+const SVG_HEIGHT = 150;
 const PAD_X = 16;
 const PAD_Y = 16;
 
@@ -126,7 +126,7 @@ export function EloSparkline({ items, currentElo }: EloSparklineProps) {
         role="img"
         aria-label={`Biểu đồ ELO từ ${minVal} đến ${maxVal}, hiện tại ${currentElo}`}
         onMouseLeave={() => setActiveIndex(null)}
-        className="h-32 w-full rounded-md border border-border-subtle bg-subtle/40"
+        className="h-40 w-full rounded-md border border-border-subtle bg-subtle/40"
       >
         <line
           x1={PAD_X}

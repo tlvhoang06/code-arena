@@ -113,3 +113,24 @@ export { RankMedal, type RankMedalProps } from './RankMedal';
 export { EloSegmentedRing, type EloSegmentedRingProps } from './EloSegmentedRing';
 export { StreakFlameBadge, type StreakFlameBadgeProps } from './StreakFlameBadge';
 export { OdometerNumber, type OdometerNumberProps } from './OdometerNumber';
+export {
+  ProfileUserCard,
+  IllustratedAvatar,
+  type ProfileUserCardProps,
+  type IllustratedAvatarProps,
+} from './ProfileUserCard';
+export {
+  HeatmapInteractionProvider,
+  HeatmapInteractionBoundary,
+  HeatmapChart,
+  HeatmapXAxis,
+  HeatmapYAxis,
+  HeatmapCells,
+  HeatmapTooltip,
+  HeatmapLegend,
+  type HeatmapChartProps,
+  type HeatmapYAxisProps,
+  type HeatmapCellsProps,
+  type HeatmapTooltipProps,
+  type HeatmapLegendProps,
+} from './ActivityHeatmap';

@@ -51,6 +51,7 @@ export function ArenaIdentityCard({
     mascotStep === -1 ? 'neutral' : ARENA_MASCOT_STEPS[mascotStep].mood;
   const doneDaysCount = weekDays.filter((day) => day.state === 'done').length;
   const hasStreak = streakCount > 0;
+  const isRankActive = activeTab === 'rank';
   const isStreakActive = activeTab === 'streak' && hasStreak;
 
   const switchTab = (nextTab: 'rank' | 'streak') => {
@@ -98,12 +99,18 @@ export function ArenaIdentityCard({
       <div
         data-testid="identity-rank-streak-dock"
         data-active-tab={activeTab}
+        data-rank-tier={tier}
         data-streak-active={isStreakActive ? 'true' : 'false'}
         className={cn(
           'ca-identity-dock u379-dock min-h-[64px] overflow-hidden rounded-md border border-border-subtle bg-subtle',
+          isRankActive && 'is-rank-active',
           isStreakActive && 'is-streak-active'
         )}
       >
+        <span
+          className={cn('ca-rank-dock-glow', isRankActive && 'is-visible')}
+          aria-hidden="true"
+        />
         {hasStreak ? (
           <span
             className={cn('u379-dock-glow', isStreakActive && 'is-visible')}

@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY, AuthProvider } from '@/core/auth';
 import { ThemeProvider } from '@/core/theme/ThemeProvider';
@@ -143,6 +143,12 @@ function renderProfileRoute(initialEntry: string) {
 describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
   const originalAdapter = httpClient.defaults.adapter;
 
+  beforeAll(() => {
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = vi.fn();
+    }
+  });
+
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, 'jwt-profile-test');
@@ -184,6 +190,36 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
 
     // RollingNumber uses aria-label for full ELO value
     expect(screen.getByLabelText(/^ELO 1,?520$/i)).toBeInTheDocument();
+
+    // GitHub-style left card uses IllustratedAvatar fallback when avatarUrl is null
+    expect(screen.getByRole('img', { name: 'User avatar illustration' })).toBeInTheDocument();
+
+    // Deduplicated Match heatmap across eloHistory (#101, #99) and recentMatches (#101, #99)
+    expect(screen.getByTestId('heatmap-headline')).toHaveTextContent('2 Match in the last year');
+    const localMatchDay = new Date('2026-12-06T11:30:00Z');
+    const expectedDayText = `${String(localMatchDay.getDate()).padStart(2, '0')}/${String(
+      localMatchDay.getMonth() + 1
+    ).padStart(2, '0')}/${localMatchDay.getFullYear()}`;
+    const secondMatchDay = new Date('2026-12-05T19:00:00Z');
+    const sameLocalDay =
+      secondMatchDay.getFullYear() === localMatchDay.getFullYear() &&
+      secondMatchDay.getMonth() === localMatchDay.getMonth() &&
+      secondMatchDay.getDate() === localMatchDay.getDate();
+    const expectedCount = sameLocalDay ? 2 : 1;
+    const activeCell = screen.getByRole('button', {
+      name: new RegExp(`${expectedCount} Match ngày ${expectedDayText}`, 'i'),
+    });
+    fireEvent.mouseEnter(activeCell);
+    expect(screen.getByTestId('heatmap-tooltip')).toHaveTextContent(
+      new RegExp(`${expectedCount} Match.*${expectedDayText}`, 'i')
+    );
+
+    // Switch heatmap dropdown from Match to Solved -> honest 0 count
+    const metricTrigger = screen.getByRole('combobox', { name: 'Chọn dữ liệu biểu đồ hoạt động' });
+    fireEvent.keyDown(metricTrigger, { key: 'Enter' });
+    const solvedOption = await screen.findByRole('option', { name: 'Solved' });
+    fireEvent.click(solvedOption);
+    expect(screen.getByTestId('heatmap-headline')).toHaveTextContent('0 Solved in the last year');
 
     // Sparkline SVG polyline rendered
     const sparkline = screen.getByTestId('elo-sparkline');
@@ -292,6 +328,8 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
     expect(await screen.findByText('Other Coder')).toBeInTheDocument();
     expect(screen.getAllByText('@other_coder').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Expert')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'User avatar illustration' })).toBeInTheDocument();
+    expect(screen.getByTestId('heatmap-headline')).toHaveTextContent('2 Match in the last year');
     expect(screen.queryByRole('button', { name: /chỉnh sửa hồ sơ/i })).not.toBeInTheDocument();
   });
 

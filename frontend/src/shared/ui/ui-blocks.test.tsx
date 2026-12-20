@@ -1,16 +1,26 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { buildMatchHeatmapDataset } from '@/shared/lib/heatmapData';
 import {
   AccountMenu,
   EloSegmentedRing,
   FlipCountdownTimer,
   GridBeamBackdrop,
+  HeatmapCells,
+  HeatmapChart,
+  HeatmapInteractionBoundary,
+  HeatmapInteractionProvider,
+  HeatmapLegend,
+  HeatmapTooltip,
+  HeatmapXAxis,
+  HeatmapYAxis,
   JudgeProgressBar,
   MatchmakingRadar,
   MorphSubmitButton,
   OdometerNumber,
   PaginationBar,
+  ProfileUserCard,
   RankMedal,
   RollingNumber,
   RoomCodeInput,
@@ -427,5 +437,94 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
       'scale(0.98)'
     );
     expect(active).toHaveTextContent('5');
+  });
+
+  it('ProfileUserCard renders IllustratedAvatar fallback, falls back on image error, and shows W/D/L stats', () => {
+    const { rerender } = render(
+      <ProfileUserCard
+        displayName="Dev Coder"
+        username="dev_coder"
+        email="dev@codearena.dev"
+        avatarUrl={null}
+        rankBadge={<span>Pupil</span>}
+        eloRating={1420}
+        winsCount={10}
+        lossesCount={4}
+        drawsCount={2}
+        createdAtFormatted="10/01/2026"
+      />
+    );
+
+    expect(screen.getByText('Dev Coder')).toBeInTheDocument();
+    expect(screen.getByText('@dev_coder')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'User avatar illustration' })).toBeInTheDocument();
+    expect(screen.getByTestId('stat-wins')).toHaveTextContent('10');
+    expect(screen.getByTestId('stat-draws')).toHaveTextContent('2');
+    expect(screen.getByTestId('stat-losses')).toHaveTextContent('4');
+
+    rerender(
+      <ProfileUserCard
+        displayName="Dev Coder"
+        username="dev_coder"
+        avatarUrl="https://invalid.example.local/avatar.png"
+        rankBadge={<span>Pupil</span>}
+        eloRating={1420}
+        winsCount={10}
+        lossesCount={4}
+        drawsCount={2}
+        createdAtFormatted="10/01/2026"
+      />
+    );
+
+    const img = screen.getByRole('img', { name: 'Dev Coder' });
+    fireEvent.error(img);
+    expect(screen.getByRole('img', { name: 'User avatar illustration' })).toBeInTheDocument();
+  });
+
+  it('ActivityHeatmap deduplicates matches across sources, shows tooltip on hover/focus, and dims via legend', () => {
+    const refDate = new Date('2026-12-21T12:00:00Z');
+    const dataset = buildMatchHeatmapDataset(
+      [
+        { id: 1, matchId: 101, eloBefore: 1400, eloAfter: 1420, eloDelta: 20, createdAt: '2026-12-20T10:00:00Z' },
+        { id: 2, matchId: 102, eloBefore: 1420, eloAfter: 1405, eloDelta: -15, createdAt: '2026-12-19T10:00:00Z' },
+      ],
+      [
+        {
+          matchId: 101,
+          mode: 'SOLO_RANKED',
+          opponentId: 2,
+          opponentDisplayName: 'Opponent',
+          outcome: 'PLAYER_A_WIN',
+          result: 'WIN',
+          eloDelta: 20,
+          endedAt: '2026-12-20T10:00:00Z',
+        },
+      ],
+      refDate
+    );
+
+    expect(dataset.columns).toHaveLength(53);
+    expect(dataset.totalCount).toBe(2);
+
+    render(
+      <HeatmapInteractionProvider>
+        <HeatmapInteractionBoundary>
+          <HeatmapChart data={dataset.columns}>
+            <HeatmapXAxis />
+            <HeatmapYAxis tickFilter="even" />
+            <HeatmapCells inactiveOpacity={0.35} unitLabel="Match" />
+            <HeatmapTooltip unitLabel="Match" />
+          </HeatmapChart>
+          <HeatmapLegend inactiveOpacity={0.35} />
+        </HeatmapInteractionBoundary>
+      </HeatmapInteractionProvider>
+    );
+
+    const activeCell = screen.getByRole('button', { name: '1 Match ngày 20/12/2026' });
+    fireEvent.focus(activeCell);
+    expect(screen.getByTestId('heatmap-tooltip')).toHaveTextContent('1 Match');
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Mức 4' }));
+    expect(activeCell.style.opacity).toBe('0.35');
   });
 });
