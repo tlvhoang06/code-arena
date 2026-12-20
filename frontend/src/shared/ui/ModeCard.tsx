@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/shared/lib/cn';
 import { Badge } from './Badge';
 import { Button, type ButtonProps } from './Button';
+import { GlowingEffect } from './GlowingEffect';
 import { Tooltip, TooltipContent, TooltipTrigger } from './Tooltip';
 
 export type ModeCardStatus = 'available' | 'upcoming' | 'coming_soon';
@@ -26,6 +27,10 @@ export interface ModeCardProps {
   /** Optional explanatory copy revealed via an independent `(i)` tooltip trigger on PC. */
   infoText?: string;
   ctaVariant?: ButtonProps['variant'];
+  /** Enable always-visible glowing border effect around the card perimeter. */
+  glow?: boolean;
+  /** Choose subtle white/neutral border glow (default) or multi-color Aceternity glow. */
+  glowVariant?: 'white' | 'default';
   className?: string;
 }
 
@@ -54,6 +59,8 @@ export function ModeCard({
   watermark,
   infoText,
   ctaVariant,
+  glow = true,
+  glowVariant = 'white',
   className,
 }: ModeCardProps) {
   const isAvailable = status === 'available';
@@ -63,7 +70,7 @@ export function ModeCard({
   return (
     <article
       className={cn(
-        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary transition-colors @container/mode-card',
+        'group relative grid h-full min-w-0 grid-rows-[1fr_auto] overflow-clip rounded-lg border text-ink-primary shadow-[var(--ca-shadow-card)] motion-safe:transition-[border-color,transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-px @container/mode-card',
         description ? 'sm:min-h-[168px]' : 'sm:min-h-[128px]',
         'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
@@ -72,6 +79,32 @@ export function ModeCard({
         className
       )}
     >
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-0 z-0',
+          isAvailable
+            ? 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-brand-soft),transparent_58%)]'
+            : 'bg-[radial-gradient(115%_85%_at_0%_0%,var(--ca-glow-white-halo),transparent_58%)]'
+        )}
+      />
+
+      {glow ? (
+        <GlowingEffect
+          variant={glowVariant}
+          glow={true}
+          alwaysVisible={true}
+          ambientOpacity={isAvailable ? 0.68 : 0.48}
+          restingAngle={isAvailable ? 315 : 330}
+          spread={44}
+          proximity={72}
+          inactiveZone={0.01}
+          borderWidth={1.5}
+          insetBorder={true}
+          disabled={false}
+          className="z-30"
+        />
+      ) : null}
       {watermark ? (
         <div
           aria-hidden="true"
@@ -106,7 +139,14 @@ export function ModeCard({
               ) : null}
             </div>
             {icon ? (
-              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm border border-border-subtle bg-elevated/90 text-ink-secondary @min-[180px]/mode-card:size-7">
+              <span
+                className={cn(
+                  'inline-flex size-6 shrink-0 items-center justify-center rounded-md border bg-elevated/90 @min-[180px]/mode-card:size-7',
+                  isAvailable
+                    ? 'border-brand/30 text-brand'
+                    : 'border-border-muted/80 text-ink-secondary'
+                )}
+              >
                 {icon}
               </span>
             ) : null}
@@ -121,7 +161,7 @@ export function ModeCard({
             </Badge>
           </div>
 
-          <h2 className="text-sm font-semibold leading-snug text-ink-primary">
+          <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-ink-primary">
             <Link
               to={to}
               className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary"

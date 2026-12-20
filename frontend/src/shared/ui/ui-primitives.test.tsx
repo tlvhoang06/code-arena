@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
   EmptyState,
   ErrorState,
+  GlowingEffect,
   Input,
   Label,
   LoadingState,
@@ -567,5 +568,121 @@ describe('shared/ui primitives', () => {
     expect(screen.getByRole('link', { name: /Two Sum/i }).closest('li')?.className).toContain(
       'border-b'
     );
+  });
+
+  it('GlowingEffect renders always-visible white glow without hover, static disabled fallback, and respects prefers-reduced-motion', () => {
+    const { container, rerender } = render(
+      <div className="relative size-48">
+        <GlowingEffect
+          variant="white"
+          glow={true}
+          alwaysVisible={true}
+          ambientOpacity={0.55}
+          restingAngle={315}
+          spread={40}
+          proximity={64}
+          inactiveZone={0.01}
+          disabled={false}
+        />
+      </div>
+    );
+
+    const glowEl = container.querySelector('[data-glow-effect="true"]') as HTMLElement;
+    expect(glowEl).toBeInTheDocument();
+    expect(glowEl).toHaveAttribute('data-glow-variant', 'white');
+    expect(glowEl).toHaveAttribute('data-glow-always-visible', 'true');
+    expect(parseFloat(glowEl.style.getPropertyValue('--active'))).toBeCloseTo(0.55);
+    expect(glowEl.style.getPropertyValue('--start')).toBe('315');
+
+    const rimEl = container.querySelector('[data-glow-rim="true"]') as HTMLElement;
+    expect(rimEl.className).toContain('!block');
+
+    rerender(
+      <div className="relative size-48">
+        <GlowingEffect variant="white" glow={true} disabled={true} />
+      </div>
+    );
+    const disabledGlow = container.querySelector('[data-glow-effect="true"]') as HTMLElement;
+    expect(disabledGlow.className).toContain('!hidden');
+    expect(container.querySelector('[data-glow-rim="true"]')?.className).toContain('!block');
+
+    // Verify prefers-reduced-motion keeps resting angle untouched on pointermove
+    const originalMatchMedia = window.matchMedia;
+    const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    window.matchMedia = matchMediaMock;
+
+    try {
+      rerender(
+        <div className="relative size-48">
+          <GlowingEffect
+            variant="white"
+            glow={true}
+            alwaysVisible={true}
+            ambientOpacity={0.5}
+            restingAngle={300}
+            spread={40}
+            proximity={120}
+            inactiveZone={0.01}
+            disabled={false}
+          />
+        </div>
+      );
+      const reducedGlow = container.querySelector('[data-glow-effect="true"]') as HTMLElement;
+      expect(reducedGlow.style.getPropertyValue('--start')).toBe('300');
+      fireEvent.pointerMove(document.body, { clientX: 220, clientY: 220 });
+      expect(reducedGlow.style.getPropertyValue('--start')).toBe('300');
+      expect(parseFloat(reducedGlow.style.getPropertyValue('--active'))).toBeCloseTo(0.5);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it('ModeCard enables always-visible white GlowingEffect by default and omits it when glow=false', () => {
+    const { rerender } = render(
+      <MemoryRouter>
+        <TooltipProvider>
+          <ModeCard
+            eyebrow="01 / PRACTICE"
+            status="available"
+            title="Practice Dojo"
+            to="/practice"
+            ctaLabel="Vào Dojo"
+          />
+        </TooltipProvider>
+      </MemoryRouter>
+    );
+
+    const card = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
+    const glowEl = card.querySelector('[data-glow-effect="true"]');
+    expect(glowEl).toBeInTheDocument();
+    expect(glowEl).toHaveAttribute('data-glow-variant', 'white');
+    expect(glowEl).toHaveAttribute('data-glow-always-visible', 'true');
+
+    rerender(
+      <MemoryRouter>
+        <TooltipProvider>
+          <ModeCard
+            eyebrow="01 / PRACTICE"
+            status="available"
+            title="Practice Dojo"
+            to="/practice"
+            ctaLabel="Vào Dojo"
+            glow={false}
+          />
+        </TooltipProvider>
+      </MemoryRouter>
+    );
+
+    const cardWithoutGlow = screen.getByRole('link', { name: 'Practice Dojo' }).closest('article')!;
+    expect(cardWithoutGlow.querySelector('[data-glow-effect="true"]')).toBeNull();
   });
 });

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import {
   Bell,
   ChevronDown,
+  Code2,
   Info,
   Moon,
   Play,
   Sparkles,
   Sun,
+  Swords,
   Trash2,
 } from 'lucide-react';
 import { useTheme } from '@/core/theme/ThemeProvider';
@@ -38,6 +40,7 @@ import {
   EmptyState,
   ErrorState,
   FlipCountdownTimer,
+  GlowingEffect,
   GridBeamBackdrop,
   Input,
   JudgeProgressBar,
@@ -45,6 +48,7 @@ import {
   LoadingState,
   MascotSlot,
   MatchmakingRadar,
+  ModeCard,
   MorphSubmitButton,
   RollingNumber,
   RoomCodeInput,
@@ -428,13 +432,99 @@ export default function UiKitShowcasePage() {
               Arena Interactive Blocks (Lucian MIT + Markdown Blueprints)
             </h2>
             <p className="text-xs text-ink-muted">
-              7 khối tương tác đã chuyển sang React + --ca-* tokens (Zero External Network).
+              8 khối tương tác đã chuyển sang React + --ca-* tokens (Zero External Network).
             </p>
           </div>
           <Badge tone="brand" mono>
-            7 blocks ready
+            8 blocks ready
           </Badge>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>ModeCard &amp; GlowingEffect (Aceternity Adapted)</CardTitle>
+            <CardDescription>
+              So sánh viền glow trắng luôn hiển thị không cần hover trên ModeCard và bản đa sắc Aceternity gốc.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ModeCard
+                eyebrow="01 / PRACTICE"
+                status="available"
+                title="Practice Dojo"
+                to="/practice"
+                ctaLabel="Vào Dojo"
+                infoText="Viền glow trắng luôn sáng nhẹ, nổi bật hơn khi rê chuột."
+                icon={<Code2 className="size-3.5" aria-hidden="true" />}
+                watermark={<Code2 className="size-24" strokeWidth={1.25} aria-hidden="true" />}
+              />
+              <ModeCard
+                eyebrow="02 / 1VS1"
+                status="coming_soon"
+                title="Solo Ranked 1vs1"
+                to="/matches/1"
+                ctaLabel="Xem trước"
+                infoText="Giữ viền glow trắng dịu để từng card tách bạch độc lập."
+                icon={<Swords className="size-3.5" aria-hidden="true" />}
+                watermark={<Swords className="size-24" strokeWidth={1.25} aria-hidden="true" />}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="relative rounded-lg border border-border-subtle bg-surface p-4 shadow-[var(--ca-shadow-card)]">
+                <GlowingEffect
+                  variant="white"
+                  glow={true}
+                  alwaysVisible={true}
+                  ambientOpacity={0.55}
+                  restingAngle={315}
+                  spread={40}
+                  proximity={64}
+                  inactiveZone={0.01}
+                  borderWidth={1.5}
+                  insetBorder={true}
+                  disabled={false}
+                />
+                <div className="relative flex flex-col gap-1">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                    variant=&quot;white&quot; · alwaysVisible
+                  </span>
+                  <p className="text-sm font-semibold text-ink-primary">
+                    Subtle White Border Glow
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Dùng token --ca-glow-white-* tự thích ứng Dark/Light và tôn trọng prefers-reduced-motion.
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative rounded-lg border border-border-subtle bg-surface p-4 shadow-[var(--ca-shadow-card)]">
+                <GlowingEffect
+                  variant="default"
+                  glow={true}
+                  spread={40}
+                  proximity={64}
+                  inactiveZone={0.01}
+                  borderWidth={1.5}
+                  insetBorder={true}
+                  disabled={false}
+                />
+                <div className="relative flex flex-col gap-1">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+                    variant=&quot;default&quot; · hover proximity
+                  </span>
+                  <p className="text-sm font-semibold text-ink-primary">
+                    Aceternity Multi-Color Glow
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Rê chuột lại gần để kích hoạt dải conic đa sắc gốc của Aceternity UI.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         <ShapeTrailBackdrop
           interactive={shapeTrailInteractive}

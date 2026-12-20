@@ -622,9 +622,39 @@
         "footerSlot",
         "watermark",
         "infoText",
-        "ctaVariant"
+        "ctaVariant",
+        "glow",
+        "glowVariant"
       ],
       "usage": "Responsive Arena game-mode card adapting across PC 4:3 Bento (clipped watermark, 8px backdrop-blur glass strip, independent (i) tooltip) and Mobile 1:1 Tile (stretched-link full-tile hitbox)."
+    },
+    {
+      "name": "GlowingEffect",
+      "tier": "block",
+      "source": "Aceternity UI GlowingEffect (adapted)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/GlowingEffect",
+      "exports": ["GlowingEffect", "type GlowingEffectProps"],
+      "variants": {
+        "variant": ["default", "white"]
+      },
+      "props": [
+        "blur",
+        "inactiveZone",
+        "proximity",
+        "spread",
+        "variant",
+        "glow",
+        "className",
+        "disabled",
+        "movementDuration",
+        "borderWidth",
+        "alwaysVisible",
+        "restingAngle",
+        "ambientOpacity",
+        "insetBorder"
+      ],
+      "usage": "Pointer-tracking glowing border effect adapted to reuse framer-motion and --ca-* tokens, with optional alwaysVisible subtle white resting rim and insetBorder support for overflow-clip cards."
     },
     {
       "name": "DataRow",

@@ -28,7 +28,7 @@ Không làm tất cả một lần, và không tự ý đổi gu khi chưa có b
 | 2 | **Brand Logo** | `src/shared/assets/brand-logo.svg` | *(Điền tại đây)* | Chờ mẫu | Đang dùng emblem SVG hiện tại. |
 | 3 | **Rank Badges** | `src/shared/assets/rank-<tier>.svg` | *(Điền tại đây)* | Chờ mẫu | Đồng bộ các hạng (Newbie → Expert → Grandmaster...). |
 | 4 | **Button & Segmented Control** | `src/shared/ui/Button.tsx`, `Tabs.tsx` | *(Điền tại đây)* | Chờ chốt / mẫu | Thích dáng `8px` machined hay `pill`? |
-| 5 | **ModeCard / Bento Card** | `src/shared/ui/ModeCard.tsx` | *(Điền tại đây)* | Chờ mẫu | Gợi ý nguồn: *21st.dev minimal dark bento*, *Raycast feature tiles*. |
+| 5 | **ModeCard / Bento Card** | `src/shared/ui/ModeCard.tsx` (`GlowingEffect.tsx`) | `Aceternity UI GlowingEffect (adapted)` | Đã tích hợp (chờ duyệt hình ảnh) | Viền glow trắng luôn hiển thị không cần hover (`alwaysVisible`, `insetBorder`), dùng lại `framer-motion` và `--ca-glow-white-*`. |
 | 6 | **DataRow / Table** | `src/shared/ui/DataRow.tsx`, `Table.tsx` | *(Điền tại đây)* | Chờ mẫu | Gợi ý nguồn: *Linear issue list*, *LeetCode modern table*. |
 | 7 | **Workspace / Profile** | `WorkspaceShell.tsx`, `ProfilePage.tsx` | *(Điền tại đây)* | Chờ mẫu | Gợi ý nguồn: *Zed / Cursor pane tabs*, *Linear profile/settings*. |
 
