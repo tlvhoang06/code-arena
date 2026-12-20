@@ -134,3 +134,8 @@ export {
   type HeatmapTooltipProps,
   type HeatmapLegendProps,
 } from './ActivityHeatmap';
+export {
+  FaqAccordion,
+  type FaqAccordionItem,
+  type FaqAccordionProps,
+} from './FaqAccordion';

@@ -28,8 +28,9 @@ const ARENA_MASCOT_STEPS: ReadonlyArray<{ state: AvatarState; mood: AvatarMood }
 ];
 
 /**
- * Flat matte Center Stage identity card with 1-line greeting, 8-segment `--ca-accent` ELO ring
- * around the interactive Mascot, and a smoothly sliding 2-tab Rank <-> Streak bottom dock.
+ * Center Stage identity card with 1-line greeting, subtle palette-synced ambient mascot aura,
+ * 8-segment `--ca-accent` ELO ring around the interactive Mascot, and a smoothly sliding 2-tab
+ * Rank <-> Streak bottom dock.
  */
 export function ArenaIdentityCard({
   displayName,
@@ -68,22 +69,29 @@ export function ArenaIdentityCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col justify-between gap-4 rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary sm:p-5',
+        'relative flex h-full flex-col justify-between gap-4 overflow-hidden rounded-lg border border-border-subtle bg-surface p-4 text-ink-primary sm:p-5',
         className
       )}
     >
-      <h1 className="text-xl font-bold tracking-tight text-ink-primary sm:text-2xl text-balance">
+      <span
+        className="ca-identity-card-aura"
+        data-testid="identity-mascot-aura"
+        aria-hidden="true"
+      />
+
+      <h1 className="relative z-[1] text-xl font-bold tracking-tight text-ink-primary sm:text-2xl text-balance">
         Chào {displayName}!
       </h1>
 
-      <div className="flex flex-1 items-center justify-center py-2">
+      <div className="relative z-[1] flex flex-1 items-center justify-center py-2">
         <EloSegmentedRing elo={elo} progress={progress} segments={8} size={220}>
+          <span className="ca-identity-mascot-halo" aria-hidden="true" />
           <button
             type="button"
             data-testid="arena-mascot-trigger"
             aria-label="Đổi biểu cảm linh vật"
             onClick={() => setMascotStep((prev) => (prev + 1) % ARENA_MASCOT_STEPS.length)}
-            className="cursor-pointer rounded-full p-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+            className="relative z-[1] cursor-pointer rounded-full p-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
           >
             <MascotSlot
               mood="idle"
@@ -102,7 +110,7 @@ export function ArenaIdentityCard({
         data-rank-tier={tier}
         data-streak-active={isStreakActive ? 'true' : 'false'}
         className={cn(
-          'ca-identity-dock u379-dock min-h-[64px] overflow-hidden rounded-md border border-border-subtle bg-subtle',
+          'ca-identity-dock u379-dock relative z-[1] min-h-[64px] overflow-hidden rounded-md border border-border-subtle bg-subtle',
           isRankActive && 'is-rank-active',
           isStreakActive && 'is-streak-active'
         )}

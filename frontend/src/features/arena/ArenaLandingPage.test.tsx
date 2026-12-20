@@ -62,7 +62,7 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     localStorage.clear();
   });
 
-  it('renders 10-section ArenaHeroPage on / for guests with zero duplicate <header>, lang="en", interactive FAQ, and zero external media elements', async () => {
+  it('renders 6-section Vietnamese ArenaHeroPage on / for guests with zero duplicate <header>, interactive #044 FAQ accordion, local preview images, and no agency placeholders', async () => {
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => ({
       data: {},
       status: 200,
@@ -75,20 +75,22 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
 
     const hero = await screen.findByTestId('arena-hero-page');
     expect(hero).toBeInTheDocument();
-    expect(hero).toHaveAttribute('lang', 'en');
+    expect(hero).toHaveAttribute('lang', 'vi');
     expect(screen.queryByTestId('magazine-layout')).not.toBeInTheDocument();
 
     const h1Headings = screen.getAllByRole('heading', { level: 1 });
-    expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
-    expect(screen.getByText('About us')).toBeInTheDocument();
-    expect(screen.getByText('Our Services')).toBeInTheDocument();
-    expect(screen.getAllByText('Velora').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Why Choose Us')).toBeInTheDocument();
-    expect(screen.getByText('Our Process')).toBeInTheDocument();
-    expect(screen.getByText('Pricing')).toBeInTheDocument();
-    expect(screen.getByText('Testimonials')).toBeInTheDocument();
-    expect(screen.getByText('FAQ')).toBeInTheDocument();
-    expect(h1Headings[h1Headings.length - 1]).toHaveTextContent(/Don’t Hesitate to Reach Out/i);
+    expect(h1Headings).toHaveLength(1);
+    expect(h1Headings[0]).toHaveTextContent(/Đấu trường thuật toán thời gian thực/i);
+    expect(screen.getByRole('heading', { name: 'Giới thiệu' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Bốn không gian cốt lõi/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Từ đề bài đến điểm ELO/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Câu hỏi thường gặp' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Sẵn sàng bước vào đấu trường\?/i })).toBeInTheDocument();
+
+    // Removed agency sections must not appear
+    expect(screen.queryByText('Velora')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pricing')).not.toBeInTheDocument();
+    expect(screen.queryByText('Testimonials')).not.toBeInTheDocument();
 
     // AppShell provides the sole <header>; HeaderGrowlio must not emit a second one.
     expect(container.querySelectorAll('header')).toHaveLength(0);
@@ -97,13 +99,32 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(container.querySelector('#process')).toBeInTheDocument();
     expect(container.querySelector('#faq')).toBeInTheDocument();
 
-    const faqQuestion = screen.getByText('Which social platforms do you work with?');
-    fireEvent.click(faqQuestion);
-    expect(container.querySelector('.answer-text')).toHaveTextContent(
-      /Instagram, TikTok, LinkedIn, Facebook, X \(Twitter\), and Pinterest/i
-    );
+    // Lucian #044 FaqAccordion: single-open toggle + ArrowDown/ArrowUp keyboard nav
+    const firstFaqBtn = screen.getByRole('button', {
+      name: /CodeArena hỗ trợ những ngôn ngữ lập trình nào\?/i,
+    });
+    const secondFaqBtn = screen.getByRole('button', {
+      name: /Bài nộp được chấm và kiểm tra như thế nào\?/i,
+    });
+    expect(firstFaqBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(secondFaqBtn).toHaveAttribute('aria-expanded', 'false');
 
-    expect(container.querySelectorAll('img')).toHaveLength(0);
+    fireEvent.click(secondFaqBtn);
+    expect(firstFaqBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(secondFaqBtn).toHaveAttribute('aria-expanded', 'true');
+
+    firstFaqBtn.focus();
+    fireEvent.keyDown(firstFaqBtn, { key: 'ArrowDown' });
+    expect(secondFaqBtn).toHaveFocus();
+    fireEvent.keyDown(secondFaqBtn, { key: 'ArrowUp' });
+    expect(firstFaqBtn).toHaveFocus();
+
+    // All preview images must be local bundled assets (never external URLs) and zero videos
+    const images = Array.from(container.querySelectorAll('img'));
+    expect(images.length).toBeGreaterThanOrEqual(4);
+    for (const img of images) {
+      expect(img.getAttribute('src') ?? '').not.toMatch(/^https?:\/\//i);
+    }
     expect(container.querySelectorAll('video')).toHaveLength(0);
   });
 
@@ -206,6 +227,9 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     // Removed left-rail profile card; Center Stage Identity Card hosts ELO ring, medal & streak tabs
     expect(screen.queryByRole('complementary', { name: 'Phiên đấu thủ' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Chào Quang Nguyen!' })).toBeInTheDocument();
+    const mascotAura = screen.getByTestId('identity-mascot-aura');
+    expect(mascotAura).toBeInTheDocument();
+    expect(mascotAura).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByLabelText('Tiến trình ELO: 1,520')).toBeInTheDocument();
     expect(screen.getByText('SPECIALIST')).toBeInTheDocument();
     expect(screen.getByText('280 ELO to EXPERT')).toBeInTheDocument();

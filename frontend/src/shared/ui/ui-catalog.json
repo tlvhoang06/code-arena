@@ -239,6 +239,34 @@
         "importPath": "@/shared/assets/rank-grandmaster.svg",
         "exportName": "rankGrandmasterUrl",
         "usage": "Rainbow rank medal SVG for Grandmaster tier (2400+ ELO)."
+      },
+      {
+        "name": "hero-preview-mobile",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-mobile.png",
+        "exportName": "heroPreviewMobileUrl",
+        "usage": "Real mobile 390x844 screenshot of Arena Dashboard used in ArenaHeroPage preview frame."
+      },
+      {
+        "name": "hero-preview-dashboard",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-dashboard.png",
+        "exportName": "heroPreviewDashboardUrl",
+        "usage": "Real desktop 1440x900 screenshot of Arena Dashboard used in ArenaHeroPage showcases."
+      },
+      {
+        "name": "hero-preview-profile",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-profile.png",
+        "exportName": "heroPreviewProfileUrl",
+        "usage": "Real desktop 1440x900 screenshot of Profile page (heatmap & ELO chart) used in ArenaHeroPage showcases."
+      },
+      {
+        "name": "hero-preview-settings",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-settings.png",
+        "exportName": "heroPreviewSettingsUrl",
+        "usage": "Real desktop 1440x900 screenshot of Settings page (Mascot studio & color schemas) used in ArenaHeroPage showcases."
       }
     ]
   },
@@ -857,6 +885,17 @@
       "variants": {},
       "props": ["data", "inactiveOpacity", "unitLabel", "tickFilter", "lessLabel", "moreLabel", "className"],
       "usage": "Zero-dependency Bklit-compatible 53-week calendar activity heatmap with keyboard arrow navigation, edge-clamped tooltip, and interactive legend filtering."
+    },
+    {
+      "name": "FaqAccordion",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #044 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/FaqAccordion",
+      "exports": ["FaqAccordion", "type FaqAccordionItem", "type FaqAccordionProps"],
+      "variants": {},
+      "props": ["items", "defaultOpenIndex", "className"],
+      "usage": "Single-open FAQ accordion with lifting active panel, plus-to-minus animated toggle, smooth CSS grid height reveal, and ArrowUp/ArrowDown/Home/End keyboard navigation."
     }
   ]
 }

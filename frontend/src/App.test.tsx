@@ -120,7 +120,7 @@ describe('App routing & shell integration', () => {
     expect(await screen.findByTestId('arena-hero-page', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(document.title).toBe('Arena | CodeArena');
     const h1Headings = screen.getAllByRole('heading', { level: 1 });
-    expect(h1Headings[0]).toHaveTextContent(/Turn social media into real business growth/i);
+    expect(h1Headings[0]).toHaveTextContent(/Đấu trường thuật toán thời gian thực/i);
 
     const header = container.querySelector('header')!;
     const headerHrefs = Array.from(header.querySelectorAll('a')).map((a) =>
