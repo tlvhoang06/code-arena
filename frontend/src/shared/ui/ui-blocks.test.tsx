@@ -9,6 +9,7 @@ import {
   JudgeProgressBar,
   MatchmakingRadar,
   MorphSubmitButton,
+  OdometerNumber,
   PaginationBar,
   RankMedal,
   RollingNumber,
@@ -365,10 +366,45 @@ describe('CodeArena interactive UI blocks (Lucian Wave 1)', () => {
     const svg = screen.getByLabelText('Tiến trình ELO: 1,900');
     expect(svg.querySelectorAll('g')).toHaveLength(8);
     expect(svg.getAttribute('class')).toContain('pointer-events-none');
-    expect(screen.getByLabelText('ELO 1900')).toHaveTextContent('1,900ELO');
+    expect(svg).toHaveAttribute('data-target-progress', '0.500');
+
+    const pill = screen.getByLabelText('ELO 1900');
+    const digits = Array.from(pill.querySelectorAll('.u426-col > span')).map((node) =>
+      node.getAttribute('data-d')
+    );
+    expect(digits).toEqual(['1', '9', '0', '0']);
+    expect(pill.querySelector('i')?.textContent).toBe(',');
+    expect(pill.textContent?.endsWith('ELO')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Mascot' }));
     expect(onCenterClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('OdometerNumber (#426) settles digits immediately in reduced-motion/jsdom and updates on value change', () => {
+    const { rerender } = render(
+      <OdometerNumber value={1520} ariaLabel="ELO 1520" suffix="ELO" />
+    );
+
+    const root = screen.getByTestId('odometer-number');
+    expect(root).toHaveAttribute('aria-label', 'ELO 1520');
+    const cols = () => Array.from(root.querySelectorAll('.u426-col > span'));
+    expect(cols().map((n) => n.getAttribute('data-d'))).toEqual(['1', '5', '2', '0']);
+    expect(cols().map((n) => (n as HTMLElement).style.getPropertyValue('--d'))).toEqual([
+      '11',
+      '15',
+      '12',
+      '10',
+    ]);
+    fireEvent.pointerEnter(root);
+
+    rerender(<OdometerNumber value={2105} ariaLabel="ELO 2105" suffix="ELO" />);
+    expect(cols().map((n) => n.getAttribute('data-d'))).toEqual(['2', '1', '0', '5']);
+    expect(cols().map((n) => (n as HTMLElement).style.getPropertyValue('--d'))).toEqual([
+      '12',
+      '11',
+      '10',
+      '15',
+    ]);
   });
 
   it('StreakFlameBadge renders muted inactive state at 0 and glowing scaling active state when count > 0', () => {

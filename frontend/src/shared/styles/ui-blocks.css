@@ -990,6 +990,7 @@
 /* Growing streak flame badge (#379) — localized glow & ambient dock wash when streak > 0 */
 .u379-dock {
   position: relative;
+  transition: border-color 320ms ease;
 }
 
 .u379-dock.is-streak-active {
@@ -1007,6 +1008,12 @@ html[data-theme='light'] .u379-dock.is-streak-active {
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.u379-dock-glow.is-visible {
+  opacity: 1;
 }
 
 .u379-dock-glow::before {
@@ -1030,6 +1037,57 @@ html[data-theme='light'] .u379-dock-glow::before {
     rgba(255, 194, 74, 0.03) 78%,
     transparent 100%
   );
+}
+
+.ca-identity-dock-track {
+  transform: translate3d(0, 0, 0);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ca-identity-dock-track.is-streak {
+  transform: translate3d(-50%, 0, 0);
+}
+
+/* Odometer rolling number (#426) — scoped inline digit roller for ELO pills */
+.u426-inline {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.u426-n {
+  display: inline-flex;
+  align-items: center;
+  height: var(--u426-h, 16px);
+  line-height: var(--u426-h, 16px);
+}
+
+.u426-n i {
+  font-style: normal;
+}
+
+.u426-col {
+  display: block;
+  height: var(--u426-h, 16px);
+  overflow: hidden;
+}
+
+.u426-col span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--d, 0) * var(--u426-h, 16px) * -1));
+  transition: transform 1.3s cubic-bezier(0.25, 1.12, 0.4, 1);
+  transition-delay: calc(var(--k, 0) * 70ms);
+}
+
+.u426-col span b {
+  display: block;
+  height: var(--u426-h, 16px);
+  padding: 0 0.25px;
+  font-weight: inherit;
+  line-height: var(--u426-h, 16px);
+  text-align: center;
 }
 
 .u379-badge {
@@ -1077,6 +1135,9 @@ html[data-theme='light'] .u379-dock-glow::before {
   .u379-badge *::after,
   .u379-dock,
   .u379-dock *,
+  .u379-dock-glow,
+  .ca-identity-dock-track,
+  .u426-col span,
   .u379-fl-wrap {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;

@@ -212,13 +212,21 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(screen.getByRole('img', { name: 'Huy hiệu SPECIALIST' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /luyện tập ngay/i })).not.toBeInTheDocument();
 
+    const dock = screen.getByTestId('identity-rank-streak-dock');
+    expect(dock).toHaveAttribute('data-active-tab', 'rank');
+    expect(dock.querySelector('.ca-identity-dock-track')?.className).not.toContain('is-streak');
+
     fireEvent.click(screen.getByRole('button', { name: 'Chuyển sang xem chuỗi ngày streak' }));
+    expect(dock).toHaveAttribute('data-active-tab', 'streak');
+    expect(dock.querySelector('.ca-identity-dock-track')?.className).toContain('is-streak');
     const streakBar = screen.getByRole('button', { name: 'Quay lại xem bậc xếp hạng' }).parentElement as HTMLElement;
     for (const dayLabel of ['2', '3', '4', '5', '6', '7', 'CN']) {
       expect(within(streakBar).getByText(dayLabel)).toBeInTheDocument();
     }
     expect(within(streakBar).getByLabelText('Chuỗi 0 ngày liên tiếp')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Quay lại xem bậc xếp hạng' }));
+    expect(dock).toHaveAttribute('data-active-tab', 'rank');
+    expect(dock.querySelector('.ca-identity-dock-track')?.className).not.toContain('is-streak');
     expect(screen.getByText('SPECIALIST')).toBeInTheDocument();
     expect(screen.getByText('280 ELO to EXPERT')).toBeInTheDocument();
 

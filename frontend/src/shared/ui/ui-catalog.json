@@ -798,6 +798,17 @@
       },
       "props": ["count", "active", "doneDays", "size", "className"],
       "usage": "Compact 3-layer organic animated SVG streak flame with localized warm glow when active and muted static state at zero."
+    },
+    {
+      "name": "OdometerNumber",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #426 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/OdometerNumber",
+      "exports": ["OdometerNumber", "type OdometerNumberProps"],
+      "variants": {},
+      "props": ["value", "ariaLabel", "cellHeight", "suffix", "suffixClassName", "className"],
+      "usage": "Hover-retriggerable odometer digit roller with staggered spring overshoot (#426) for ELO pills and key numeric callouts."
     }
   ]
 }

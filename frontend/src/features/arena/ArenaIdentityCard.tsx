@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AvatarMood, AvatarState } from 'open-bot-avatar';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/shared/lib/cn';
@@ -29,7 +29,7 @@ const ARENA_MASCOT_STEPS: ReadonlyArray<{ state: AvatarState; mood: AvatarMood }
 
 /**
  * Flat matte Center Stage identity card with 1-line greeting, 8-segment `--ca-accent` ELO ring
- * around the interactive Mascot, and a 2-tab Rank <-> Streak bottom bar.
+ * around the interactive Mascot, and a smoothly sliding 2-tab Rank <-> Streak bottom dock.
  */
 export function ArenaIdentityCard({
   displayName,
@@ -41,6 +41,8 @@ export function ArenaIdentityCard({
 }: ArenaIdentityCardProps) {
   const [activeTab, setActiveTab] = useState<'rank' | 'streak'>('rank');
   const [mascotStep, setMascotStep] = useState<number>(-1);
+  const toStreakBtnRef = useRef<HTMLButtonElement>(null);
+  const toRankBtnRef = useRef<HTMLButtonElement>(null);
 
   const { tier, next, displayLabel, progress, eloToNext } = getRankProgress(elo, rankTitle);
   const activeMascotState: AvatarState =
@@ -48,7 +50,19 @@ export function ArenaIdentityCard({
   const activeMascotMood: AvatarMood =
     mascotStep === -1 ? 'neutral' : ARENA_MASCOT_STEPS[mascotStep].mood;
   const doneDaysCount = weekDays.filter((day) => day.state === 'done').length;
-  const isStreakActive = activeTab === 'streak' && streakCount > 0;
+  const hasStreak = streakCount > 0;
+  const isStreakActive = activeTab === 'streak' && hasStreak;
+
+  const switchTab = (nextTab: 'rank' | 'streak') => {
+    setActiveTab(nextTab);
+    window.requestAnimationFrame(() => {
+      if (nextTab === 'streak') {
+        toRankBtnRef.current?.focus({ preventScroll: true });
+      } else {
+        toStreakBtnRef.current?.focus({ preventScroll: true });
+      }
+    });
+  };
 
   return (
     <div
@@ -83,20 +97,34 @@ export function ArenaIdentityCard({
 
       <div
         data-testid="identity-rank-streak-dock"
+        data-active-tab={activeTab}
         data-streak-active={isStreakActive ? 'true' : 'false'}
         className={cn(
-          'ca-identity-dock u379-dock flex min-h-[64px] items-center rounded-md border border-border-subtle bg-subtle py-2',
-          activeTab === 'rank' ? 'gap-2 pl-3 pr-1.5' : 'gap-1.5 pl-1.5 pr-2.5',
+          'ca-identity-dock u379-dock min-h-[64px] overflow-hidden rounded-md border border-border-subtle bg-subtle',
           isStreakActive && 'is-streak-active'
         )}
       >
-        {isStreakActive ? <span className="u379-dock-glow" aria-hidden="true" /> : null}
+        {hasStreak ? (
+          <span
+            className={cn('u379-dock-glow', isStreakActive && 'is-visible')}
+            aria-hidden="true"
+          />
+        ) : null}
 
-        {activeTab === 'rank' ? (
-          <>
-            <RankMedal tier={tier} size={40} className="relative z-[1] shrink-0" />
+        <div
+          className={cn(
+            'ca-identity-dock-track relative z-[1] flex w-[200%] items-center',
+            activeTab === 'streak' && 'is-streak'
+          )}
+        >
+          {/* Panel 1: Rank */}
+          <div
+            aria-hidden={activeTab !== 'rank'}
+            className="flex min-h-[62px] w-1/2 shrink-0 items-center gap-2 py-2 pl-3 pr-1.5"
+          >
+            <RankMedal tier={tier} size={40} className="shrink-0" />
 
-            <div className="relative z-[1] flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <div className="truncate text-sm font-bold leading-tight tracking-wide text-ink-primary">
                 {displayLabel}
               </div>
@@ -108,26 +136,34 @@ export function ArenaIdentityCard({
             </div>
 
             <button
+              ref={toStreakBtnRef}
               type="button"
-              onClick={() => setActiveTab('streak')}
+              tabIndex={activeTab === 'rank' ? 0 : -1}
+              onClick={() => switchTab('streak')}
               aria-label="Chuyển sang xem chuỗi ngày streak"
-              className="relative z-[1] flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+              className="flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
             >
               <ChevronRight className="size-3.5" aria-hidden="true" />
             </button>
-          </>
-        ) : (
-          <>
+          </div>
+
+          {/* Panel 2: Streak */}
+          <div
+            aria-hidden={activeTab !== 'streak'}
+            className="flex min-h-[62px] w-1/2 shrink-0 items-center gap-1.5 py-2 pl-1.5 pr-2.5"
+          >
             <button
+              ref={toRankBtnRef}
               type="button"
-              onClick={() => setActiveTab('rank')}
+              tabIndex={activeTab === 'streak' ? 0 : -1}
+              onClick={() => switchTab('rank')}
               aria-label="Quay lại xem bậc xếp hạng"
-              className="relative z-[1] flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+              className="flex h-10 w-5 shrink-0 items-center justify-center rounded-sm border border-border-subtle/70 bg-surface/40 text-ink-muted transition-colors hover:border-border-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
             >
               <ChevronLeft className="size-3.5" aria-hidden="true" />
             </button>
 
-            <div className="relative z-[1] flex min-w-0 flex-1 items-center justify-between gap-1 px-0.5">
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-1 px-0.5">
               {weekDays.map((day, idx) => (
                 <div key={`${day.label}-${idx}`} className="flex flex-col items-center gap-1">
                   <span
@@ -182,10 +218,10 @@ export function ArenaIdentityCard({
               count={streakCount}
               doneDays={doneDaysCount}
               size={32}
-              className="relative z-[1] mr-0.5"
+              className="mr-0.5"
             />
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </div>
   );

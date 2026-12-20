@@ -112,3 +112,4 @@ export {
 export { RankMedal, type RankMedalProps } from './RankMedal';
 export { EloSegmentedRing, type EloSegmentedRingProps } from './EloSegmentedRing';
 export { StreakFlameBadge, type StreakFlameBadgeProps } from './StreakFlameBadge';
+export { OdometerNumber, type OdometerNumberProps } from './OdometerNumber';
