@@ -98,7 +98,7 @@ const Process = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.45, delay: idx * 0.06 }}
-                className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--gr-band-border)] bg-[var(--gr-band-card)] p-6"
+                className="flex flex-col justify-between gap-6 rounded-lg border border-[var(--gr-band-border)] bg-[var(--gr-band-card)] p-6"
               >
                 <div className="flex flex-col gap-4">
                   <div className="flex items-center justify-between">

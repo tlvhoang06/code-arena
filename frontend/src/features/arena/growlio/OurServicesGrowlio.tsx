@@ -80,7 +80,7 @@ const FeaturePreviewFrame = ({
   imagePosition?: string;
   imageFit?: 'cover' | 'contain';
 }) => (
-  <div className="relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[var(--gr-band-border)] bg-[var(--gr-band-outer)]">
+  <div className="relative flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--gr-band-border)] bg-[var(--gr-band-outer)]">
     <div
       className="flex h-7 shrink-0 items-center gap-1.5 border-b border-[var(--gr-band-border)] bg-[var(--gr-band-card)] px-3"
       aria-hidden="true"
