@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './shared/styles/theme.css';
+import './shared/styles/editorial.css';
 import './shared/styles/ui-blocks.css';
 
 async function bootstrap() {

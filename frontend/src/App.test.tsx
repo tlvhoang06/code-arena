@@ -300,10 +300,10 @@ describe('App routing & shell integration', () => {
     });
   });
 
-  it('renders unified ArenaPreview across preview routes (/rooms, /contests, /leaderboard, /matches/:id) with zero dead-end links', async () => {
+  it('renders unified ArenaPreview across preview routes (/rooms, /leaderboard, /matches/:id) with zero dead-end links', async () => {
     setupMockApi({ user: makeUser('CODER') });
 
-    for (const route of ['/rooms', '/contests', '/leaderboard', '/matches/1'] as const) {
+    for (const route of ['/rooms', '/leaderboard', '/matches/1'] as const) {
       const view = render(
         <MemoryRouter initialEntries={[route]}>
           <AppContent />

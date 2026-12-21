@@ -1,5 +1,7 @@
 package com.codearena.modules.match.entity;
 
+import com.codearena.modules.match.exception.MatchConflictException;
+import com.codearena.modules.match.exception.MatchExceptions;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -123,6 +125,186 @@ public class Match {
         match.createdAt = createdAt;
         match.readyDeadlineAt = readyDeadlineAt;
         return match;
+    }
+
+    /**
+     * Match of a Private Room started by its host (Task #21, api-contract 7.3.8). Both players already
+     * confirmed "ready" in the room lobby, so the 15s Ready Check is skipped, but the match still walks the
+     * state machine MATCHING → READY → IN_PROGRESS within this call (both ready flags {@code true},
+     * {@code started_at = now}, no {@code ready_deadline_at}). {@code is_ranked} comes from the room: only a
+     * room where both players agreed to a ranked match changes ELO.
+     */
+    public static Match privateRoomStarted(
+            long privateRoomId,
+            long hostId,
+            int hostElo,
+            long guestId,
+            int guestElo,
+            boolean ranked,
+            int durationSeconds,
+            long problemId,
+            Instant now
+    ) {
+        return privateRoomStarted(MatchMode.PRIVATE_ROOM, privateRoomId, hostId, hostElo, guestId, guestElo, ranked,
+                durationSeconds, problemId, now);
+    }
+
+    /**
+     * Same as {@link #privateRoomStarted(long, long, int, long, int, boolean, int, long, Instant)} with an explicit
+     * {@code matches.mode}: {@link MatchMode#PRIVATE_ROOM} for a SOLO room, {@link MatchMode#TURN_BASED} for a
+     * TURN_BASED room (Task #27). The turns of a TURN_BASED match live in {@code match_turns}; the match row
+     * itself walks the same state machine as any other match.
+     */
+    public static Match privateRoomStarted(
+            MatchMode mode,
+            long privateRoomId,
+            long hostId,
+            int hostElo,
+            long guestId,
+            int guestElo,
+            boolean ranked,
+            int durationSeconds,
+            long problemId,
+            Instant now
+    ) {
+        if (mode != MatchMode.PRIVATE_ROOM && mode != MatchMode.TURN_BASED) {
+            throw new IllegalArgumentException("A private room match is PRIVATE_ROOM or TURN_BASED, not " + mode);
+        }
+        if (hostId == guestId) {
+            throw new IllegalArgumentException("A player cannot be matched against themselves");
+        }
+        if (durationSeconds <= 0) {
+            throw new IllegalArgumentException("durationSeconds must be positive");
+        }
+        Match match = new Match();
+        match.mode = mode;
+        match.ranked = ranked;
+        match.status = MatchStatus.MATCHING;
+        match.playerAId = hostId;
+        match.playerBId = guestId;
+        match.playerAEloBefore = hostElo;
+        match.playerBEloBefore = guestElo;
+        match.privateRoomId = privateRoomId;
+        match.durationSeconds = durationSeconds;
+        match.createdAt = now;
+
+        match.transitionTo(MatchStatus.READY);
+        match.playerAReady = true;
+        match.playerBReady = true;
+        match.start(problemId, now);
+        return match;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Lifecycle (Task #19). Every status change goes through transitionTo(), which enforces the
+    // MatchStatus state machine; an illegal move is a 409. Callers hold the row lock
+    // (MatchRepository#findByIdForUpdate) so two threads can never both pass the check.
+    // ---------------------------------------------------------------------------------------------
+
+    /**
+     * Marks one player ready during the Ready Check.
+     *
+     * @return {@code true} when both players are now ready
+     */
+    public boolean markReady(long userId) {
+        requireStatus(MatchStatus.READY, "Match is not in Ready Check");
+        if (isReady(userId)) {
+            throw new MatchConflictException("Player is already ready");
+        }
+        if (playerAId == userId) {
+            playerAReady = true;
+        } else if (playerBId == userId) {
+            playerBReady = true;
+        } else {
+            throw new IllegalArgumentException("User " + userId + " is not a player of match " + id);
+        }
+        return bothReady();
+    }
+
+    public boolean isReady(long userId) {
+        if (playerAId == userId) {
+            return playerAReady;
+        }
+        return playerBId == userId && playerBReady;
+    }
+
+    public boolean bothReady() {
+        return playerAReady && playerBReady;
+    }
+
+    /** READY → IN_PROGRESS: the problem is revealed and the server clock of the match starts. */
+    public void start(long problemId, Instant now) {
+        transitionTo(MatchStatus.IN_PROGRESS);
+        this.problemId = problemId;
+        this.startedAt = now;
+    }
+
+    /** READY/IN_PROGRESS → CANCELLED. A cancelled match never changes ELO. */
+    public void cancel(Instant now) {
+        transitionTo(MatchStatus.CANCELLED);
+        this.outcome = MatchOutcome.CANCELLED;
+        this.winnerId = null;
+        this.endedAt = now;
+    }
+
+    /** IN_PROGRESS → FINISHED with a final result; the winner is derived from the outcome. */
+    public void finish(MatchOutcome outcome, Instant now) {
+        if (outcome == null || outcome == MatchOutcome.CANCELLED) {
+            throw new IllegalArgumentException("A finished match needs a win/draw/forfeit outcome");
+        }
+        transitionTo(MatchStatus.FINISHED);
+        this.outcome = outcome;
+        this.winnerId = outcome.winnerId(playerAId, playerBId);
+        this.endedAt = now;
+    }
+
+    /**
+     * Records the ELO result of a ranked FINISHED match (Task #20): both ratings after the update and
+     * {@code elo_applied = true}. Callers hold the row lock, inside the transaction that finished the match.
+     *
+     * @throws com.codearena.common.api.ApiException 400 {@code "Match already completed"} if ELO was already
+     *         applied: the match-level idempotency flag (NFR-06), checked before {@code elo_history}'s
+     *         {@code UNIQUE (user_id, match_id)}
+     * @throws IllegalStateException if the match is not a FINISHED ranked match (programming error)
+     */
+    public void recordEloSettlement(int playerAEloAfter, int playerBEloAfter) {
+        if (eloApplied) {
+            throw MatchExceptions.alreadyCompleted();
+        }
+        if (status != MatchStatus.FINISHED || !ranked) {
+            throw new IllegalStateException("ELO is only applied to a FINISHED ranked match (match " + id
+                    + " is " + status + ", ranked=" + ranked + ")");
+        }
+        this.playerAEloAfter = playerAEloAfter;
+        this.playerBEloAfter = playerBEloAfter;
+        this.eloApplied = true;
+    }
+
+    /** Server-side end of the match ({@code started_at + duration_seconds}); {@code null} before start. */
+    public Instant serverEndTime() {
+        return startedAt == null ? null : startedAt.plusSeconds(durationSeconds);
+    }
+
+    public boolean isCompleted() {
+        return status != null && status.isTerminal();
+    }
+
+    /** Players take turns ({@code match_turns}, Task #27) instead of racing on the same clock. */
+    public boolean isTurnBased() {
+        return mode == MatchMode.TURN_BASED;
+    }
+
+    private void transitionTo(MatchStatus target) {
+        if (status == null || !status.canTransitionTo(target)) {
+            throw new MatchConflictException("Invalid match status transition: " + status + " -> " + target);
+        }
+        this.status = target;
+    }
+
+    private void requireStatus(MatchStatus expected, String message) {
+        if (status != expected) {
+            throw new MatchConflictException(message);
+        }
     }
 
     public boolean involves(long userId) {

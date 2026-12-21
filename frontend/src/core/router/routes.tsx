@@ -4,6 +4,7 @@ import { RequireAuth, RequireRole } from '@/core/auth';
 import { ArenaDashboardPage } from '@/features/arena/ArenaDashboardPage';
 import { ArenaLandingPage } from '@/features/arena/ArenaLandingPage';
 import { LoginPage, RegisterPage } from '@/features/auth';
+import { NotificationBell } from '@/features/notifications';
 import { PracticeAppRoutes } from '@/features/practice/PracticeRoutes';
 import { AppShell, PageHeader } from '@/shared/layouts';
 import { Button, EmptyState, ErrorState, LoadingState } from '@/shared/ui';
@@ -213,7 +214,7 @@ export function AppRoutes() {
         </Route>
 
         {/* Browsing and management routes hosted inside full-width AppShell */}
-        <Route element={<AppShell width="full" />}>
+        <Route element={<AppShell width="full" headerActions={<NotificationBell />} />}>
           <Route path="/" element={<ArenaLandingPage />} />
           <Route
             path="/hero"

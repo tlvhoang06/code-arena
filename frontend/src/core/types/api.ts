@@ -218,6 +218,9 @@ export interface ProblemDetail {
   approvedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  editorial?: string | null;
+  testCaseCount?: number;
+  maxOrderIndex?: number;
   sampleTestCases?: SampleTestCase[];
 }
 

@@ -3,3 +3,4 @@ export { ArenaDashboardPage } from './ArenaDashboardPage';
 export { ArenaHeroPage } from './ArenaHeroPage';
 export { ArenaLandingPage } from './ArenaLandingPage';
 export { MatchWorkspacePage } from './MatchWorkspacePage';
+export { fetchRecentProblems } from './arenaApi';

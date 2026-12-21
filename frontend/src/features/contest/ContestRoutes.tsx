@@ -1,46 +1,17 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { ArenaPreview } from '@/core/router/ArenaPreview';
+import { ContestDetailPage } from './ContestDetailPage';
+import { ContestListPage } from './ContestListPage';
 
 /**
  * Nested AppShell routes for Contest browsing (`/contests/*`).
  */
 export function ContestAppRoutes() {
-  const listPreview = (
-    <ArenaPreview
-      variant="page"
-      title="Kỳ thi lập trình (Contests)"
-      description="Tham gia các kỳ thi theo khung giờ cố định, giải nhiều bài toán và leo bảng xếp hạng."
-      sectionTitle="Contests"
-      wireframe="contest"
-      highlights={[
-        'Theo dõi kỳ thi đang diễn ra, sắp mở đăng ký và đã kết thúc.',
-        'Bảng điểm tổng hợp điểm từng bài và thời gian phạt chuẩn ACM/IOI.',
-        'Lưu lịch sử bài nộp và đồng bộ xếp hạng sau kỳ thi.',
-      ]}
-    />
-  );
-
   return (
     <Routes>
-      <Route index element={listPreview} />
-      <Route
-        path=":contestId"
-        element={
-          <ArenaPreview
-            variant="page"
-            title="Chi tiết kỳ thi Contest"
-            description="Xem danh sách bài tập, đồng hồ kỳ thi và thứ hạng hiện tại của thí sinh."
-            sectionTitle="Contest Detail"
-            wireframe="contest"
-            highlights={[
-              'Mở thẳng từng bài trong không gian Workspace Split-Screen.',
-              'Hiển thị điểm đạt được và số lượt thử theo thời gian thực.',
-              'Bảng xếp hạng nội bộ cập nhật liên tục suốt kỳ thi.',
-            ]}
-          />
-        }
-      />
-      <Route path="*" element={listPreview} />
+      <Route index element={<ContestListPage />} />
+      <Route path=":contestId" element={<ContestDetailPage />} />
+      <Route path="*" element={<Navigate to="/contests" replace />} />
     </Routes>
   );
 }

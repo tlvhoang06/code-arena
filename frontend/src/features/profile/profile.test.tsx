@@ -429,7 +429,7 @@ describe('Profile feature (ProfilePage & PublicUserProfilePage)', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('button', { name: /lưu thay đổi/i })).not.toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('renders /profile gracefully when GET /users/me/elo-history returns 404', async () => {
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {

@@ -3,7 +3,9 @@ package com.codearena.modules.match.repository;
 import com.codearena.modules.match.entity.Match;
 import com.codearena.modules.match.entity.MatchMode;
 import com.codearena.modules.match.entity.MatchStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -61,6 +63,24 @@ public interface MatchRepository extends JpaRepository<Match, Long> {
             Long privateRoomId,
             Collection<MatchStatus> statuses
     );
+
+    /**
+     * Row lock ({@code SELECT ... FOR UPDATE}) on one match. Every lifecycle change (ready, start, cancel,
+     * finish) takes it first and re-checks the status afterwards, so two concurrent events (AC + time
+     * expiry + disconnect) are serialized and only the first one can complete the match.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from Match m where m.id = :id")
+    Optional<Match> findByIdForUpdate(@Param("id") Long id);
+
+    /** Ids of READY matches whose 15s Ready Check is over (deadline stored in DB, so restart-safe). */
+    @Query("select m.id from Match m "
+            + "where m.status = com.codearena.modules.match.entity.MatchStatus.READY and m.readyDeadlineAt <= :now "
+            + "order by m.readyDeadlineAt asc, m.id asc")
+    List<Long> findExpiredReadyCheckIds(@Param("now") Instant now);
+
+    /** Matches in a status, oldest first ({@code idx_matches_status}). */
+    List<Match> findByStatusOrderByIdAsc(MatchStatus status);
 
     default Optional<Match> findActiveMatchOf(Long userId) {
         return findByPlayerAndStatusIn(userId, MatchStatus.ACTIVE).stream().findFirst();

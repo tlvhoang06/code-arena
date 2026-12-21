@@ -42,6 +42,8 @@ export interface AppShellProps {
   width?: AppShellWidth;
   /** Optional contextual sidebar rendered beside the main content area. */
   aside?: ReactNode;
+  /** Extra header controls rendered before the theme switcher for authenticated users. */
+  headerActions?: ReactNode;
   /** Optional page content; falls back to `<Outlet />` when omitted. */
   children?: ReactNode;
 }
@@ -80,7 +82,12 @@ const WIDTH_CONTAINER_CLASSES: Record<AppShellWidth, string> = {
  * Renders a sticky `h-14` top bar with role-aware links, API health indicator,
  * Dark/Light theme switcher, and fluid container width variants.
  */
-export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
+export function AppShell({
+  width = 'fluid',
+  aside,
+  headerActions,
+  children,
+}: AppShellProps) {
   const { user, status, hasRole, logout, sessionNotice, clearSessionNotice } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
@@ -256,6 +263,8 @@ export function AppShell({ width = 'fluid', aside, children }: AppShellProps) {
                   </TooltipContent>
                 </Tooltip>
               ) : null}
+
+              {isAuthenticated ? headerActions : null}
 
               <Button
                 type="button"

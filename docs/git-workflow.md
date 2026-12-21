@@ -32,9 +32,9 @@ Tài liệu này là quy chuẩn bắt buộc cho **4 thành viên Nhóm 10 (NMC
 
 | Thành viên | Nhánh gợi ý | Thư mục sở hữu chính |
 | :--- | :--- | :--- |
-| **1 - Trương Lê Vũ Hoàng** (Nhóm trưởng) | `feature/be-auth`, `feature/be-user`, `feature/be-problem`, `feature/fe-admin-setter` | `backend/.../modules/auth/`, `user/`, `problem/`, `db/migration/`, `frontend/src/features/admin/`, `.github/` |
+| **1 - Trương Lê Vũ Hoàng** (Nhóm trưởng) | `feature/be-auth`, `feature/be-user`, `feature/be-problem`, `feature/be-leaderboard`, `feature/fe-admin-setter` | `backend/.../modules/auth/`, `user/`, `problem/`, `contest/` (Leaderboard #26), `db/migration/`, `frontend/src/features/admin/`, `.github/` |
 | **2 - Nguyễn Ngọc Quang** (FE Lead & QA) | `feature/fe-auth-profile`, `feature/fe-practice`, `feature/fe-arena`, `feature/fe-private-room`, `test/e2e-*` | `frontend/src/core/`, `shared/`, `features/auth/`, `profile/`, `practice/`, `arena/`, `private-room/`, `docs/test-report.md` |
-| **3 - Nguyễn Gia Hưng** (`go-judge` & Contest) | `feature/be-submission`, `feature/be-contest`, `feature/be-leaderboard`, `feature/fe-contest`, `feature/fe-leaderboard` | `infra/`, `backend/.../modules/submission/`, `contest/`, `frontend/src/features/contest/`, `leaderboard/` |
+| **3 - Nguyễn Gia Hưng** (`go-judge` & Contest) | `feature/be-submission`, `feature/be-contest`, `feature/fe-contest`, `feature/fe-leaderboard`, `test/be-integration` | `infra/`, `backend/.../modules/submission/`, `contest/`, `frontend/src/features/contest/`, `leaderboard/` |
 | **4 - Trần Nam Việt** (Competition Engine) | `docs/api-contract`, `feature/be-matchmaking`, `feature/be-match-engine`, `feature/be-elo`, `feature/be-private-room`, `feature/be-turn-based`, `feature/fe-turn-based` | `docs/api-contract.md`, `backend/.../modules/match/`, `frontend/src/features/turn-based/` |
 
 > **Lưu ý:** Nếu cần sửa file dùng chung (`App.tsx`, `pom.xml`, `package.json`, `application.yml`), hãy nhắn nhóm trước khi mở PR.
