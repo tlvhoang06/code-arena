@@ -134,9 +134,14 @@ class SubmissionApiTest {
         submit(request(problem, "CPP17", "a\u0000b"), as(coder)).andExpect(status().isBadRequest());
         submit(request(999_999, "CPP17", "code"), as(coder)).andExpect(status().isNotFound());
 
-        Map<String, Object> inContest = request(problem, "CPP17", "code");
-        inContest.put("contestId", 1);
-        submit(inContest, as(coder)).andExpect(status().isBadRequest());
+        Map<String, Object> inUnknownContest = request(problem, "CPP17", "code");
+        inUnknownContest.put("contestId", 999_999);
+        submit(inUnknownContest, as(coder)).andExpect(status().isNotFound());
+
+        Map<String, Object> inMatchAndContest = request(problem, "CPP17", "code");
+        inMatchAndContest.put("matchId", 1);
+        inMatchAndContest.put("contestId", 1);
+        submit(inMatchAndContest, as(coder)).andExpect(status().isBadRequest());
 
         mvc.perform(post("/api/submissions").with(as(coder))
                         .contentType(MediaType.APPLICATION_JSON).content("{not json"))

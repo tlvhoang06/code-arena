@@ -77,9 +77,16 @@ public class Submission {
     }
 
     public static Submission queued(Long userId, Long problemId, Language language, String sourceCode) {
+        return queued(userId, problemId, language, sourceCode, null);
+    }
+
+    /** A submission into a contest when {@code contestId} is set; its {@code submittedAt} decides if it counts. */
+    public static Submission queued(Long userId, Long problemId, Language language, String sourceCode,
+                                    Long contestId) {
         Submission submission = new Submission();
         submission.userId = userId;
         submission.problemId = problemId;
+        submission.contestId = contestId;
         submission.language = language;
         submission.sourceCode = sourceCode;
         submission.status = SubmissionStatus.QUEUED;

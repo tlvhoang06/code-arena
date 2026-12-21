@@ -1,5 +1,6 @@
 package com.codearena.modules.submission.service;
 
+import com.codearena.modules.contest.ContestSubmissionGateway;
 import com.codearena.modules.submission.domain.Language;
 import com.codearena.modules.submission.domain.Submission;
 import com.codearena.modules.submission.domain.SubmissionRepository;
@@ -30,7 +31,8 @@ class JudgeWorkerTest {
     private final SubmissionRepository repository = mock(SubmissionRepository.class);
     private final ProblemCatalog problems = mock(ProblemCatalog.class);
     private final Judge judge = mock(Judge.class);
-    private final JudgeWorker worker = new JudgeWorker(repository, problems, judge);
+    private final ContestSubmissionGateway contests = mock(ContestSubmissionGateway.class);
+    private final JudgeWorker worker = new JudgeWorker(repository, problems, judge, contests);
     private Submission submission;
 
     @BeforeEach
