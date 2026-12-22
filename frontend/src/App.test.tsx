@@ -1,11 +1,25 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@monaco-editor/react', () => ({
+  default: ({ value }: { value?: string }) => (
+    <textarea aria-label="Code editor" readOnly value={value ?? ''} />
+  ),
+  loader: { config: vi.fn() },
+}));
+
+vi.mock('monaco-editor', () => ({
+  default: {},
+}));
+
+vi.mock('monaco-editor/editor/editor.worker?worker', () => ({
+  default: class MockMonacoWorker {},
+}));
 import { httpClient } from '@/core/api/httpClient';
 import { ACCESS_TOKEN_STORAGE_KEY } from '@/core/auth';
 import type { AuthUser, HealthResponse, UserRole } from '@/core/types/api';
-import { toast } from '@/shared/ui';
 import { AppContent } from './App';
 
 const HEALTH_OK: HealthResponse = {
@@ -93,36 +107,38 @@ describe('App routing & shell integration', () => {
     localStorage.clear();
   });
 
-  it('renders CodeArena branding, all four core modes (with <= 3 click links for NFR-08), and online API status via httpClient', async () => {
+  it('renders single Adaptive AppShell header on guest /, 10-section Growlio Hero with section anchors, hides online backend-status for guests, and shows offline warning when unreachable', async () => {
     setupMockApi({ healthOnline: true });
 
-    render(
+    const { container, unmount } = render(
       <MemoryRouter initialEntries={['/']}>
         <AppContent />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CodeArena');
-    expect(screen.getByText('Luyện tập (Practice Dojo)')).toBeInTheDocument();
-    expect(screen.getByText('Đấu trường Solo Ranked 1vs1')).toBeInTheDocument();
-    expect(screen.getByText('Phòng riêng (Private Room)')).toBeInTheDocument();
-    expect(screen.getByText('Contest & Leaderboard')).toBeInTheDocument();
+    expect(container.querySelectorAll('header')).toHaveLength(1);
+    expect(await screen.findByTestId('arena-hero-page', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(document.title).toBe('Arena | CodeArena');
+    const h1Headings = screen.getAllByRole('heading', { level: 1 });
+    expect(h1Headings[0]).toHaveTextContent(/Đấu trường thuật toán thời gian thực/i);
 
-    const links = screen.getAllByRole('link');
-    const hrefs = links.map((link) => link.getAttribute('href'));
-    expect(hrefs).toContain('/practice');
-    expect(hrefs).toContain('/matches/1');
-    expect(hrefs).toContain('/rooms');
-    expect(hrefs).toContain('/contests');
+    const header = container.querySelector('header')!;
+    const headerHrefs = Array.from(header.querySelectorAll('a')).map((a) =>
+      a.getAttribute('href')
+    );
+    expect(headerHrefs).toContain('#about');
+    expect(headerHrefs).toContain('#services');
+    expect(headerHrefs).toContain('#process');
+    expect(headerHrefs).toContain('#faq');
+    expect(headerHrefs).toContain('/login');
+    expect(headerHrefs).toContain('/register');
+    expect(headerHrefs).not.toContain('/practice');
+    expect(headerHrefs).not.toContain('/contests');
+    expect(headerHrefs).not.toContain('/leaderboard');
+    expect(screen.queryByTestId('backend-status')).not.toBeInTheDocument();
+    unmount();
 
-    await waitFor(() => {
-      expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP · Sandbox: go-judge');
-    });
-  });
-
-  it('shows graceful offline badge when backend health check fails', async () => {
     setupMockApi({ healthOnline: false });
-
     render(
       <MemoryRouter initialEntries={['/']}>
         <AppContent />
@@ -154,7 +170,7 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('heading', { name: /đăng nhập/i })).toBeInTheDocument();
     unmount();
 
-    render(
+    const contestView = render(
       <MemoryRouter initialEntries={['/contests']}>
         <AppContent />
         <LocationProbe />
@@ -164,6 +180,20 @@ describe('App routing & shell integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('location-probe')).toHaveTextContent(
         '/login?redirect=%2Fcontests'
+      );
+    });
+    contestView.unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/arena']}>
+        <AppContent />
+        <LocationProbe />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-probe')).toHaveTextContent(
+        '/login?redirect=%2Farena'
       );
     });
   });
@@ -180,8 +210,40 @@ describe('App routing & shell integration', () => {
     await waitFor(() => {
       expect(screen.getByTestId('appshell-container')).toBeInTheDocument();
     });
+    expect(document.title).toBe('Bookmarks | CodeArena');
     expect(screen.queryByTestId('workspace-shell')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/bookmark|luyện tập/i);
+  });
+
+  it('renders Settings page on /settings and empty placeholder on /help when authenticated', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/settings']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeInTheDocument();
+    });
+    expect(document.title).toBe('Cài đặt | CodeArena');
+    expect(
+      screen.getByRole('navigation', { name: 'Điều hướng cài đặt' })
+    ).toBeInTheDocument();
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/help']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: 'Trợ giúp' })).toBeInTheDocument();
+    });
+    expect(document.title).toBe('Trợ giúp | CodeArena');
+    expect(screen.getByRole('link', { name: 'Về Dashboard' })).toHaveAttribute('href', '/');
   });
 
   it('renders single-header WorkspaceShell with zero double headers on /practice/solve/1 and /matches/1 when authenticated', async () => {
@@ -238,6 +300,29 @@ describe('App routing & shell integration', () => {
     });
   });
 
+  it('renders unified ArenaPreview across preview routes (/rooms, /leaderboard, /matches/:id) with zero dead-end links', async () => {
+    setupMockApi({ user: makeUser('CODER') });
+
+    for (const route of ['/rooms', '/leaderboard', '/matches/1'] as const) {
+      const view = render(
+        <MemoryRouter initialEntries={[route]}>
+          <AppContent />
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByTestId('arena-preview')).toBeInTheDocument();
+      expect(screen.getAllByText('Đang hoàn thiện').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByLabelText(/CodeArena mascot waiting/i)).toBeInTheDocument();
+      expect(screen.getAllByTestId('arena-preview-wireframe').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByRole('link', { name: /về practice dojo/i })).toHaveAttribute(
+        'href',
+        '/practice'
+      );
+      expect(screen.getAllByRole('link', { name: /về dashboard/i })[0]).toHaveAttribute('href', '/');
+      view.unmount();
+    }
+  });
+
   it('renders /dev/ui-kit in dev mode showcasing primitives and MascotSlot moods', async () => {
     setupMockApi({ healthOnline: true });
 
@@ -257,9 +342,8 @@ describe('App routing & shell integration', () => {
     expect(screen.getByRole('button', { name: /tactile/i })).toBeInTheDocument();
   });
 
-  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and toast.info feedback on stub submit', async () => {
+  it('renders RegisterPage with email field, spellCheck={false} on username inputs, and client validation on empty submit', async () => {
     setupMockApi({ healthOnline: true });
-    const toastSpy = vi.spyOn(toast, 'info').mockImplementation(() => '');
 
     const { unmount } = render(
       <MemoryRouter initialEntries={['/login']}>
@@ -268,9 +352,11 @@ describe('App routing & shell integration', () => {
     );
 
     const loginUsername = screen.getByLabelText('Tên đăng nhập');
+    expect(document.title).toBe('Đăng nhập | CodeArena');
     expect(loginUsername).toHaveAttribute('spellcheck', 'false');
     fireEvent.submit(loginUsername.closest('form')!);
-    expect(toastSpy).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/đầy đủ tên đăng nhập/i);
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'));
     unmount();
 
     render(
@@ -281,12 +367,13 @@ describe('App routing & shell integration', () => {
 
     const registerUsername = screen.getByLabelText('Tên đăng nhập');
     const registerEmail = screen.getByLabelText('Email');
+    expect(document.title).toBe('Đăng ký | CodeArena');
     expect(registerUsername).toHaveAttribute('spellcheck', 'false');
     expect(registerEmail).toHaveAttribute('type', 'email');
     expect(registerEmail).toBeRequired();
 
     fireEvent.submit(registerUsername.closest('form')!);
-    expect(toastSpy).toHaveBeenCalledTimes(2);
-    toastSpy.mockRestore();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/tên đăng nhập phải từ 3/i);
+    expect(document.activeElement).toBe(screen.getByLabelText('Tên đăng nhập'));
   });
 });

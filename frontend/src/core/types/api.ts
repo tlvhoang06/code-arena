@@ -27,6 +27,7 @@ export interface AuthUser {
   id: number;
   username: string;
   displayName: string;
+  avatarUrl?: string | null;
   role: UserRole;
   eloRating: number;
   rankTitle: string;
@@ -384,6 +385,7 @@ export interface MatchmakingJoinResponse {
   status: MatchmakingQueueStatus;
   joinedAt: string;
   expiresAt: string;
+  matchId?: number;
 }
 
 export interface MatchmakingLeaveResponse {

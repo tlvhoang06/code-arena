@@ -1,0 +1,43 @@
+.ca-growlio-root {
+  --gr-canvas: var(--ca-bg-app);
+  --gr-canvas-alt: var(--ca-bg-subtle);
+  --gr-surface: var(--ca-bg-surface);
+  --gr-elevated: var(--ca-bg-elevated);
+
+  --gr-band-outer: #0d100b;
+  --gr-band-bg: #181c16;
+  --gr-band-card: #21261e;
+  --gr-band-ink: #f3f5f2;
+  --gr-band-ink-muted: #c9ccc7;
+  --gr-band-accent: var(--ca-accent);
+  --gr-band-accent-fg: var(--ca-accent-fg);
+  --gr-band-border: rgba(130, 133, 127, 0.28);
+
+  --gr-ink: var(--ca-text-primary);
+  --gr-ink-secondary: var(--ca-text-secondary);
+  --gr-ink-muted: var(--ca-text-muted);
+
+  --gr-accent: var(--ca-brand);
+  --gr-accent-hover: var(--ca-brand-hover);
+  --gr-accent-fg: var(--ca-brand-foreground);
+  --gr-accent-soft: var(--ca-brand-soft);
+
+  --gr-success: var(--ca-success);
+  --gr-info: var(--ca-info);
+  --gr-warning: var(--ca-warning);
+  --gr-danger: var(--ca-danger);
+
+  --gr-border: var(--ca-border-subtle);
+  --gr-border-strong: var(--ca-border-muted);
+}
+
+html[data-theme="light"] .ca-growlio-root {
+  --gr-band-outer: #11140f;
+  --gr-band-bg: #181c16;
+  --gr-band-card: #21261e;
+  --gr-band-ink: #f3f5f2;
+  --gr-band-ink-muted: #c9ccc7;
+  --gr-band-accent: var(--ca-accent);
+  --gr-band-accent-fg: var(--ca-accent-fg);
+  --gr-band-border: rgba(243, 245, 242, 0.16);
+}

@@ -1,19 +1,35 @@
 import * as React from 'react';
+import type { AvatarMood, AvatarState, AvatarStateDefinition } from 'open-bot-avatar';
+import { useOptionalTheme, type ColorPalette } from '@/core/theme/ThemeProvider';
 import { cn } from '@/shared/lib/cn';
+import { MascotAvatar, getMascotPalette } from './mascot';
 
 export type MascotMood = 'idle' | 'waiting' | 'celebrate' | 'error' | 'empty';
-export type MascotSize = 'sm' | 'md' | 'lg';
+export type MascotSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface MascotSlotProps extends React.HTMLAttributes<HTMLElement> {
   mood?: MascotMood;
   size?: MascotSize;
   asset?: React.ReactNode;
+  avatarState?: AvatarState | AvatarStateDefinition;
+  avatarMood?: AvatarMood;
+  palette?: ColorPalette;
+  followPointer?: boolean;
+  still?: boolean;
 }
 
 const SIZE_CLASSES: Record<MascotSize, string> = {
   sm: 'size-10',
   md: 'size-16',
   lg: 'size-24',
+  xl: 'size-32',
+};
+
+const SIZE_PX: Record<MascotSize, number> = {
+  sm: 40,
+  md: 64,
+  lg: 96,
+  xl: 128,
 };
 
 const MOOD_LABELS: Record<MascotMood, string> = {
@@ -24,157 +40,72 @@ const MOOD_LABELS: Record<MascotMood, string> = {
   empty: 'CodeArena mascot empty',
 };
 
-const MOOD_ACCENT_CLASSES: Record<MascotMood, string> = {
-  idle: 'text-brand',
-  waiting: 'text-info',
-  celebrate: 'text-brand',
-  error: 'text-danger',
-  empty: 'text-ink-muted',
+const MOOD_MAP: Record<
+  MascotMood,
+  { state: AvatarState; mood: AvatarMood; defaultStill: boolean }
+> = {
+  idle: { state: 'idle', mood: 'neutral', defaultStill: false },
+  waiting: { state: 'waiting', mood: 'neutral', defaultStill: false },
+  celebrate: { state: 'done', mood: 'happy', defaultStill: false },
+  error: { state: 'blocked', mood: 'neutral', defaultStill: false },
+  empty: { state: 'idle', mood: 'neutral', defaultStill: true },
 };
 
-function renderMoodVisor(mood: MascotMood): React.ReactNode {
-  switch (mood) {
-    case 'waiting':
-      return (
-        <>
-          <circle cx="24" cy="30" r="2.5" fill="currentColor" />
-          <circle cx="32" cy="30" r="2.5" fill="currentColor" opacity="0.65" />
-          <circle cx="40" cy="30" r="2.5" fill="currentColor" opacity="0.35" />
-          <path d="M25 40h14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        </>
-      );
-    case 'celebrate':
-      return (
-        <>
-          <path
-            d="M21 31l3.5-4 3.5 4M36 31l3.5-4 3.5 4"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M25 38.5c2.2 2.8 11.8 2.8 14 0"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M32 6l1.8 4.2L38 12l-4.2 1.8L32 18l-1.8-4.2L26 12l4.2-1.8L32 6z"
-            fill="currentColor"
-          />
-        </>
-      );
-    case 'error':
-      return (
-        <>
-          <path
-            d="M21 26l5 5m0-5l-5 5M38 26l5 5m0-5l-5 5"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M25 41c2.5-2.5 11.5-2.5 14 0"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-        </>
-      );
-    case 'empty':
-      return (
-        <>
-          <path
-            d="M21 29h6M37 29h6M26 39h12"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-        </>
-      );
-    case 'idle':
-    default:
-      return (
-        <>
-          <rect x="21" y="26" width="5" height="6" rx="1.5" fill="currentColor" />
-          <rect x="38" y="26" width="5" height="6" rx="1.5" fill="currentColor" />
-          <path
-            d="M26 39l3 2.5L32 39l3 2.5L38 39"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      );
-  }
-}
+const isJsdom = typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent);
 
-/** Accessible mascot slot rendering token-based mood SVGs or a custom asset override. */
+/** Accessible mascot slot rendering the Neon Citrus Orb (`open-bot-avatar`) or a custom asset override. */
 export function MascotSlot({
   mood = 'idle',
   size = 'md',
   asset,
+  avatarState,
+  avatarMood,
+  palette,
+  followPointer = false,
+  still,
   className,
   'aria-label': ariaLabel,
   ...props
 }: MascotSlotProps) {
+  const themeContext = useOptionalTheme();
   const label = ariaLabel ?? MOOD_LABELS[mood];
   const sizeClass = SIZE_CLASSES[size];
-
-  if (asset) {
-    return (
-      <div
-        role="img"
-        aria-label={label}
-        data-mood={mood}
-        className={cn('inline-flex shrink-0 items-center justify-center', sizeClass, className)}
-        {...props}
-      >
-        {asset}
-      </div>
-    );
-  }
+  const moodConfig = MOOD_MAP[mood];
+  const resolvedState = avatarState ?? moodConfig.state;
+  const resolvedMood = avatarMood ?? moodConfig.mood;
+  const resolvedStateId = typeof resolvedState === 'string' ? resolvedState : resolvedState.id;
+  const resolvedPalette: ColorPalette = palette ?? themeContext?.palette ?? 'emerald';
+  const mascotTheme = getMascotPalette(resolvedPalette);
+  const effectiveStill = still ?? (isJsdom || moodConfig.defaultStill);
 
   return (
-    <svg
+    <div
       role="img"
       aria-label={label}
       data-mood={mood}
-      viewBox="0 0 64 64"
-      fill="none"
-      className={cn('shrink-0', sizeClass, MOOD_ACCENT_CLASSES[mood], className)}
-      {...(props as React.SVGAttributes<SVGSVGElement>)}
+      data-avatar-state={resolvedStateId}
+      data-avatar-mood={resolvedMood}
+      data-mascot-palette={resolvedPalette}
+      className={cn(
+        'inline-flex shrink-0 items-center justify-center overflow-visible',
+        sizeClass,
+        className
+      )}
+      {...props}
     >
-      <rect
-        x="10"
-        y="16"
-        width="44"
-        height="34"
-        rx="8"
-        fill="var(--ca-bg-elevated)"
-        stroke="var(--ca-border-strong)"
-        strokeWidth="2"
-      />
-      <rect
-        x="15"
-        y="21"
-        width="34"
-        height="24"
-        rx="4"
-        fill="var(--ca-bg-subtle)"
-        stroke="var(--ca-border-subtle)"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M10 29H6v8h4M54 29h4v8h-4"
-        stroke="var(--ca-border-strong)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {renderMoodVisor(mood)}
-    </svg>
+      {asset ?? (
+        <MascotAvatar
+          size={SIZE_PX[size]}
+          state={resolvedState}
+          mood={resolvedMood}
+          gradient={mascotTheme.gradient}
+          eyeColor={mascotTheme.eyeColor}
+          ribbonColor={mascotTheme.ribbonColor}
+          followPointer={followPointer}
+          still={effectiveStill}
+          label=""
+        />
+      )}
+    </div>
   );
 }

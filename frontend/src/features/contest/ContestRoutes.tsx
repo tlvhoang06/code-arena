@@ -1,10 +1,10 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AppFeatureStub } from '@/core/router/FeatureStub';
+import { ArenaPreview } from '@/core/router/ArenaPreview';
 import { ContestDetailPage } from './ContestDetailPage';
 import { ContestListPage } from './ContestListPage';
 
 /**
- * Nested AppShell routes for public/authenticated Contest browsing (`/contests/*`).
+ * Nested AppShell routes for Contest browsing (`/contests/*`).
  */
 export function ContestAppRoutes() {
   return (
@@ -20,21 +20,25 @@ export function ContestAppRoutes() {
  * Nested AppShell routes for Organizer/Admin contest management (`/contests/manage/*`).
  */
 export function ContestManageRoutes() {
-  const stubElement = (
-    <AppFeatureStub
+  const managePreview = (
+    <ArenaPreview
+      variant="page"
       title="Quản lý Contest"
-      description="Tạo kỳ thi mới, cấu hình đề thi, khung giờ và theo dõi trạng thái tổ chức."
-      owner="Nguyễn Gia Hưng"
-      taskId="Task FE-06"
-      apiContractRef="docs/api-contract.md · §6.4 Contest Manage"
+      description="Khởi tạo kỳ thi mới, gán bộ đề và kiểm soát thời gian mở đóng kỳ thi."
       sectionTitle="Quản lý Contest"
+      wireframe="console"
+      highlights={[
+        'Thiết lập khung giờ bắt đầu, kết thúc và quy tắc tính điểm.',
+        'Chọn lọc đề bài đã được duyệt từ kho Setter.',
+        'Theo dõi trạng thái nộp bài của thí sinh trong suốt kỳ thi.',
+      ]}
     />
   );
 
   return (
     <Routes>
-      <Route index element={stubElement} />
-      <Route path="*" element={stubElement} />
+      <Route index element={managePreview} />
+      <Route path="*" element={managePreview} />
     </Routes>
   );
 }

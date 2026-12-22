@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui';
 import {
   AppShell,
   DataListLayout,
+  MagazineLayout,
   PageHeader,
   ResizableSplitLayout,
   WorkspaceShell,
@@ -140,7 +141,8 @@ describe('shared/layouts', () => {
         expect(screen.getByText(`${role} User`)).toBeInTheDocument();
       });
 
-      const nav = screen.getByRole('navigation', { name: /primary navigation/i });
+      const nav = screen.getByRole('navigation', { name: /^primary$/i });
+      expect(document.getElementById('main-content')).toHaveAttribute('tabindex', '-1');
       const arenaLink = within(nav).getByRole('link', { name: 'Arena' });
       expect(arenaLink).toHaveAttribute('href', '/');
       expect(arenaLink).toHaveAttribute('aria-current', 'page');
@@ -191,11 +193,63 @@ describe('shared/layouts', () => {
     adminView.unmount();
   });
 
-  it('AppShell toggles Dark/Light theme and displays API health status badge (data-testid="backend-status") including graceful offline text', async () => {
+  it('AppShell adapts header for guests vs authenticated users (hides online backend-status for guests, shows rank + ELO for users, toggles theme)', async () => {
     setupMockApi({ user: null, healthOnline: true });
 
     const { unmount } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/']}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AppShell>
+              <div>Home</div>
+            </AppShell>
+          </AuthProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Bắt đầu ngay' })).toHaveAttribute(
+        'href',
+        '/register'
+      );
+    });
+    expect(screen.queryByTestId('backend-status')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Giới thiệu' })).toHaveAttribute('href', '#about');
+    expect(screen.queryByRole('link', { name: 'Practice' })).not.toBeInTheDocument();
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    const themeToggle = screen.getByRole('button', { name: /switch to light theme/i });
+    fireEvent.click(themeToggle);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+
+    const darkToggle = screen.getByRole('button', { name: /switch to dark theme/i });
+    fireEvent.click(darkToggle);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    unmount();
+
+    setupMockApi({ user: null, healthOnline: false });
+    const guestOffline = render(
+      <MemoryRouter initialEntries={['/']}>
+        <ThemeProvider>
+          <AuthProvider>
+            <AppShell>
+              <div>Home</div>
+            </AppShell>
+          </AuthProvider>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('backend-status')).toHaveTextContent(/offline/i);
+    });
+    guestOffline.unmount();
+
+    setupMockApi({ user: makeUser('CODER'), healthOnline: true });
+    render(
+      <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
           <AuthProvider>
             <AppShell>
@@ -210,37 +264,21 @@ describe('shared/layouts', () => {
       expect(screen.getByTestId('backend-status')).toHaveTextContent('API UP');
       expect(screen.getByTestId('backend-status')).toHaveTextContent('go-judge');
     });
+    expect(screen.getByText('CODER User')).toBeInTheDocument();
+    expect(screen.getByText('Specialist')).toBeInTheDocument();
+    expect(screen.getByText('1500')).toBeInTheDocument();
 
-    expect(screen.getByTestId('backend-status').closest('button')).toHaveAttribute('type', 'button');
-    expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
-    expect(screen.getByRole('link', { name: 'Đăng ký' })).toHaveAttribute('href', '/register');
-
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    const themeToggle = screen.getByRole('button', { name: /switch to light theme/i });
-    fireEvent.click(themeToggle);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-
-    const darkToggle = screen.getByRole('button', { name: /switch to dark theme/i });
-    fireEvent.click(darkToggle);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    unmount();
-
-    setupMockApi({ user: null, healthOnline: false });
-    render(
-      <MemoryRouter>
-        <ThemeProvider>
-          <AuthProvider>
-            <AppShell>
-              <div>Home</div>
-            </AppShell>
-          </AuthProvider>
-        </ThemeProvider>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => {
-      expect(screen.getByTestId('backend-status')).toHaveTextContent(/offline/i);
-    });
+    const accountTrigger = screen.getByRole('button', { name: 'Mở menu tài khoản' });
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(accountTrigger);
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Hồ sơ' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Bookmarks' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Cài đặt' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Trợ giúp' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Đăng xuất' })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu', { name: 'Menu tài khoản' }), { key: 'Escape' });
+    expect(accountTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('AppShell width variants apply fluid (max-w-[1600px]), full, and reading (max-w-5xl) containers without fixed 1120px lock', async () => {
@@ -496,5 +534,156 @@ describe('shared/layouts', () => {
     expect(screen.getByTestId('list-toolbar')).toBeInTheDocument();
     expect(screen.getByTestId('list-content')).toBeInTheDocument();
     expect(screen.getByTestId('list-footer')).toBeInTheDocument();
+  });
+
+  it('MagazineLayout renders full-width @container bento regions without 72rem clamp or nested main landmarks', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MagazineLayout
+          navSlot={<div data-testid="mag-nav">Quick Nav</div>}
+          leftRail={<div data-testid="mag-left">Session Card</div>}
+          featuredSlot={<div data-testid="mag-featured">Featured Arena</div>}
+          gridSlot={<div data-testid="mag-grid">2x2 Modes</div>}
+          rightRail={<div data-testid="mag-right">Arena Specs</div>}
+          footerSlot={<div data-testid="mag-footer">Footer Strip</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const grid = screen.getByTestId('magazine-layout');
+    expect(grid.className).toContain('w-full');
+    expect(grid.className).not.toContain('max-w-[72rem]');
+    expect(screen.getByTestId('mag-nav')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-left')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-featured')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-right')).toBeInTheDocument();
+    expect(screen.getByTestId('mag-footer')).toBeInTheDocument();
+    expect(container.querySelectorAll('main')).toHaveLength(0);
+    expect(container.querySelectorAll('header')).toHaveLength(0);
+    expect(container.querySelector('nav')).not.toBeNull();
+    expect(container.querySelectorAll('aside')).toHaveLength(2);
+    expect(container.querySelector('footer')).not.toBeNull();
+  });
+
+  it('MagazineLayout locks 3-breakpoint fluid grid (1440px cap, 220px/240px rails, no clamp()) and renders wireframe slots cleanly', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <MagazineLayout
+          profileSlot={<div data-testid="wf-profile">Profile Card</div>}
+          bookmarksSlot={<div data-testid="wf-bookmarks">Bookmarks List</div>}
+          featuredSlot={<div data-testid="wf-featured">Welcome Card</div>}
+          gridSlot={<div data-testid="wf-grid">2x2 Modes</div>}
+          mainBottomSlot={<div data-testid="wf-bottom">Training Dojo</div>}
+          rightRail={<div data-testid="wf-right">Recommended + Leaderboard</div>}
+          footerSlot={<div data-testid="wf-footer">Footer</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain('max-w-[1440px]');
+    expect(wrapper.getAttribute('style')).toBeNull();
+
+    const grid = screen.getByTestId('magazine-layout');
+    expect(grid.className).toContain('grid-cols-1');
+    expect(grid.className).toContain('lg:grid-cols-[minmax(0,1fr)_240px]');
+    expect(grid.className).toContain('xl:grid-cols-[220px_minmax(0,1fr)_220px]');
+
+    expect(screen.getByTestId('wf-profile')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-bookmarks')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-featured')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-grid')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-bottom')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-right')).toBeInTheDocument();
+    expect(screen.getByTestId('wf-footer')).toBeInTheDocument();
+    expect(container.querySelectorAll('main')).toHaveLength(0);
+    expect(container.querySelectorAll('aside')).toHaveLength(2);
+  });
+
+  it('MagazineLayout promotes bookmarksSlot to xl:row-start-1 when profileSlot and leftRail are omitted', () => {
+    render(
+      <MemoryRouter>
+        <MagazineLayout
+          bookmarksSlot={<div data-testid="wf-bookmarks">Bookmarks List</div>}
+          featuredSlot={<div data-testid="wf-featured">Identity Card</div>}
+          gridSlot={<div data-testid="wf-grid">2x2 Modes</div>}
+          rightRail={<div data-testid="wf-right">Right Rail</div>}
+        />
+      </MemoryRouter>
+    );
+
+    const bookmarksSection = screen.getByRole('region', { name: 'Bookmarks' });
+    expect(bookmarksSection.className).toContain('xl:col-start-1');
+    expect(bookmarksSection.className).toContain('xl:row-start-1');
+    expect(bookmarksSection.className).toContain('xl:row-span-2');
+    expect(screen.queryByRole('complementary', { name: 'Phiên đấu thủ' })).not.toBeInTheDocument();
+  });
+
+  it('ThemeProvider follows OS prefers-color-scheme and change events until manually overridden', async () => {
+    const originalMatchMedia = window.matchMedia;
+    let matchesLight = true;
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+
+    window.matchMedia = vi.fn().mockImplementation((query: string): MediaQueryList => ({
+      matches: query.includes('prefers-color-scheme: light') ? matchesLight : false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: (_event: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          listeners.add(listener as (event: MediaQueryListEvent) => void);
+        }
+      },
+      removeEventListener: (_event: string, listener: EventListenerOrEventListenerObject) => {
+        if (typeof listener === 'function') {
+          listeners.delete(listener as (event: MediaQueryListEvent) => void);
+        }
+      },
+      dispatchEvent: () => false,
+    }));
+
+    try {
+      localStorage.clear();
+      setupMockApi({ user: null, healthOnline: true });
+
+      render(
+        <MemoryRouter>
+          <ThemeProvider>
+            <AuthProvider>
+              <AppShell>
+                <div>Theme Probe</div>
+              </AppShell>
+            </AuthProvider>
+          </ThemeProvider>
+        </MemoryRouter>
+      );
+
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(localStorage.getItem('codearena.theme')).toBeNull();
+
+      matchesLight = false;
+      for (const listener of listeners) {
+        listener({ matches: false, media: '(prefers-color-scheme: light)' } as MediaQueryListEvent);
+      }
+      await waitFor(() => {
+        expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      });
+      expect(localStorage.getItem('codearena.theme')).toBeNull();
+
+      // Manual toggle persists choice and locks against subsequent OS changes
+      fireEvent.click(screen.getByRole('button', { name: /switch to light theme/i }));
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+      expect(localStorage.getItem('codearena.theme')).toBe('light');
+
+      matchesLight = false;
+      for (const listener of listeners) {
+        listener({ matches: false, media: '(prefers-color-scheme: light)' } as MediaQueryListEvent);
+      }
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });

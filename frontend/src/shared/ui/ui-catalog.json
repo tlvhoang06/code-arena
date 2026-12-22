@@ -3,121 +3,147 @@
   "designTokens": {
     "surfaces": {
       "--ca-bg-app": {
-        "dark": "#0b0b0b",
-        "light": "#ffffff",
-        "usage": "Main application canvas background"
+        "dark": "#09090B",
+        "light": "#F6F7F9",
+        "usage": "Main application canvas background (60% carbon deep dark / clean mineral light)"
+      },
+      "--ca-depth": {
+        "dark": "#050506",
+        "light": "#E3E7EC",
+        "usage": "Recessed depth backdrop and 3D shadow wells"
       },
       "--ca-bg-subtle": {
-        "dark": "#121212",
-        "light": "#f5f5f5",
+        "dark": "#0D0D0F",
+        "light": "#eef0f3",
         "usage": "Header, sidebar, and toolbar background"
       },
       "--ca-bg-surface": {
-        "dark": "#171717",
-        "light": "#ffffff",
-        "usage": "Card, panel, and modal surface"
+        "dark": "#111113",
+        "light": "#FFFFFF",
+        "usage": "30% card, panel, and modal surface"
       },
       "--ca-bg-elevated": {
-        "dark": "#1f1f1f",
-        "light": "#f5f5f5",
-        "usage": "Inputs, hover states, and dropdown surfaces"
+        "dark": "#18181B",
+        "light": "#FFFFFF",
+        "usage": "Inputs, elevated overlays, and dropdown surfaces"
+      },
+      "--ca-surface-hover": {
+        "dark": "#18181B",
+        "light": "#EEF0F3",
+        "usage": "Row and subtle interactive surface hover state"
       }
     },
     "borders": {
       "--ca-border-subtle": {
-        "dark": "rgba(255,255,255,0.1)",
-        "light": "rgba(0,0,0,0.1)",
+        "dark": "rgba(255, 255, 255, 0.08)",
+        "light": "#D6DBE0",
         "usage": "Hairline dividers and subtle panel borders"
       },
       "--ca-border-muted": {
-        "dark": "rgba(255,255,255,0.18)",
-        "light": "rgba(0,0,0,0.18)",
+        "dark": "rgba(255, 255, 255, 0.14)",
+        "light": "#BFC6CE",
         "usage": "Standard card and input borders"
       },
       "--ca-border-strong": {
-        "dark": "rgba(255,255,255,0.34)",
-        "light": "rgba(0,0,0,0.34)",
+        "dark": "rgba(255, 255, 255, 0.28)",
+        "light": "#68737E",
         "usage": "Active borders, resize handles, and focus outlines"
       }
     },
     "text": {
       "--ca-text-primary": {
-        "dark": "#fafafa",
-        "light": "#0d0d0d",
+        "dark": "#F4F4F5",
+        "light": "#111317",
         "usage": "Primary headings and body copy"
       },
       "--ca-text-secondary": {
-        "dark": "#d6d6d6",
-        "light": "#2e2e2e",
+        "dark": "#B4B4BC",
+        "light": "#434B54",
         "usage": "Secondary labels and supporting text"
       },
       "--ca-text-muted": {
-        "dark": "#a3a3a3",
-        "light": "#5c5c5c",
-        "usage": "Captions, timestamps, and placeholders"
+        "dark": "#8E8E98",
+        "light": "#5A6470",
+        "usage": "Captions, timestamps, and placeholders (WCAG AA >= 4.5:1)"
       }
     },
     "brand": {
       "--ca-brand": {
-        "dark": "#c8953a",
-        "light": "#855b12",
-        "usage": "Primary brand accent and primary CTA fill"
+        "dark": "#69F591",
+        "light": "#117A37",
+        "usage": "10% Style Lab Emerald primary accent alias (--ca-accent)"
       },
       "--ca-brand-hover": {
-        "dark": "#c8953a",
-        "light": "#855b12",
+        "dark": "#83F7A4",
+        "light": "#0E662D",
         "usage": "Hover state for primary brand actions"
       },
       "--ca-brand-lip": {
-        "dark": "transparent",
-        "light": "transparent",
-        "usage": "3D bottom lip shadow for tactile buttons"
+        "dark": "#268545",
+        "light": "#0B5726",
+        "usage": "3D bottom lip shadow (--ca-accent-depth) for tactile buttons"
       },
       "--ca-brand-soft": {
-        "dark": "rgba(200,149,58,0.16)",
-        "light": "rgba(133,91,18,0.12)",
-        "usage": "Subtle brand badge or active nav tint"
+        "dark": "rgba(105, 245, 145, 0.14)",
+        "light": "rgba(17, 122, 55, 0.12)",
+        "usage": "Subtle brand badge or active nav tint (--ca-accent-soft)"
       },
       "--ca-brand-foreground": {
-        "dark": "#0b0b0b",
-        "light": "#ffffff",
-        "usage": "Foreground text on solid brand surfaces"
+        "dark": "#080A09",
+        "light": "#FFFFFF",
+        "usage": "Foreground text on solid brand surfaces (WCAG AA+)"
       }
     },
     "semantic": {
+      "--ca-diff-easy": {
+        "value": "#8FE6A9 (dark) / #117A37 (light)",
+        "usage": "Easy problem difficulty badge paired with --ca-diff-easy-bg"
+      },
+      "--ca-diff-medium": {
+        "value": "#F5CF86 (dark) / #945B00 (light)",
+        "usage": "Medium problem difficulty badge paired with --ca-diff-medium-bg"
+      },
+      "--ca-diff-hard": {
+        "value": "#FFA59E (dark) / #C92A2A (light)",
+        "usage": "Hard problem difficulty badge paired with --ca-diff-hard-bg"
+      },
       "--ca-success": {
-        "value": "#c8953a",
-        "usage": "AC verdicts and Easy difficulty"
+        "value": "#6EE294 (dark) / #117A37 (light)",
+        "usage": "AC verdicts and live availability indicators"
       },
       "--ca-warning": {
-        "value": "#d9822b",
-        "usage": "Medium difficulty, TLE verdicts, and integrity warnings"
+        "value": "#F2C45A (dark) / #945B00 (light)",
+        "usage": "TLE verdicts, draft warnings, and integrity alerts"
       },
       "--ca-danger": {
-        "value": "#f43f5e",
-        "usage": "Hard difficulty, WA/CE/RE verdicts, and forfeit/destructive actions"
+        "value": "#FF8E87 (dark) / #C92A2A (light)",
+        "usage": "WA/CE/RE verdicts and destructive actions (--ca-danger-bg)"
       },
       "--ca-info": {
-        "value": "#d6d6d6",
-        "usage": "Diamond rank, informational callouts, and connection telemetry"
+        "value": "#78B6E8 (dark) / #0B5CA8 (light)",
+        "usage": "Rank accents, informational callouts, and connection telemetry"
       },
       "--ca-purple": {
-        "value": "#b9a27c",
+        "value": "#D896FF (dark) / #7B2CBF (light)",
         "usage": "High-rank or contest badges only; never for page background gradients"
       }
     },
     "radii": {
       "--ca-radius-sm": {
-        "value": "0px",
-        "usage": "Badges, small tags, and compact controls"
+        "value": "4px",
+        "usage": "Machined badges, small tags, and compact controls"
       },
       "--ca-radius-md": {
-        "value": "0px",
+        "value": "8px",
         "usage": "Buttons, inputs, selects, and tabs"
       },
       "--ca-radius-lg": {
-        "value": "0px",
-        "usage": "Cards, panels, and dialogs"
+        "value": "12px",
+        "usage": "Cards, ModeCards, panels, and dialogs"
+      },
+      "--ca-radius-pill": {
+        "value": "9999px",
+        "usage": "Pill CTA buttons (Button variant='pill' / shape='pill')"
       }
     }
   },
@@ -140,7 +166,7 @@
     },
     {
       "id": "no-soft-rounded-corners",
-      "description": "Never use rounded-2xl or rounded-3xl on standard cards, inputs, or buttons; use sharp radii (--ca-radius-sm/md/lg)."
+      "description": "Never use arbitrary rounded-2xl or rounded-3xl on cards or inputs; use tokenized radii (--ca-radius-sm/md/lg) and reserve pill radius for Button pill variants."
     },
     {
       "id": "no-nested-bordered-cards",
@@ -171,6 +197,76 @@
         "importPath": "@/shared/assets/brand-logo.svg",
         "exportName": "brandLogoUrl",
         "usage": "CodeArena geometric emblem SVG for headers, auth screens, and brand surfaces."
+      },
+      {
+        "name": "rank-newbie",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-newbie.svg",
+        "exportName": "rankNewbieUrl",
+        "usage": "Silver rank medal SVG for Newbie tier (0-1199 ELO)."
+      },
+      {
+        "name": "rank-pupil",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-pupil.svg",
+        "exportName": "rankPupilUrl",
+        "usage": "Teal rank medal SVG for Pupil / Apprentice tier (1200-1499 ELO)."
+      },
+      {
+        "name": "rank-specialist",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-specialist.svg",
+        "exportName": "rankSpecialistUrl",
+        "usage": "Gold rank medal SVG for Specialist / Candidate tier (1500-1799 ELO)."
+      },
+      {
+        "name": "rank-expert",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-expert.svg",
+        "exportName": "rankExpertUrl",
+        "usage": "Blue rank medal SVG for Expert tier (1800-2099 ELO)."
+      },
+      {
+        "name": "rank-master",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-master.svg",
+        "exportName": "rankMasterUrl",
+        "usage": "Purple rank medal SVG for Master tier (2100-2399 ELO)."
+      },
+      {
+        "name": "rank-grandmaster",
+        "category": "rankBadge",
+        "importPath": "@/shared/assets/rank-grandmaster.svg",
+        "exportName": "rankGrandmasterUrl",
+        "usage": "Rainbow rank medal SVG for Grandmaster tier (2400+ ELO)."
+      },
+      {
+        "name": "hero-preview-mobile",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-mobile.png",
+        "exportName": "heroPreviewMobileUrl",
+        "usage": "Real mobile 390x844 screenshot of Arena Dashboard used in ArenaHeroPage preview frame."
+      },
+      {
+        "name": "hero-preview-dashboard",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-dashboard.png",
+        "exportName": "heroPreviewDashboardUrl",
+        "usage": "Real desktop 1440x900 screenshot of Arena Dashboard used in ArenaHeroPage showcases."
+      },
+      {
+        "name": "hero-preview-profile",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-profile.png",
+        "exportName": "heroPreviewProfileUrl",
+        "usage": "Real desktop 1440x900 screenshot of Profile page (heatmap & ELO chart) used in ArenaHeroPage showcases."
+      },
+      {
+        "name": "hero-preview-settings",
+        "category": "heroPreview",
+        "importPath": "@/shared/assets/hero-preview-settings.png",
+        "exportName": "heroPreviewSettingsUrl",
+        "usage": "Real desktop 1440x900 screenshot of Settings page (Mascot studio & color schemas) used in ArenaHeroPage showcases."
       }
     ]
   },
@@ -209,7 +305,8 @@
         "secondary",
         "defaultPrimarySize",
         "minPrimarySize",
-        "collapsiblePrimary"
+        "collapsiblePrimary",
+        "hideSecondary"
       ],
       "usage": "Two-pane resizable split view powered by react-resizable-panels v4 Group, Panel, and Separator."
     },
@@ -230,6 +327,26 @@
       "variants": {},
       "props": ["header", "toolbar", "content", "footer"],
       "usage": "Vertical slot layout composing header, filter toolbar, table/card content, and pagination footer."
+    },
+    {
+      "name": "MagazineLayout",
+      "importPath": "@/shared/layouts",
+      "directImportPath": "@/shared/layouts/MagazineLayout",
+      "exports": ["MagazineLayout"],
+      "variants": {},
+      "props": [
+        "headerSlot",
+        "navSlot",
+        "profileSlot",
+        "bookmarksSlot",
+        "leftRail",
+        "featuredSlot",
+        "gridSlot",
+        "mainBottomSlot",
+        "rightRail",
+        "footerSlot"
+      ],
+      "usage": "3-breakpoint fluid CSS Grid dashboard layout (>=1280px 220px/1fr/220px, 1024px-1279px 1fr/240px, <1024px 1-col) capped at 1440px with 44fr:56fr featured/grid split and center bottom Training Dojo slot."
     }
   ],
   "components": [
@@ -239,11 +356,12 @@
       "directImportPath": "@/shared/ui/Button",
       "exports": ["Button", "buttonVariants"],
       "variants": {
-        "variant": ["tactile", "primary", "secondary", "outline", "ghost", "danger"],
+        "variant": ["tactile", "primary", "pill", "secondary", "outline", "ghost", "danger"],
+        "shape": ["default", "pill"],
         "size": ["sm", "md", "lg", "icon"]
       },
-      "props": ["isLoading", "asChild", "disabled", "type"],
-      "usage": "Primary interactive action button. Reserve tactile 3D variant for primary hero/match CTAs; use primary/secondary/outline/ghost/danger for standard actions."
+      "props": ["isLoading", "asChild", "disabled", "type", "shape"],
+      "usage": "Primary interactive action button. Supports Hybrid style: Tactile_3D for primary hero/match CTAs, Pill for compact mode CTAs, and clean geometric variants for secondary/workspace controls."
     },
     {
       "name": "Card",
@@ -260,7 +378,7 @@
       "directImportPath": "@/shared/ui/Badge",
       "exports": ["Badge", "badgeVariants"],
       "variants": {
-        "tone": ["neutral", "brand", "success", "warning", "danger", "info", "purple"],
+        "tone": ["neutral", "brand", "success", "warning", "danger", "info", "purple", "easy", "medium", "hard"],
         "mono": [true, false]
       },
       "props": ["tone", "mono"],
@@ -382,10 +500,10 @@
       "exports": ["MascotSlot"],
       "variants": {
         "mood": ["idle", "waiting", "celebrate", "error", "empty"],
-        "size": ["sm", "md", "lg"]
+        "size": ["sm", "md", "lg", "xl"]
       },
-      "props": ["mood", "size", "asset"],
-      "usage": "Token-styled SVG mascot placeholder supporting 5 moods and custom @/shared/assets overrides."
+      "props": ["mood", "size", "asset", "avatarState", "avatarMood", "followPointer", "still"],
+      "usage": "Accessible mascot slot powered by the Neon Citrus Orb (open-bot-avatar) with 5 mapped moods, optional pointer gaze tracking, static SVG fallback, and custom @/shared/assets overrides."
     },
     {
       "name": "LoadingState",
@@ -409,12 +527,375 @@
     },
     {
       "name": "ErrorState",
+      "tier": "primitive",
       "importPath": "@/shared/ui",
       "directImportPath": "@/shared/ui/ErrorState",
       "exports": ["ErrorState"],
       "variants": {},
-      "props": ["title", "message", "onRetry", "mascot"],
+      "props": ["title", "message", "onRetry", "action", "mascot"],
       "usage": "DoD-required error recovery panel with MascotSlot, failure message, and optional retry handler."
+    },
+    {
+      "name": "GridBeamBackdrop",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #226 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/GridBeamBackdrop",
+      "exports": ["GridBeamBackdrop"],
+      "variants": {},
+      "props": ["cellSize", "showBeams", "showSpotlight", "children", "className"],
+      "usage": "Fluid grid backdrop with pointer emerald spotlight and orthogonal canvas light beams for Arena hero cards."
+    },
+    {
+      "name": "RoomCodeInput",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #026 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RoomCodeInput",
+      "exports": ["RoomCodeInput"],
+      "variants": {
+        "mode": ["alphanumeric", "numeric"],
+        "status": ["idle", "checking", "valid", "error"]
+      },
+      "props": ["value", "onChange", "onComplete", "length", "mode", "status", "message", "disabled", "ariaLabel"],
+      "usage": "6-character segmented code input with paste support, wave checking animation, and error shake for Private Room codes."
+    },
+    {
+      "name": "JudgeProgressBar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #083 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/JudgeProgressBar",
+      "exports": ["JudgeProgressBar"],
+      "variants": {
+        "status": ["QUEUED", "RUNNING", "COMPLETED", "SYSTEM_ERROR"]
+      },
+      "props": ["status", "verdict", "passed", "total", "title", "subtitle", "metaText", "steps", "action"],
+      "usage": "go-judge submission progress card morphing smoothly from indeterminate queue bars to determinate test-case execution."
+    },
+    {
+      "name": "RollingNumber",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #098 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RollingNumber",
+      "exports": ["RollingNumber"],
+      "variants": {
+        "size": ["sm", "md", "lg"]
+      },
+      "props": ["value", "prefix", "suffix", "delta", "deltaLabel", "size", "ariaLabel"],
+      "usage": "Odometer-style numeric display with individual rolling digit columns and signed ELO delta indicator."
+    },
+    {
+      "name": "FlipCountdownTimer",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #100 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/FlipCountdownTimer",
+      "exports": ["FlipCountdownTimer"],
+      "variants": {
+        "size": ["sm", "md"]
+      },
+      "props": [
+        "remainingSeconds",
+        "totalSeconds",
+        "urgentThresholdSeconds",
+        "criticalThresholdSeconds",
+        "label",
+        "size",
+        "running",
+        "showProgress"
+      ],
+      "usage": "Split-flap countdown timer with urgent/critical thresholds and optional remaining-ratio bar for 1v1 matches and contests."
+    },
+    {
+      "name": "MatchmakingRadar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #186 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/MatchmakingRadar",
+      "exports": ["MatchmakingRadar"],
+      "variants": {},
+      "props": [
+        "scanning",
+        "eloRating",
+        "tolerance",
+        "elapsedSeconds",
+        "statusText",
+        "candidates",
+        "onCandidateSelect",
+        "action"
+      ],
+      "usage": "Interactive matchmaking radar showing expanding ELO search tolerance and opponent lock-on signals."
+    },
+    {
+      "name": "ShapeTrailBackdrop",
+      "tier": "block",
+      "source": "Markdown Blueprint (shape-trail.md)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ShapeTrailBackdrop",
+      "exports": ["ShapeTrailBackdrop"],
+      "variants": {},
+      "props": [
+        "maxShapes",
+        "minSize",
+        "maxSize",
+        "shapeOpacity",
+        "interactive",
+        "children",
+        "className"
+      ],
+      "usage": "Interactive 48-vertex geometric canvas hero backdrop for Landing/Auth screens only; never mount inside WorkspaceShell coding or battle views."
+    },
+    {
+      "name": "MorphSubmitButton",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #438 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/MorphSubmitButton",
+      "exports": [
+        "MorphSubmitButton",
+        "MorphSubmitState",
+        "MorphSubmitButtonProps"
+      ],
+      "variants": {
+        "state": ["idle", "loading", "success", "error"]
+      },
+      "props": [
+        "state",
+        "idleLabel",
+        "loadingLabel",
+        "successLabel",
+        "errorLabel"
+      ],
+      "usage": "Morphing action button transitioning between pill CTA, loading spinner, completion checkmark, and error retry state for Auth and Practice Submit flows."
+    },
+    {
+      "name": "ModeCard",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ModeCard",
+      "exports": ["ModeCard", "type ModeCardProps", "type ModeCardStatus"],
+      "variants": {
+        "status": ["available", "upcoming", "coming_soon"]
+      },
+      "props": [
+        "eyebrow",
+        "title",
+        "description",
+        "status",
+        "statusLabel",
+        "to",
+        "ctaLabel",
+        "mobileActionLabel",
+        "icon",
+        "secondaryAction",
+        "footerSlot",
+        "artwork",
+        "watermark",
+        "infoText",
+        "dockStyle",
+        "ctaVariant",
+        "glow",
+        "glowVariant",
+        "glowColor",
+        "hoverGlowColor"
+      ],
+      "usage": "Responsive Arena game-mode card adapting across PC 4:3 Bento (right-anchored inline SVG artwork, subtle white GlowingEffect rim, backdrop-blur-md glass dock, independent (i) tooltip) and Mobile 1:1 Tile (status dot + title + clipped SVG artwork)."
+    },
+    {
+      "name": "ModeCardArtwork",
+      "tier": "primitive",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ModeCardArtwork",
+      "exports": ["ModeCardArtwork", "type ModeCardArtworkProps", "type ModeCardArtworkVariant"],
+      "variants": {
+        "variant": ["dojo", "pvp", "room", "contest"]
+      },
+      "props": ["variant", "className"],
+      "usage": "Zero-network inline geometric SVG backdrops anchored to the right half of Arena ModeCards using preserveAspectRatio='xMaxYMid slice' and unique ca-* <defs> IDs."
+    },
+    {
+      "name": "GlowingEffect",
+      "tier": "block",
+      "source": "Aceternity UI GlowingEffect (adapted)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/GlowingEffect",
+      "exports": ["GlowingEffect", "type GlowingEffectProps"],
+      "variants": {
+        "variant": ["default", "white"]
+      },
+      "props": [
+        "blur",
+        "inactiveZone",
+        "proximity",
+        "spread",
+        "variant",
+        "glow",
+        "className",
+        "disabled",
+        "movementDuration",
+        "borderWidth",
+        "alwaysVisible",
+        "restingAngle",
+        "ambientOpacity",
+        "insetBorder",
+        "glowColor",
+        "hoverGlowColor",
+        "bloom"
+      ],
+      "usage": "Pointer-tracking glowing border effect adapted to reuse framer-motion and --ca-* tokens, with optional alwaysVisible subtle white resting rim and insetBorder support for overflow-clip cards."
+    },
+    {
+      "name": "DataRow",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/DataRow",
+      "exports": ["DataRow", "type DataRowProps"],
+      "variants": {
+        "difficulty": ["EASY", "MEDIUM", "HARD"],
+        "compact": [true, false]
+      },
+      "props": [
+        "indexLabel",
+        "title",
+        "subtitle",
+        "to",
+        "difficulty",
+        "meta",
+        "bookmarked",
+        "onToggleBookmark",
+        "bookmarkAriaLabel",
+        "action",
+        "compact",
+        "as"
+      ],
+      "usage": "Flat 1px-divided problem/feed row with tabular index, difficulty badge, and bookmark action."
+    },
+    {
+      "name": "PaginationBar",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #449 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/PaginationBar",
+      "exports": ["PaginationBar", "computePaginationSlots", "type PaginationBarProps", "type PaginationSlot"],
+      "variants": {},
+      "props": ["page", "totalPages", "onPageChange", "disabled", "ariaLabel", "className"],
+      "usage": "Fixed-slot pagination bar with spring-animated active pill and vertical rolling digit transitions for paginated tables and Speed Drills."
+    },
+    {
+      "name": "AccountMenu",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #408 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/AccountMenu",
+      "exports": ["AccountMenu", "type AccountMenuProps", "type AccountMenuItem"],
+      "variants": {},
+      "props": ["displayName", "username", "rankTitle", "eloRating", "avatarUrl", "online", "items", "className"],
+      "usage": "Circular avatar button opening a spring-animated right-aligned (GitHub-style left-expanding) account menu with full keyboard navigation."
+    },
+    {
+      "name": "RankMedal",
+      "tier": "primitive",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/RankMedal",
+      "exports": ["RankMedal", "type RankMedalProps"],
+      "variants": {
+        "tier": ["newbie", "pupil", "specialist", "expert", "master", "grandmaster"]
+      },
+      "props": ["tier", "size", "decorative", "label", "className"],
+      "usage": "Renders registered rank medal SVG assets via <img> to prevent gradient ID collisions across Dashboard and Profile badges."
+    },
+    {
+      "name": "EloSegmentedRing",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/EloSegmentedRing",
+      "exports": ["EloSegmentedRing", "type EloSegmentedRingProps"],
+      "variants": {},
+      "props": ["elo", "progress", "segments", "size", "children", "className"],
+      "usage": "Open-bottom segmented ELO progress arc fixed to --ca-accent around an interactive mascot slot with a matte bottom ELO pill."
+    },
+    {
+      "name": "StreakFlameBadge",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #379 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/StreakFlameBadge",
+      "exports": ["StreakFlameBadge", "type StreakFlameBadgeProps"],
+      "variants": {
+        "active": [true, false]
+      },
+      "props": ["count", "active", "doneDays", "size", "className"],
+      "usage": "Compact 3-layer organic animated SVG streak flame with localized warm glow when active and muted static state at zero."
+    },
+    {
+      "name": "OdometerNumber",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #426 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/OdometerNumber",
+      "exports": ["OdometerNumber", "type OdometerNumberProps"],
+      "variants": {},
+      "props": ["value", "ariaLabel", "cellHeight", "suffix", "suffixClassName", "className"],
+      "usage": "Hover-retriggerable odometer digit roller with staggered spring overshoot (#426) for ELO pills and key numeric callouts."
+    },
+    {
+      "name": "ProfileUserCard",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ProfileUserCard",
+      "exports": ["ProfileUserCard", "IllustratedAvatar", "type ProfileUserCardProps", "type IllustratedAvatarProps"],
+      "variants": {},
+      "props": [
+        "displayName",
+        "username",
+        "email",
+        "avatarUrl",
+        "rankBadge",
+        "eloRating",
+        "eloDelta",
+        "winsCount",
+        "lossesCount",
+        "drawsCount",
+        "createdAtFormatted",
+        "ctaAction",
+        "className"
+      ],
+      "usage": "Tokenized split-variant profile card for the 1/4 GitHub-style left column with fixed green mesh banner, IllustratedAvatar fallback, ELO RollingNumber, and W/D/L stats."
+    },
+    {
+      "name": "ActivityHeatmap",
+      "tier": "block",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/ActivityHeatmap",
+      "exports": [
+        "HeatmapInteractionProvider",
+        "HeatmapInteractionBoundary",
+        "HeatmapChart",
+        "HeatmapXAxis",
+        "HeatmapYAxis",
+        "HeatmapCells",
+        "HeatmapTooltip",
+        "HeatmapLegend",
+        "type HeatmapChartProps",
+        "type HeatmapYAxisProps",
+        "type HeatmapCellsProps",
+        "type HeatmapTooltipProps",
+        "type HeatmapLegendProps"
+      ],
+      "variants": {},
+      "props": ["data", "inactiveOpacity", "unitLabel", "tickFilter", "lessLabel", "moreLabel", "className"],
+      "usage": "Zero-dependency Bklit-compatible 53-week calendar activity heatmap with keyboard arrow navigation, edge-clamped tooltip, and interactive legend filtering."
+    },
+    {
+      "name": "FaqAccordion",
+      "tier": "block",
+      "source": "Lucian UX/UI Prompt #044 (MIT)",
+      "importPath": "@/shared/ui",
+      "directImportPath": "@/shared/ui/FaqAccordion",
+      "exports": ["FaqAccordion", "type FaqAccordionItem", "type FaqAccordionProps"],
+      "variants": {},
+      "props": ["items", "defaultOpenIndex", "className"],
+      "usage": "Single-open FAQ accordion with lifting active panel, plus-to-minus animated toggle, smooth CSS grid height reveal, and ArrowUp/ArrowDown/Home/End keyboard navigation."
     }
   ]
 }

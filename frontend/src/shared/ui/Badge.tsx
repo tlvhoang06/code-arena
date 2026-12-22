@@ -8,12 +8,15 @@ export const badgeVariants = cva(
     variants: {
       tone: {
         neutral: 'border-border-muted bg-elevated text-ink-secondary',
-        brand: 'border-brand/30 bg-brand-soft text-brand',
-        success: 'border-success/30 bg-success/15 text-success',
-        warning: 'border-warning/30 bg-warning/15 text-warning',
-        danger: 'border-danger/30 bg-danger/15 text-danger',
-        info: 'border-info/30 bg-info/15 text-info',
-        purple: 'border-purple/30 bg-purple/15 text-purple',
+        brand: 'border-brand/30 bg-[var(--ca-accent-soft)] text-brand',
+        success: 'border-success/30 bg-[var(--ca-success-bg)] text-success',
+        warning: 'border-warning/30 bg-[var(--ca-warning-bg)] text-warning',
+        danger: 'border-danger/30 bg-[var(--ca-danger-soft)] text-danger',
+        info: 'border-info/30 bg-[var(--ca-info-bg)] text-info',
+        purple: 'border-purple/30 bg-[var(--ca-purple-bg)] text-purple',
+        easy: 'border-diff-easy/30 bg-[var(--ca-diff-easy-bg)] text-diff-easy',
+        medium: 'border-diff-medium/30 bg-[var(--ca-diff-medium-bg)] text-diff-medium',
+        hard: 'border-diff-hard/30 bg-[var(--ca-diff-hard-bg)] text-diff-hard',
       },
       mono: {
         true: 'font-mono ca-tabular tabular-nums',
@@ -31,7 +34,7 @@ export interface BadgeProps
   extends React.HTMLAttributes<HTMLSpanElement>,
     VariantProps<typeof badgeVariants> {}
 
-/** Compact semantic status badge with optional monospace tabular numeric styling. */
+/** Compact semantic status or difficulty badge with optional monospace tabular numeric styling. */
 export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
   ({ className, tone, mono, ...props }, ref) => (
     <span ref={ref} className={cn(badgeVariants({ tone, mono }), className)} {...props} />

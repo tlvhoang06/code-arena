@@ -1,0 +1,69 @@
+/*
+ * CodeArena Legacy Palette Backup (Tensor Olive v1)
+ * -------------------------------------------------
+ * Preserved verbatim prior to Phase 2 (2026-12-18).
+ * Rollback option 1 (quick runtime test): set `data-palette="legacy"` on <html>.
+ * Rollback option 2 (permanent): copy the `:root` and `html[data-theme="light"]`
+ * color values below back into `frontend/src/shared/styles/theme.css` while keeping
+ * the extended Phase 2 tokens (`--ca-surface-hover`, `--ca-diff-*`, `--ca-*-bg`).
+ */
+
+:root[data-palette="legacy-backup"] {
+  --ca-bg-app: #11140f;
+  --ca-bg-subtle: #181c16;
+  --ca-bg-surface: #21261e;
+  --ca-bg-elevated: #2d3329;
+
+  --ca-border-subtle: rgba(130, 133, 127, 0.22);
+  --ca-border-muted: rgba(130, 133, 127, 0.42);
+  --ca-border-strong: #82857f;
+
+  --ca-text-primary: #f3f5f2;
+  --ca-text-secondary: #c9ccc7;
+  --ca-text-muted: #9ea59a;
+
+  --ca-brand: #7ac943;
+  --ca-brand-hover: #8cd656;
+  --ca-brand-lip: #5ca32a;
+  --ca-brand-soft: rgba(122, 201, 67, 0.14);
+  --ca-brand-foreground: #000000;
+
+  --ca-success: #56aa78;
+  --ca-warning: #e0a518;
+  --ca-danger: #e6857f;
+  --ca-danger-foreground: #000000;
+  --ca-info: #74a8d1;
+  --ca-purple: #e267ec;
+
+  --ca-radius-sm: 2px;
+  --ca-radius-md: 4px;
+  --ca-radius-lg: 6px;
+}
+
+html[data-theme="light"][data-palette="legacy-backup"] {
+  --ca-bg-app: #f3f5f1;
+  --ca-bg-subtle: #e9ede6;
+  --ca-bg-surface: #ffffff;
+  --ca-bg-elevated: #f7f9f5;
+
+  --ca-border-subtle: rgba(17, 20, 15, 0.10);
+  --ca-border-muted: rgba(17, 20, 15, 0.20);
+  --ca-border-strong: #5e5e5e;
+
+  --ca-text-primary: #11140f;
+  --ca-text-secondary: #4a5047;
+  --ca-text-muted: #5c6359;
+
+  --ca-brand: #367212;
+  --ca-brand-hover: #2d600e;
+  --ca-brand-lip: #234b0a;
+  --ca-brand-soft: rgba(54, 114, 18, 0.12);
+  --ca-brand-foreground: #ffffff;
+
+  --ca-success: #078239;
+  --ca-warning: #946200;
+  --ca-danger: #ca4139;
+  --ca-danger-foreground: #ffffff;
+  --ca-info: #005396;
+  --ca-purple: #8b2fc9;
+}

@@ -1,19 +1,26 @@
 import * as React from 'react';
 import { cn } from '@/shared/lib/cn';
 
+export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
+  /** Accessible table caption rendered visually hidden (`sr-only`) for screen readers. */
+  caption?: string;
+}
+
 /** Responsive data table wrapped in an `overflow-x-auto` surface container. */
-export const Table = React.forwardRef<
-  HTMLTableElement,
-  React.TableHTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="w-full overflow-x-auto rounded-lg border border-border-subtle bg-surface">
-    <table
-      ref={ref}
-      className={cn('w-full caption-bottom text-sm text-ink-primary', className)}
-      {...props}
-    />
-  </div>
-));
+export const Table = React.forwardRef<HTMLTableElement, TableProps>(
+  ({ className, caption, children, ...props }, ref) => (
+    <div className="w-full overflow-x-auto overscroll-x-contain rounded-lg border border-border-subtle bg-surface">
+      <table
+        ref={ref}
+        className={cn('w-full caption-bottom text-sm text-ink-primary', className)}
+        {...props}
+      >
+        {caption ? <caption className="sr-only">{caption}</caption> : null}
+        {children}
+      </table>
+    </div>
+  )
+);
 Table.displayName = 'Table';
 
 /** Table `<thead>` header section. */
@@ -57,13 +64,14 @@ export const TableRow = React.forwardRef<
 ));
 TableRow.displayName = 'TableRow';
 
-/** Table `<th>` column heading cell. */
+/** Table `<th>` column heading cell (defaults to `scope="col"`). */
 export const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
->(({ className, ...props }, ref) => (
+>(({ className, scope = 'col', ...props }, ref) => (
   <th
     ref={ref}
+    scope={scope}
     className={cn(
       'h-10 px-4 text-left align-middle font-medium text-ink-muted [&:has([role=checkbox])]:pr-0',
       className

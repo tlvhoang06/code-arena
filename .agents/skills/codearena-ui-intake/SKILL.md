@@ -19,6 +19,7 @@ Standardized 5-step intake pipeline for onboarding Figma designs, community comp
    - Export the asset from `frontend/src/shared/assets/index.ts`, register its entry in `assets.registeredAssets` inside `frontend/src/shared/ui/ui-catalog.json` (so `ui-catalog.test.ts` checks disk integrity), and wire/preview it in `UiKitShowcasePage.tsx` (`/dev/ui-kit`) or `MascotSlot.tsx` when applicable.
 3. **External UI Snippets / Prototypes (`21st.dev`, `Magic UI`, `React Bits`, `CodeArena_Clean.html`):** Extract only the requested component or layout block, strip inline hex colors/gradients/emojis, and adapt it to CodeArena's tokens.
 4. **Screenshot / Verbal Spec:** Clarify placement (`shared/ui/`, `shared/layouts/`, or feature-specific), compose with existing primitives first, and only add shared primitives when reusable across screens.
+5. **Markdown UI Blueprints (`*.md` specs, e.g. `docs/personal/blueprints/*.md`):** Read the full visual, geometric, physics, and lifecycle spec from the `.md` file; strip any external image URLs, external webfonts, or heavy runtime animation libs (e.g. GSAP) in favor of pure CSS transitions or native `requestAnimationFrame`; map palettes/fonts to CodeArena `--ca-*` tokens (`Inter` / `JetBrains Mono`); wrap as a reusable fluid React block (`children` slot + configurable props); and follow `ux-math-ergonomics` placement constraints (never mount 60fps cursor canvases inside active `WorkspaceShell` coding/battle views).
 
 ## Mandatory 5-Step Intake Pipeline
 
@@ -36,6 +37,7 @@ Normalize the candidate against CodeArena's engineering and design standards:
 - **Token Replacement (`--ca-*`):** Strip every hardcoded hex/rgb color, arbitrary shadow, or soft `rounded-2xl`/`rounded-3xl` radius. Map all surfaces, borders, text, brand, semantic colors, and sharp radii (`--ca-radius-sm/md/lg`) to CodeArena's `--ca-*` tokens and `cn()` from `@/shared/lib/cn`.
 - **Icons & Assets:** Replace OS emojis or ad-hoc icon packs with `lucide-react` or `@/shared/assets`.
 - **Accessibility & Motion:** Verify keyboard navigation, focus-visible rings, ARIA roles/labels, and `prefers-reduced-motion: reduce` support.
+- **Zero External Network & Supply-Chain Hygiene:** Strip every external `http://`/`https://` URL, CDN `<link>`/`@import`, tracking pixel, `<script>`, or `fetch()` call from incoming snippets/SVGs. Keep every asset and component 100% self-contained locally (verified by `ui-catalog.test.ts`). Preserve required one-line MIT attribution comments (e.g., Lucian UX/UI Prompt `#ID`) when porting MIT snippets.
 - **Dependency Hygiene:** Reject heavy or redundant third-party runtime dependencies when existing `lucide-react`, Radix primitives, `class-variance-authority`, `clsx`, `tailwind-merge`, or CSS can do the job cleanly.
 
 ### Step 3: Place Normalized Artifact & Add Vitest Coverage
@@ -45,7 +47,7 @@ Normalize the candidate against CodeArena's engineering and design standards:
 
 ### Step 4: Register in `ui-catalog.json`, Preview in `/dev/ui-kit` & Verify
 - Update `frontend/src/shared/ui/ui-catalog.json`:
-  - `components` for `shared/ui/*.tsx`
+  - `components` for `shared/ui/*.tsx` (optionally tag `"tier": "primitive"` or `"tier": "block"` and `"source"` for ported blocks)
   - `layouts` for `shared/layouts/*.tsx`
   - `assets.registeredAssets` for `shared/assets/*`
 - Add or confirm a live preview in `frontend/src/core/dev/UiKitShowcasePage.tsx` (`/dev/ui-kit`) when appropriate so non-coders can inspect Dark/Light mode immediately.

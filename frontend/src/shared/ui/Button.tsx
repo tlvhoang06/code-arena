@@ -6,12 +6,9 @@ import { cn } from '@/shared/lib/cn';
 
 export const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-mono font-medium uppercase tracking-[0.08em] select-none touch-manipulation',
+    'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none touch-manipulation',
     'transition-[transform,box-shadow,background-color,border-color,color,opacity] duration-150',
-    // Buttons never change colour: hover, press, focus and "current" draw an outline.
-    'outline-offset-2 outline-ink-primary hover:outline-1 focus-visible:outline-2 active:outline-2',
-    'aria-[current=page]:font-bold aria-[current=page]:outline-2 aria-pressed:outline-2',
-    'disabled:aria-busy:opacity-100',
+    'outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ca-bg-app)]',
     'disabled:pointer-events-none disabled:opacity-50 aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-50',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ].join(' '),
@@ -19,22 +16,36 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         tactile:
-          'bg-brand text-brand-foreground border border-brand shadow-[0_4px_0_0_var(--ca-brand-lip)] active:shadow-none disabled:shadow-none aria-[disabled=true]:shadow-none',
-        primary: 'bg-brand text-brand-foreground border border-brand',
-        secondary: 'bg-transparent text-ink-primary border border-border-strong',
-        outline: 'bg-transparent text-ink-primary border border-border-strong',
-        ghost: 'bg-transparent text-ink-primary border border-transparent',
-        danger: 'bg-danger text-white border border-danger',
+          'bg-brand text-brand-foreground hover:bg-brand-hover shadow-[0_4px_0_0_var(--ca-brand-lip)] active:translate-y-[3px] active:shadow-none disabled:shadow-none aria-[disabled=true]:shadow-none',
+        primary: 'bg-brand text-brand-foreground hover:bg-brand-hover',
+        pill: 'rounded-full bg-brand text-brand-foreground hover:bg-brand-hover',
+        secondary:
+          'bg-elevated text-ink-primary border border-border-muted hover:bg-surface-hover hover:border-border-strong',
+        outline:
+          'bg-transparent text-ink-primary border border-border-muted hover:bg-surface-hover hover:border-border-strong',
+        ghost: 'bg-transparent text-ink-secondary hover:bg-surface-hover hover:text-ink-primary',
+        danger: 'bg-[var(--ca-danger-bg)] text-[var(--ca-danger-foreground)] hover:opacity-90',
+      },
+      shape: {
+        default: 'rounded-md',
+        pill: 'rounded-full',
       },
       size: {
         sm: 'h-8 px-3 text-xs [&_svg]:size-3.5',
         md: 'h-9 px-4 text-sm [&_svg]:size-4',
         lg: 'h-11 px-5 text-base [&_svg]:size-4',
-        icon: 'size-9 [&_svg]:size-4',
+        icon: 'size-9 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 [&_svg]:size-4',
       },
     },
+    compoundVariants: [
+      {
+        variant: 'pill',
+        class: 'rounded-full',
+      },
+    ],
     defaultVariants: {
       variant: 'primary',
+      shape: 'default',
       size: 'md',
     },
   }
@@ -47,12 +58,13 @@ export interface ButtonProps
   asChild?: boolean;
 }
 
-/** Tactile and standard action button supporting loading state and Radix Slot composition. */
+/** Tactile, pill, and standard action button supporting loading state and Radix Slot composition. */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
       className,
       variant,
+      shape,
       size,
       isLoading = false,
       asChild = false,
@@ -65,7 +77,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const isDisabled = Boolean(disabled || isLoading);
-    const classes = cn(buttonVariants({ variant, size }), className);
+    const classes = cn(buttonVariants({ variant, shape, size }), className);
 
     if (asChild) {
       const { onClickCapture, onKeyDownCapture, tabIndex, ...slotProps } = props;

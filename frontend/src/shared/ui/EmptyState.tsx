@@ -26,7 +26,7 @@ export function EmptyState({
       )}
       {...props}
     >
-      {mascot ?? <MascotSlot mood="empty" size="md" />}
+      {mascot === undefined ? <MascotSlot mood="empty" size="md" /> : mascot}
       <div className="flex flex-col gap-1">
         <h3 className="text-base font-semibold text-ink-primary text-balance">{title}</h3>
         {description ? (
