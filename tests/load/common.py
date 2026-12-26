@@ -113,14 +113,25 @@ def parse_time(value):
     value = value.replace("Z", "+00:00")
     if "." in value:
         head, rest = value.split(".", 1)
-        digits = "".join(ch for ch in rest if ch.isdigit())
-        value = f"{head}.{(digits + '000000')[:6]}{rest[len(digits):]}"
+        offset = rest.lstrip("0123456789")  # only the digits right after the dot are the fraction
+        fraction = rest[:len(rest) - len(offset)]
+        value = f"{head}.{(fraction + '000000')[:6]}{offset}"
     return datetime.fromisoformat(value)
 
 
 def iso(moment):
     """datetime → the ISO-8601 UTC form the API accepts."""
     return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def poll(fetch, done, timeout=30, interval=0.25):
+    """Calls fetch() until done(value) or the timeout; returns the last value, for the caller to check."""
+    deadline = time.monotonic() + timeout
+    while True:
+        value = fetch()
+        if done(value) or time.monotonic() > deadline:
+            return value
+        time.sleep(interval)
 
 
 def percentile(values, p):
