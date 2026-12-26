@@ -75,6 +75,45 @@ function setupMockApi(options: { user?: AuthUser | null; healthOnline?: boolean 
       };
     }
 
+    if (url === '/matches/1' && user) {
+      return {
+        data: {
+          id: 1,
+          mode: 'SOLO_RANKED',
+          isRanked: true,
+          status: 'IN_PROGRESS',
+          playerA: {
+            id: user.id,
+            displayName: user.displayName,
+            eloRating: user.eloRating,
+            eloBefore: user.eloRating,
+            isReady: true,
+          },
+          playerB: {
+            id: 99,
+            displayName: 'Opponent Bot',
+            eloRating: 1520,
+            eloBefore: 1520,
+            isReady: true,
+          },
+          problemId: 1,
+          privateRoomId: null,
+          winnerId: null,
+          outcome: null,
+          eloApplied: false,
+          durationSeconds: 1800,
+          readyDeadlineAt: null,
+          startedAt: new Date().toISOString(),
+          endedAt: null,
+          createdAt: new Date().toISOString(),
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      };
+    }
+
     return {
       data: {},
       status: 200,
@@ -300,10 +339,10 @@ describe('App routing & shell integration', () => {
     });
   });
 
-  it('renders unified ArenaPreview across preview routes (/rooms, /leaderboard, /matches/:id) with zero dead-end links', async () => {
+  it('renders unified ArenaPreview across preview routes (/rooms, /leaderboard) with zero dead-end links', async () => {
     setupMockApi({ user: makeUser('CODER') });
 
-    for (const route of ['/rooms', '/leaderboard', '/matches/1'] as const) {
+    for (const route of ['/rooms', '/leaderboard'] as const) {
       const view = render(
         <MemoryRouter initialEntries={[route]}>
           <AppContent />
