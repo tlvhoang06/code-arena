@@ -272,8 +272,8 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(screen.queryByText(/Acceptance/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Training Dojo — Speed Drills/i })).toBeInTheDocument();
     expect(await screen.findAllByText('Two Sum')).not.toHaveLength(0);
-    expect(screen.getAllByText('Đang mở')).toHaveLength(2);
-    expect(screen.getAllByText('Đang hoàn thiện')).toHaveLength(2);
+    expect(screen.getAllByText('Đang mở')).toHaveLength(3);
+    expect(screen.getAllByText('Đang hoàn thiện')).toHaveLength(1);
 
     const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
     expect(modesGrid.className).toContain('grid-cols-2');

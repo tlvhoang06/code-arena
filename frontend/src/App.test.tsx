@@ -339,27 +339,39 @@ describe('App routing & shell integration', () => {
     });
   });
 
-  it('renders unified ArenaPreview across preview routes (/rooms, /leaderboard) with zero dead-end links', async () => {
+  it('renders PrivateRoomHubPage on /rooms and ArenaPreview on /leaderboard inside AppShell', async () => {
     setupMockApi({ user: makeUser('CODER') });
 
-    for (const route of ['/rooms', '/leaderboard'] as const) {
-      const view = render(
-        <MemoryRouter initialEntries={[route]}>
-          <AppContent />
-        </MemoryRouter>
-      );
+    const roomsView = render(
+      <MemoryRouter initialEntries={['/rooms']}>
+        <AppContent />
+      </MemoryRouter>
+    );
 
-      expect(await screen.findByTestId('arena-preview')).toBeInTheDocument();
-      expect(screen.getAllByText('Đang hoàn thiện').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByLabelText(/CodeArena mascot waiting/i)).toBeInTheDocument();
-      expect(screen.getAllByTestId('arena-preview-wireframe').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByRole('link', { name: /về practice dojo/i })).toHaveAttribute(
-        'href',
-        '/practice'
-      );
-      expect(screen.getAllByRole('link', { name: /về dashboard/i })[0]).toHaveAttribute('href', '/');
-      view.unmount();
-    }
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Phòng riêng/i })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('appshell-container')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Tạo phòng đấu/i })).toBeInTheDocument();
+    expect(screen.getByLabelText('Mã phòng 6 ký tự')).toBeInTheDocument();
+    roomsView.unmount();
+
+    const leaderboardView = render(
+      <MemoryRouter initialEntries={['/leaderboard']}>
+        <AppContent />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByTestId('arena-preview')).toBeInTheDocument();
+    expect(screen.getAllByText('Đang hoàn thiện').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText(/CodeArena mascot waiting/i)).toBeInTheDocument();
+    expect(screen.getAllByTestId('arena-preview-wireframe').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /về practice dojo/i })).toHaveAttribute(
+      'href',
+      '/practice'
+    );
+    expect(screen.getAllByRole('link', { name: /về dashboard/i })[0]).toHaveAttribute('href', '/');
+    leaderboardView.unmount();
   });
 
   it('renders /dev/ui-kit in dev mode showcasing primitives and MascotSlot moods', async () => {
