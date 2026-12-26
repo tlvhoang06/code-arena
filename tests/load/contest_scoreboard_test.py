@@ -30,6 +30,8 @@ SOLUTIONS = common.ROOT / "tests/load/solutions"
 PENALIZED = {"WRONG_ANSWER", "TIME_LIMIT_EXCEEDED", "MEMORY_LIMIT_EXCEEDED", "RUNTIME_ERROR",
              "OUTPUT_LIMIT_EXCEEDED"}
 PENALTY_PER_REJECTION = 20
+# The status sweep and the scoring run in the background: poll for their effect instead of guessing a delay.
+SETTLE_TIMEOUT_SECONDS = 30
 
 # Per user: the solutions they submit, one after the other, each judged before the next.
 PLANS = {
@@ -76,14 +78,13 @@ def expected_board(contest, problems, users, submissions):
     return rows
 
 
-def compare(report, label, api, contest_id, expected):
-    _, page = api.call("GET", f"/api/contests/{contest_id}/leaderboard?page=0&size=100")
-    actual = page["content"]
-    report.check(f"{label}: {len(expected)} participants on the board", page["totalElements"] == len(expected),
-                 f"totalElements {page['totalElements']}")
+def differences(expected, page):
+    """What differs between the expected rows and a leaderboard page; empty when they match."""
     fields = ("rank", "userId", "totalScore", "penaltyMinutes", "solvedCount")
     mismatches = []
-    for want, got in zip(expected, actual):
+    if len(page["content"]) != len(expected):
+        mismatches.append(f"expected {len(expected)} rows, got {len(page['content'])}")
+    for want, got in zip(expected, page["content"]):
         for field in fields:
             if want[field] != got[field]:
                 mismatches.append(f"rank {want['rank']} {field}: expected {want[field]}, got {got[field]}")
@@ -91,6 +92,15 @@ def compare(report, label, api, contest_id, expected):
         got_last = got["lastAcceptedAt"] and common.parse_time(got["lastAcceptedAt"])
         if want_last != got_last:
             mismatches.append(f"rank {want['rank']} lastAcceptedAt: expected {want_last}, got {got_last}")
+    return mismatches
+
+
+def compare(report, label, api, contest_id, expected):
+    page = common.poll(lambda: api.call("GET", f"/api/contests/{contest_id}/leaderboard?page=0&size=100")[1],
+                       lambda board: not differences(expected, board), SETTLE_TIMEOUT_SECONDS)
+    mismatches = differences(expected, page)
+    report.check(f"{label}: {len(expected)} participants on the board", page["totalElements"] == len(expected),
+                 f"totalElements {page['totalElements']}")
     report.check(f"{label}: every row matches the independent recomputation", not mismatches,
                  "; ".join(mismatches[:4]) or "rank, score, penalty, solved, last AC")
     for row in expected:
@@ -106,6 +116,11 @@ def wait_until(moment):
 
 def status_of(api, contest_id):
     return api.call("GET", f"/api/contests/{contest_id}")[1]["status"]
+
+
+def wait_status(api, contest_id, wanted):
+    """The contest status once it is `wanted`, or the last one seen when the timeout runs out."""
+    return common.poll(lambda: status_of(api, contest_id), lambda status: status == wanted, SETTLE_TIMEOUT_SECONDS)
 
 
 def run(base_url, lead=15, duration=75):
@@ -148,8 +163,9 @@ def run(base_url, lead=15, duration=75):
                                                               "sourceCode": source("sum_ac"),
                                                               "contestId": contest_id}) == 400)
 
-    wait_until(start + timedelta(seconds=1))
-    report.check("after the start: status ACTIVE", status_of(first, contest_id) == "ACTIVE")
+    wait_until(start)
+    status = wait_status(first, contest_id, "ACTIVE")
+    report.check("after the start: status ACTIVE", status == "ACTIVE", status)
     report.check("unregistered user: refused with 403",
                  outsider.status_of("POST", "/api/submissions", {"problemId": problem_a, "language": "PYTHON3",
                                                                  "sourceCode": source("sum_ac"),
@@ -170,21 +186,20 @@ def run(base_url, lead=15, duration=75):
     submissions = [detail for result in results if not isinstance(result, Exception) for detail in result]
     users = {user_id: username for _, user_id, username in players.values()}
 
-    time.sleep(1)  # scoring runs right after the verdict is stored
     compare(report, "during the contest", first, contest_id, expected_board(contest, problems, users, submissions))
 
     # Made just before the end: must count, even if judged after it.
     late_api = players["never_solves"][0]
     wait_until(end - timedelta(seconds=2))
     late = late_api.submit(problem_a, "PYTHON3", source("sum_ac"), contest_id)
-    wait_until(end + timedelta(seconds=2))
     submissions.append(late_api.wait_judged(late["id"]))
-    report.check("after the end: status CLOSED", status_of(first, contest_id) == "CLOSED")
+    wait_until(end)
+    status = wait_status(first, contest_id, "CLOSED")
+    report.check("after the end: status CLOSED", status == "CLOSED", status)
     report.check("after the end: submitting is refused with 400",
                  first.status_of("POST", "/api/submissions", {"problemId": problem_b, "language": "PYTHON3",
                                                               "sourceCode": source("palindrome_ac"),
                                                               "contestId": contest_id}) == 400)
-    time.sleep(1)
     compare(report, "after the end (last-second AC counted)", first, contest_id,
             expected_board(contest, problems, users, submissions))
     return report
