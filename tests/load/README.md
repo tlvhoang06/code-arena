@@ -32,7 +32,15 @@ Tùy chọn:
 - Đổi mức đồng thời: `--levels 10,25,50,100`.
 - Đổi ngôn ngữ của bộ tải: `--languages PYTHON3,CPP17`.
 
-Lần chạy riêng lẻ được ghi ra file riêng, không ghi đè kết quả đầy đủ.
+Tên bộ hoặc mức đồng thời không hợp lệ thì script báo lỗi và dừng ngay (exit 2).
+
+Lần chạy riêng lẻ được ghi ra file riêng có tên bộ, ngôn ngữ và mức đồng thời (ví dụ `...-load-python3-75-100.md`). Nếu file đó đã có trong ngày, tên được thêm giờ chạy nên không ghi đè. Lần chạy đầy đủ mặc định thì ghi đè file cùng ngày.
+
+Kiểm tra nhanh các hàm dùng chung (không cần Docker):
+
+```bash
+python3 -m unittest discover -s tests/load -p "test_*.py"
+```
 
 Mỗi bộ cũng chạy được trên backend đang chạy sẵn:
 

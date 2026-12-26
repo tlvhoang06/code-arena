@@ -37,10 +37,59 @@ SUITES = {
     "tc06": lambda url, args: tc06_judge_outage.run(url),
 }
 
+DEFAULT_LEVELS = (10, 25, 50)
+DEFAULT_LANGUAGES = ("PYTHON3",)
+
+
+def parse_suites(text):
+    """"load, sandbox" → the suites in running order; an unknown or missing name is an error, not a skip."""
+    names = [name.strip() for name in text.split(",") if name.strip()]
+    unknown = [name for name in names if name not in SUITES]
+    if unknown or not names:
+        raise argparse.ArgumentTypeError(
+            f"unknown suite {', '.join(map(repr, unknown)) or repr(text)}; choose from {', '.join(SUITES)}")
+    return [name for name in SUITES if name in names]
+
+
+def parse_levels(text):
+    try:
+        levels = tuple(int(level) for level in text.split(","))
+    except ValueError:
+        levels = ()
+    if not levels or min(levels) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a comma-separated list of positive numbers")
+    return levels
+
+
+def parse_languages(text):
+    return tuple(name.strip().upper() for name in text.split(",") if name.strip()) or DEFAULT_LANGUAGES
+
+
+def results_suffix(suites, levels, languages):
+    """Empty for the full default run; otherwise names what was run, so it gets a file of its own."""
+    full = suites == list(SUITES)
+    if full and levels == DEFAULT_LEVELS and languages == DEFAULT_LANGUAGES:
+        return ""
+    parts = ["all"] if full else list(suites)
+    if "load" in suites:
+        parts += [language.lower() for language in languages]
+        if levels != DEFAULT_LEVELS:
+            parts += [str(level) for level in levels]
+    return "-" + "-".join(parts)
+
+
+def results_path(directory, started, suffix):
+    """The full run replaces the one of the same day; a partial run never overwrites an earlier file."""
+    name = f"{started:%Y-%m-%d}-{platform.system().lower()}{suffix}"
+    path = directory / f"{name}.md"
+    if suffix and path.exists():
+        path = directory / f"{name}-{started:%H%M%S}.md"
+    return path
+
 
 def write_results(reports, started, suffix):
     RESULTS.mkdir(exist_ok=True)
-    path = RESULTS / f"{started:%Y-%m-%d}-{platform.system().lower()}{suffix}.md"
+    path = results_path(RESULTS, started, suffix)
     checks = sum(len(r.checks) for r in reports)
     failed = sum(r.failed for r in reports)
     header = [
@@ -58,13 +107,12 @@ def write_results(reports, started, suffix):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--only", default=",".join(SUITES), help="comma-separated suites")
-    parser.add_argument("--levels", default="10,25,50", help="concurrency levels of the load suite")
-    parser.add_argument("--languages", default="PYTHON3", help="languages of the load suite")
+    parser.add_argument("--only", type=parse_suites, default=",".join(SUITES), help="comma-separated suites")
+    parser.add_argument("--levels", type=parse_levels, default=DEFAULT_LEVELS,
+                        help="concurrency levels of the load suite")
+    parser.add_argument("--languages", type=parse_languages, default=DEFAULT_LANGUAGES,
+                        help="languages of the load suite")
     args = parser.parse_args()
-    args.levels = tuple(int(x) for x in args.levels.split(","))
-    args.languages = tuple(args.languages.split(","))
-    chosen = [name for name in SUITES if name in args.only.split(",")]
 
     if not common.reachable(f"{GO_JUDGE_URL}/version"):
         raise SystemExit(f"go-judge is not reachable at {GO_JUDGE_URL}. Run: docker compose up -d")
@@ -77,7 +125,7 @@ def main():
     reports = []
     try:
         with common.Backend(jar, PORT, database, GO_JUDGE_URL) as backend:
-            for name in chosen:
+            for name in args.only:
                 try:
                     reports.append(SUITES[name](backend.base_url, args))
                 except Exception as error:  # noqa: BLE001 — one broken suite must not hide the others
@@ -86,10 +134,7 @@ def main():
                     reports.append(report)
     finally:
         common.psql(f"DROP DATABASE IF EXISTS {database} WITH (FORCE)")
-    # A partial run (--only, other languages) gets its own file instead of overwriting the full one.
-    suffix = "" if chosen == list(SUITES) and args.languages == ("PYTHON3",) else \
-        "-" + "-".join(chosen + [lang.lower() for lang in args.languages if "load" in chosen])
-    path = write_results(reports, started, suffix)
+    path = write_results(reports, started, results_suffix(args.only, args.levels, args.languages))
     failed = sum(r.failed for r in reports)
     total = sum(len(r.checks) for r in reports)
     print(f"\n{total - failed}/{total} checks passed — written to {path.relative_to(common.ROOT)}")
