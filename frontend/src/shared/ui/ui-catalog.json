@@ -445,7 +445,7 @@
         "DialogDescription"
       ],
       "variants": {},
-      "props": ["open", "defaultOpen", "onOpenChange"],
+      "props": ["open", "defaultOpen", "onOpenChange", "hideCloseButton"],
       "usage": "Modal dialog with focus trap, overscroll containment, thin dark scrollbar, and required DialogTitle."
     },
     {
@@ -685,6 +685,8 @@
         "status",
         "statusLabel",
         "to",
+        "onAction",
+        "disabled",
         "ctaLabel",
         "mobileActionLabel",
         "icon",

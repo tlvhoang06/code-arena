@@ -15,7 +15,9 @@ export interface ModeCardProps {
   description?: string;
   status: ModeCardStatus;
   statusLabel?: string;
-  to: string;
+  to?: string;
+  onAction?: () => void;
+  disabled?: boolean;
   ctaLabel: string;
   mobileActionLabel?: string;
   icon?: ReactNode;
@@ -59,6 +61,8 @@ export function ModeCard({
   status,
   statusLabel,
   to,
+  onAction,
+  disabled = false,
   ctaLabel,
   mobileActionLabel,
   icon,
@@ -86,7 +90,7 @@ export function ModeCard({
     <article
       className={cn(
         'group relative h-full min-w-0 aspect-square rounded-lg border text-ink-primary shadow-[var(--ca-shadow-card)] motion-safe:transition-[border-color,transform,box-shadow] motion-safe:duration-200 motion-safe:hover:-translate-y-px sm:aspect-auto sm:min-h-[164px]',
-        'has-[a.ca-card-link:focus-visible]:ring-2 has-[a.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[a.ca-card-link:focus-visible]:ring-offset-2 has-[a.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
+        'has-[.ca-card-link:focus-visible]:ring-2 has-[.ca-card-link:focus-visible]:ring-[var(--ca-focus-ring)] has-[.ca-card-link:focus-visible]:ring-offset-2 has-[.ca-card-link:focus-visible]:ring-offset-[var(--ca-bg-app)]',
         isAvailable
           ? 'border-mode-card-border bg-mode-card'
           : 'border-mode-card-border bg-mode-card hover:border-mode-card-border-hover',
@@ -204,12 +208,23 @@ export function ModeCard({
           </div>
 
           <h2 className="max-w-[78%] text-sm font-semibold leading-snug tracking-tight text-ink-primary sm:max-w-[72%] sm:text-[15px]">
-            <Link
-              to={to}
-              className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary"
-            >
-              {title}
-            </Link>
+            {onAction ? (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={onAction}
+                className="ca-card-link cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {title}
+              </button>
+            ) : (
+              <Link
+                to={to ?? '/'}
+                className="ca-card-link outline-none after:absolute after:inset-0 after:content-[''] hover:text-ink-primary"
+              >
+                {title}
+              </Link>
+            )}
           </h2>
           {description ? (
             <p className="hidden max-w-[78%] text-xs leading-relaxed text-ink-muted sm:line-clamp-1 sm:block">
@@ -236,31 +251,67 @@ export function ModeCard({
         {footerSlot ? (
           <div className="min-w-0 flex-1">{footerSlot}</div>
         ) : dockStyle === 'link' ? (
-          <Link
-            to={to}
-            onClick={(event) => event.stopPropagation()}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
-          >
-            <span className="truncate">{ctaLabel}</span>
-            <ArrowRight
-              className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </Link>
+          onAction ? (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={(event) => {
+                event.stopPropagation();
+                onAction();
+              }}
+              className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-sm text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="truncate">{ctaLabel}</span>
+              <ArrowRight
+                className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <Link
+              to={to ?? '/'}
+              onClick={(event) => event.stopPropagation()}
+              className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-focus-ring)]"
+            >
+              <span className="truncate">{ctaLabel}</span>
+              <ArrowRight
+                className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          )
         ) : (
           <div className="flex min-w-0 items-center gap-2">
-            <Button
-              asChild
-              variant={resolvedCtaVariant}
-              shape={resolvedCtaVariant === 'pill' ? 'pill' : 'default'}
-              size="sm"
-              className="max-w-full"
-            >
-              <Link to={to} onClick={(event) => event.stopPropagation()}>
+            {onAction ? (
+              <Button
+                type="button"
+                variant={resolvedCtaVariant}
+                shape={resolvedCtaVariant === 'pill' ? 'pill' : 'default'}
+                size="sm"
+                disabled={disabled}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onAction();
+                }}
+                className="max-w-full"
+              >
                 <span>{ctaLabel}</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-              </Link>
-            </Button>
+              </Button>
+            ) : (
+              <Button
+                asChild
+                variant={resolvedCtaVariant}
+                shape={resolvedCtaVariant === 'pill' ? 'pill' : 'default'}
+                size="sm"
+                className="max-w-full"
+              >
+                <Link to={to ?? '/'} onClick={(event) => event.stopPropagation()}>
+                  <span>{ctaLabel}</span>
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
             {secondaryAction}
           </div>
         )}

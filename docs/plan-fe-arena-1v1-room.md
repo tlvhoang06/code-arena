@@ -1,0 +1,107 @@
+# Kế hoạch & Bộ nhớ nhánh Frontend: `feature/fe-arena-1v1-room`
+
+> **Nhánh làm việc:** `feature/fe-arena-1v1-room` (tách từ `main` @ `1e6e4ae`)  
+> **Phạm vi gộp chung (3 task FE, triển khai tuần tự từng tab):**
+> 1. **Tab 1:** Sảnh Arena Cockpit & Match Found Modal (Ready Check 15s)
+> 2. **Tab 2:** Phòng đấu 1vs1 Realtime & Màn hình kết quả ELO
+> 3. **Tab 3:** Giao diện Phòng riêng (Private Room Lobby)  
+> **Tài liệu đối soát BE đi kèm:** [backend-match-integration-gaps.md](./backend-match-integration-gaps.md)  
+> **Phân vùng sở hữu (`docs/git-workflow.md`):** Chỉ sửa/tạo file trong `docs/`, `frontend/src/core/`, `frontend/src/shared/` (chỉ khi cần thiết & phải cập nhật `ui-catalog.json`), `frontend/src/features/arena/`, `frontend/src/features/private-room/`. **Không đụng** `backend/`, `frontend/src/features/turn-based/`, `frontend/src/features/contest/`, `frontend/src/features/admin/`, `frontend/package.json`.
+
+---
+
+## 1. Bảng theo dõi tiến độ (Living Status Table)
+
+> Cập nhật bảng này sau mỗi Phase hoàn tất để giữ bối cảnh xuyên suốt nhiều phiên làm việc.
+
+| Phase | Hạng mục | Trạng thái | File chính đã chạm | Kiểm thử / Visual QA | Ghi chú |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| **Phase 0** | Tạo nhánh + Tài liệu BE gaps + Living Plan | `[x]` Done | `docs/backend-match-integration-gaps.md`, `docs/plan-fe-arena-1v1-room.md` | `git status` sạch | Đã tách từ `main` @ `1e6e4ae` |
+| **Phase 1** | Hạ tầng Realtime STOMP/Polling & Server Clock | `[x]` Done | `core/realtime/stompClient.ts`, `useServerClock.ts`, `index.ts`, `stompClient.test.ts` | PASS (`4/4` unit tests) | Chuẩn envelope §1.7/§9 + auto fallback REST polling |
+| **Phase 2** | Tab 1 — Arena Cockpit & Match Found 15s | `[x]` Done | `shared/ui/ModeCard.tsx`, `Dialog.tsx`, `FlipCountdownTimer.tsx`, `ui-catalog.json`, `arena/matchmakingApi.ts`, `useMatchmaking.ts`, `MatchmakingQueueModal.tsx`, `MatchFoundDialog.tsx`, `ArenaDashboardPage.tsx`, `matchmaking.test.tsx`, `ArenaLandingPage.test.tsx` | PASS + Browser QA (`1440×900` Dark/Light, `390×844` Mobile) | Đã sửa `hideCloseButton`, header `pr-0`, và căn chỉnh midline `FlipCountdownTimer` |
+| **Phase 3** | Tab 2 — 1vs1 Realtime Workspace & ELO Modal | `[ ]` Pending | `arena/matchRealtimeApi.ts`, `useRealtimeMatch.ts`, `MatchOpponentStrip.tsx`, `MatchResultModal.tsx`, `MatchWorkspacePage.tsx` | — | Dừng trao đổi & QA sau khi xong |
+| **Phase 4** | Tab 3 — Private Room Lobby (`/rooms/*`) | `[ ]` Pending | `private-room/privateRoomApi.ts`, `PrivateRoomHubPage.tsx`, `PrivateRoomLobbyPage.tsx`, `PrivateRoomRoutes.tsx`, `ArenaDashboardPage.tsx` | — | Dừng trao đổi & QA sau khi xong |
+| **Phase 5** | QA tổng thể & Chuẩn bị PR | `[ ]` Pending | Toàn bộ nhánh | `typecheck` + `test:ci` + `build` + Browser QA (1440/1366/390, Dark/Light) | — |
+
+---
+
+## 2. Nhật ký quyết định đã chốt (Decision Log)
+
+| # | Quyết định | Nội dung chốt | Lý do |
+| :--- | :--- | :--- | :--- |
+| **D1** | Vị trí UI hàng chờ tìm trận (Tab 1) | Mở **Modal/Dock chứa `MatchmakingRadar` ngay trên Dashboard** (1 click từ card `Solo Ranked 1vs1`, giữ nguyên HUD ELO/Rank). | Đạt `≤ 3 click` (Hick-Hyman), không tạo route thừa, giữ ngữ cảnh Arena. |
+| **D2** | Nút "Từ chối" ở Match Found 15s | Chỉ hiện **1 nút `Sẵn sàng!` (`tactile`)** + ghi chú trung thực *"Không xác nhận trong 15s sẽ tự hủy trận"*. | Backend chưa có API `decline`; không tạo nút giả gây hiểu nhầm. |
+| **D3** | Thanh tiến độ đối thủ (Tab 2) | Hiển thị **Opponent Activity Strip** trung thực: tên, ELO, trạng thái (`Online` / `Rời tab 30s` / `Mất kết nối 3m`), số lần nộp bài (`N lần nộp`). | Tôn trọng Q-NFR-04 (`MatchTopicPayloads.java`): BE không trả verdict / `%` test pass đối thủ. |
+| **D4** | Nút `Rematch` ở Private Room (Tab 3) | Khi phòng `FINISHED`, nút **Đấu lại (Rematch)** gọi `POST /api/rooms` tạo phòng mới kế thừa cấu hình cũ (`mode`, `durationMinutes`, `isRanked`) + copy mã 6 ký tự ngay. | BE chưa có API `rematch`; ghi vết nâng cấp trong `docs/backend-match-integration-gaps.md`. |
+| **D5** | Mặc định Mock & Nơi lưu Plan | **Mặc định gọi Backend thật** (`VITE_MATCH_MOCK=false`, `VITE_ROOM_MOCK=false`); chỉ kích hoạt mock khi dùng `DevRoleSwitcher` (`isDevMockSession`) hoặc đặt biến env mock rõ ràng. Lưu plan sống tại `docs/plan-fe-arena-1v1-room.md`. | Tránh kẹt mock khi ghép BE thật, nhưng vẫn QA trực quan được khi máy thiếu JDK/Postgres. |
+
+---
+
+## 3. Checklist quy tắc FE UI/UX bắt buộc (`frontend/AGENTS.md`)
+
+- **Tier 1 — `codearena-ui-guard` & `ui-catalog.json`:**
+  - [ ] Tái sử dụng 100% component đã đăng ký: `AppShell`, `WorkspaceShell`, `ResizableSplitLayout`, `PageHeader`, `MagazineLayout`, `ModeCard`, `ModeCardArtwork`, `MatchmakingRadar`, `FlipCountdownTimer`, `RoomCodeInput`, `JudgeProgressBar`, `RollingNumber`, `Dialog`, `Button`, `Badge`, `Tabs`, `Select`, `Input`, `Label`, `Tooltip`, `MascotSlot`, `LoadingState`, `EmptyState`, `ErrorState`, `RankMedal`, `toast`.
+  - [ ] Không tự tạo primitive mới trong `frontend/src/shared/ui/` chưa qua duyệt `codearena-ui-intake`. Nếu mở rộng prop `onAction` cho `ModeCard`, phải cập nhật `ui-catalog.json` cùng lúc.
+  - [ ] **0% hardcoded hex/rgb** (chỉ dùng `--ca-*` token).
+  - [ ] **0% OS emoji** (chỉ dùng `lucide-react` SVG hoặc `@/shared/assets`).
+  - [ ] **0% gradient tím AI-slop**, **0% `rounded-2xl`/`rounded-3xl`**, **0% lồng `Card` trong `Card`**, **0% double header** trong `WorkspaceShell`.
+  - [ ] **0% Mascot khi đang thi đấu** trong `MatchWorkspacePage`; chỉ hiện `MascotSlot` ở trạng thái rỗng/lỗi hoặc trong `MatchResultModal` sau khi trận kết thúc.
+- **Tier 3 — `ux-math-ergonomics`:**
+  - [ ] Spacing khóa `8 / 16 / 32` (lưới 4/8pt), không dùng gap lẻ.
+  - [ ] Tỉ lệ màu `60-30-10`, tối đa `≤ 3` điểm accent / **1 Primary CTA `tactile`** mỗi vùng nhìn.
+  - [ ] Fitts's Law: Desktop `>= 36px`, touch `@media (pointer: coarse)` `>= 44px`; tách xa & bọc `Dialog` xác nhận cho thao tác phá hủy (`Kick`, `Rời phòng` của Host, thoát trận đang `IN_PROGRESS`).
+  - [ ] Hick-Hyman: `≤ 3` click từ Dashboard vào hàng chờ; tối đa `2–3` badge/card.
+  - [ ] Typography: `ca-tabular whitespace-nowrap` cho đồng hồ, ELO, delta (`+13`, `-13`), mã phòng; input mobile `text-base md:text-sm`.
+  - [ ] Motion: tôn trọng `prefers-reduced-motion: reduce`; phản hồi click/copy `< 100ms`.
+
+---
+
+## 4. Chi tiết kỹ thuật từng Phase
+
+### Phase 1 — Hạ tầng Realtime & Server Clock (`frontend/src/core/realtime/`)
+- `frontend/src/core/realtime/stompClient.ts`:
+  - Bọc `@stomp/stompjs` theo `docs/api-contract.md §1.7` (`Authorization: Bearer <jwt>` trong `connectHeaders`, normalize `ws(s)://`, parse envelope `{ type, serverTime, data }`).
+  - Fallback mượt sang REST polling nếu STOMP chưa sẵn sàng (không spam console error); gọi `onResync()` khi reconnect.
+- `frontend/src/core/realtime/useServerClock.ts`:
+  - Tính `offset = serverMs - (sentAt + receivedAt) / 2` từ mọi mốc `serverTime` (`heartbeat`, `active`, `tab-leave`, STOMP envelope).
+- `frontend/src/core/realtime/stompClient.test.ts`:
+  - Test parse envelope, JSON lỗi, fallback polling, tính clock offset.
+
+### Phase 2 — Tab 1: Sảnh Arena Cockpit & Match Found Modal
+- `frontend/src/features/arena/matchmakingApi.ts`: Gói `POST /matches/queue/join`, `DELETE /matches/queue/leave`, `GET /matches/queue/status`, `GET /matches/active`, `GET /matches/{id}`, `POST /matches/{id}/ready`, STOMP `/user/queue/matchmaking` + polling fallback (`1.5s` khi `SEARCHING`, `1.0s` khi `READY`), dev-mock khi `isDevMockSession` hoặc `VITE_MATCH_MOCK=true`.
+- `frontend/src/features/arena/useMatchmaking.ts`: State machine `idle | searching | matched_ready | expired | cancelled | error`; tự gọi `GET /matches/active` khi mount Dashboard; gọi bổ sung `GET /matches/{id}` khi polling thấy `MATCHED` để lấy `opponent`; xử lý `409 Conflict`.
+- `frontend/src/features/arena/MatchmakingQueueModal.tsx`: `Dialog` + `MatchmakingRadar` (ELO ± tolerance, `mm:ss`, `Hủy tìm trận`, `EXPIRED`).
+- `frontend/src/features/arena/MatchFoundDialog.tsx`: `Dialog` + `FlipCountdownTimer` (15s, chặn đóng nhầm khi bấm nền ngoài) + `RankMedal` + 1 nút `Sẵn sàng!` (`tactile`) + ghi chú timeout 15s + tự điều hướng `/matches/:matchId` khi `bothReady`.
+- `frontend/src/shared/ui/ModeCard.tsx` (+ `ui-catalog.json`): Thêm optional prop `onAction?: () => void` tương thích ngược.
+- `frontend/src/features/arena/ArenaDashboardPage.tsx`: Mở khóa card `Solo Ranked 1vs1` (`status: 'available'`, 1 click gọi `startQueue()`), thêm banner khôi phục phiên từ `GET /matches/active`.
+- `frontend/src/features/arena/matchmaking.test.tsx`: Test đủ luồng queue, cancel, Match Found 15s, Ready, timeout, `409`, F5 recovery.
+
+### Phase 3 — Tab 2: Phòng đấu 1vs1 Realtime & Màn hình kết quả ELO
+- `frontend/src/features/arena/matchRealtimeApi.ts`: Gói `GET /matches/{id}`, `heartbeat` (10s), `tab-leave` (`LEAVE`/`RETURN`), `GET /problems/{id}`, `POST /submissions` (kèm `matchId`), `GET /submissions/me`, `GET /users/me/elo-history`, STOMP `/topic/match/{matchId}` + polling fallback `3s`.
+- `frontend/src/features/arena/useRealtimeMatch.ts`: Kiểm tra `wrong-mode` (`TURN_BASED`), hiện `MatchFoundDialog` tại chỗ nếu F5 lúc `READY`, đồng bộ `useServerClock`, `syncLost`, `selfTabWarning`, `opponentAlert`, `opponentSubmissionCount`, draft code `sessionStorage` theo `(userId, matchId, language)`, theo dõi bài nộp qua `watchSubmission`, fetch `elo-history` fallback & `refreshUser()` khi kết thúc.
+- `frontend/src/features/arena/MatchOpponentStrip.tsx`: Dải gọn Bạn vs Đối thủ (tên, ELO, trạng thái hoạt động, số lần nộp — Q-NFR-04).
+- `frontend/src/features/arena/MatchResultModal.tsx`: Victory / Defeat / Draw / Cancelled + `MascotSlot` + `RollingNumber` biến động ELO (`eloBefore → eloAfter`, `±delta`) + nút `Xem lại trận`, `Đấu lại` (Private Room), `Tìm trận mới` / `Về Arena`.
+- `frontend/src/features/arena/MatchWorkspacePage.tsx`: Thay `ArenaPreview` bằng `WorkspaceShell` (`100dvh`, single-header, 0% Mascot khi đang thi đấu) + `ResizableSplitLayout` (`44/56` ngang, `68/32` dọc) + `MonacoCodeEditor` + `JudgeProgressBar` + `FlipCountdownTimer` + confirm Dialog khi thoát trận đang `IN_PROGRESS`.
+- `frontend/src/features/arena/match-workspace.test.tsx`: Test đầy đủ tải đề, clock sync, tab-leave, syncLost, submit + JudgeProgressBar, Victory/Defeat/Draw ELO (STOMP & fallback), `wrong-mode`.
+
+### Phase 4 — Tab 3: Giao diện Phòng riêng (`frontend/src/features/private-room/`)
+- `frontend/src/features/private-room/privateRoomApi.ts`: Gói 8 endpoint `/api/rooms/**` + `GET /users/{id}/profile` (cache theo `userId`), STOMP `/topic/room/{roomCode}` + polling fallback `2.5s`, dev-mock có kiểm soát.
+- `frontend/src/features/private-room/PrivateRoomHubPage.tsx`: Route `/rooms` trong `AppShell` — banner khôi phục phòng đang mở, cột Tạo phòng (`SOLO` / `TURN_BASED`, thời lượng `5–120` hoặc khóa `60 phút` cho `TURN_BASED`, đề xuất Ranked), cột Tham gia bằng **`RoomCodeInput`** 6 ký tự (xử lý `404`, `403`, `409`, `429 Retry-After`).
+- `frontend/src/features/private-room/PrivateRoomLobbyPage.tsx`: Route `/rooms/:roomCode` — tiêu đề mã 6 ký tự + nút copy mã/link (`< 100ms`), 2 slot Host/Guest, nút `Kick` có confirm, công tắc Ranked consent 2 phía (cảnh báo reset Ready), `Ready`, `Bắt đầu trận đấu` (`tactile`, tự điều hướng cả hai người sang `/matches/:id` hoặc `/matches/:id/turn-based`), `Rời phòng` (Host có confirm), nút `Đấu lại (Rematch)` khi `FINISHED`.
+- `frontend/src/features/private-room/PrivateRoomRoutes.tsx` & `ArenaDashboardPage.tsx`: Thay `ArenaPreview` bằng trang thật; mở khóa card `Private Room` trên Dashboard.
+- `frontend/src/features/private-room/private-room.test.tsx`: Test tạo phòng, join `RoomCodeInput` + `403`/`429`, copy code, Kick confirm, Ready, Ranked consent reset Ready, Start chuyển đúng route, Rematch.
+
+### Phase 5 — Kiểm thử tổng thể & Browser Visual QA
+- Chạy tuần tự: `npm --prefix frontend run typecheck` → `npm --prefix frontend run test:ci` → `npm --prefix frontend run build`.
+- Stage A (static code audit) + Stage B (Browser QA trên `1440×900`, `1366×768`, `390×844` ở cả Dark & Light mode).
+- Rà soát PR checklist theo `docs/git-workflow.md` (`PR Convention Gate` dùng `- [x]`).
+
+---
+
+## 5. Ghi chú nâng cấp / Nhật ký chỉnh sửa giữa các phiên
+
+> Thêm mục mới theo ngày/phase mỗi khi có thay đổi yêu cầu UI/UX, contract BE mới, hoặc kết quả QA.
+
+- **2026-12-26 (Phase 0):** Đã tạo nhánh `feature/fe-arena-1v1-room` từ `main` (`1e6e4ae`), ghi đầy đủ báo cáo Backend tại `docs/backend-match-integration-gaps.md` và chốt 5 quyết định thiết kế D1–D5. Chờ review để bắt đầu Phase 1 + Phase 2 (Tab 1).
+- **2026-12-26 (Phase 1 + Phase 2 / Tab 1):** Đã hoàn thành tầng realtime dùng chung (`core/realtime/`) và toàn bộ luồng Sảnh Arena Cockpit + Matchmaking Radar Modal + Match Found 15s Dialog + F5 active-session recovery (`GET /matches/active`). Thử gọi Mobbin MCP nhưng tài khoản hiện tại yêu cầu gói trả phí (`https://mobbin.com/pricing`) nên đã áp dụng trực tiếp design system & catalog nội bộ của CodeArena.
+- **2026-12-26 (Visual QA + Polish Tab 1):** Đã kiểm thử trực quan trên `http://localhost:5173` (`1440×900` Dark/Light và `390×844` Mobile, 0 console error, 0 horizontal overflow). Phát hiện và sửa 2 lỗi nhỏ trong `MatchFoundDialog`: ẩn nút `X` vô hiệu hóa khi đang Ready Check (`hideCloseButton` trên `DialogContent`) + bỏ `pr-6` ở header căn giữa; sửa lệch 1–2px đường cắt ngang số của `FlipCountdownTimer` bằng `h-[200%] items-center justify-center leading-none`. Đã xác minh lại trên `final_step_50.png`.

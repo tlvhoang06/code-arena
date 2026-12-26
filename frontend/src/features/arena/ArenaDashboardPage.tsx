@@ -4,8 +4,9 @@ import {
   Bookmark,
   ChevronDown,
   Search,
+  Swords,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/core/auth';
 import type { ProblemDifficulty, ProblemSummary } from '@/core/types/api';
 import {
@@ -33,15 +34,19 @@ import {
   type ModeCardArtworkVariant,
 } from '@/shared/ui';
 import { ArenaIdentityCard } from './ArenaIdentityCard';
+import { MatchFoundDialog } from './MatchFoundDialog';
+import { MatchmakingQueueModal } from './MatchmakingQueueModal';
 import { readLocalStreakSnapshot } from './streakStorage';
+import { useMatchmaking } from './useMatchmaking';
 
 interface ArenaModeItem {
+  id: 'dojo' | 'pvp' | 'room' | 'contest';
   status: 'available' | 'coming_soon';
   statusLabel: 'Đang mở' | 'Đang hoàn thiện';
   title: string;
   mobileActionLabel: string;
   infoText: string;
-  to: string;
+  to?: string;
   ctaLabel: string;
   ctaVariant?: 'tactile' | 'outline';
   dockStyle: 'button' | 'link';
@@ -54,6 +59,7 @@ interface ArenaModeItem {
 
 const ARENA_MODES: ArenaModeItem[] = [
   {
+    id: 'dojo',
     status: 'available',
     statusLabel: 'Đang mở',
     title: 'Practice Dojo',
@@ -69,14 +75,14 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-dojo)',
   },
   {
-    status: 'coming_soon',
-    statusLabel: 'Đang hoàn thiện',
+    id: 'pvp',
+    status: 'available',
+    statusLabel: 'Đang mở',
     title: 'Solo Ranked 1vs1',
-    mobileActionLabel: 'Xem trước',
+    mobileActionLabel: 'Tìm trận',
     infoText:
-      'Ghép cặp theo ELO và cập nhật điểm xếp hạng trực tiếp. Đang hoàn thiện luồng ghép trận thời gian thực. Bấm để xem khung chờ tương tác Preview.',
-    to: '/matches/1',
-    ctaLabel: 'Xem trước',
+      'Ghép cặp theo ELO (±100, mở rộng mỗi 15 giây) và xác nhận sẵn sàng 15s trước khi vào trận đấu 1vs1.',
+    ctaLabel: 'Tìm trận 1vs1',
     ctaVariant: 'outline',
     dockStyle: 'button',
     artworkVariant: 'pvp',
@@ -84,6 +90,7 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-pvp)',
   },
   {
+    id: 'room',
     status: 'coming_soon',
     statusLabel: 'Đang hoàn thiện',
     title: 'Private Room',
@@ -99,6 +106,7 @@ const ARENA_MODES: ArenaModeItem[] = [
     hoverGlowColor: 'var(--ca-glow-room)',
   },
   {
+    id: 'contest',
     status: 'coming_soon',
     statusLabel: 'Đang hoàn thiện',
     title: 'Contests & Rankings',
@@ -140,7 +148,19 @@ function getPrimaryTag(tags: string): string {
  * Uses 100% real user/problem/bookmark/local-streak data and honest preview states.
  */
 export function ArenaDashboardPage() {
-  const { user, status } = useAuth();
+  const { user, status, isDevMockSession } = useAuth();
+  const navigate = useNavigate();
+  const matchmaking = useMatchmaking({
+    user,
+    enabled: status === 'authenticated',
+    isDevMockSession,
+  });
+
+  useEffect(() => {
+    if (matchmaking.startedMatchId !== null) {
+      navigate(`/matches/${matchmaking.startedMatchId}`);
+    }
+  }, [matchmaking.startedMatchId, navigate]);
   const [bookmarks, setBookmarks] = useState<number[]>(() => readBookmarkedProblemIds());
   const [recommendedSource, setRecommendedSource] = useState<ProblemSummary[]>([]);
   const [drillProblems, setDrillProblems] = useState<ProblemSummary[]>([]);
@@ -356,12 +376,14 @@ export function ArenaDashboardPage() {
     >
       {ARENA_MODES.map((mode) => (
         <ModeCard
-          key={mode.title}
+          key={mode.id}
           status={mode.status}
           statusLabel={mode.statusLabel}
           title={mode.title}
           infoText={mode.infoText}
           to={mode.to}
+          onAction={mode.id === 'pvp' ? () => void matchmaking.startQueue() : undefined}
+          disabled={mode.id === 'pvp' && status !== 'authenticated'}
           ctaLabel={mode.ctaLabel}
           ctaVariant={mode.ctaVariant}
           dockStyle={mode.dockStyle}
@@ -646,14 +668,97 @@ export function ArenaDashboardPage() {
     </>
   );
 
+  const activeMatch = matchmaking.activeSession?.match;
+  const activeRoom = matchmaking.activeSession?.room;
+  const hasRecoverableMatch = activeMatch?.status === 'IN_PROGRESS';
+  const hasRecoverableRoom =
+    Boolean(activeRoom) &&
+    activeRoom?.status !== 'CLOSED' &&
+    activeRoom?.status !== 'FINISHED';
+
+  const headerSlot = hasRecoverableMatch && activeMatch ? (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 text-sm"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <Swords className="size-4 shrink-0 text-brand" aria-hidden="true" />
+        <span className="font-medium text-ink-primary">
+          Bạn đang có trận đấu 1vs1 chưa kết thúc
+        </span>
+        <span className="truncate text-xs text-ink-muted">
+          vs {activeMatch.opponent?.displayName ?? 'Đối thủ'}
+        </span>
+      </div>
+      <Button asChild variant="primary" size="sm">
+        <Link
+          to={
+            activeMatch.mode === 'TURN_BASED'
+              ? `/matches/${activeMatch.id}/turn-based`
+              : `/matches/${activeMatch.id}`
+          }
+        >
+          Quay lại trận #{activeMatch.id}
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </Button>
+    </div>
+  ) : hasRecoverableRoom && activeRoom ? (
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 text-sm"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        <Swords className="size-4 shrink-0 text-brand" aria-hidden="true" />
+        <span className="font-medium text-ink-primary">
+          Bạn đang tham gia phòng riêng{' '}
+          <span className="font-mono ca-tabular">{activeRoom.roomCode}</span>
+        </span>
+      </div>
+      <Button asChild variant="outline" size="sm">
+        <Link to={`/rooms/${activeRoom.roomCode}`}>
+          Mở phòng chờ
+          <ArrowRight className="size-3.5" aria-hidden="true" />
+        </Link>
+      </Button>
+    </div>
+  ) : undefined;
+
   return (
-    <MagazineLayout
-      bookmarksSlot={bookmarksSlot}
-      featuredSlot={featuredSlot}
-      gridSlot={gridSlot}
-      mainBottomSlot={mainBottomSlot}
-      rightRail={rightRail}
-      footerSlot={footerSlot}
-    />
+    <>
+      <MagazineLayout
+        headerSlot={headerSlot}
+        bookmarksSlot={bookmarksSlot}
+        featuredSlot={featuredSlot}
+        gridSlot={gridSlot}
+        mainBottomSlot={mainBottomSlot}
+        rightRail={rightRail}
+        footerSlot={footerSlot}
+      />
+
+      <MatchmakingQueueModal
+        phase={matchmaking.phase}
+        queueState={matchmaking.queueState}
+        errorMessage={matchmaking.errorMessage}
+        isMock={matchmaking.isMock}
+        onCancel={() => void matchmaking.cancelQueue()}
+        onRetry={() => void matchmaking.startQueue()}
+        onDismiss={matchmaking.dismissModal}
+      />
+
+      <MatchFoundDialog
+        phase={matchmaking.phase}
+        me={user ? { displayName: user.displayName, eloRating: user.eloRating } : null}
+        matchedState={matchmaking.matchedState}
+        cancelReason={matchmaking.cancelReason}
+        errorMessage={matchmaking.errorMessage}
+        readySubmitting={matchmaking.readySubmitting}
+        now={matchmaking.now}
+        isMock={matchmaking.isMock}
+        onConfirmReady={() => void matchmaking.confirmReady()}
+        onRequeue={() => void matchmaking.startQueue()}
+        onDismiss={matchmaking.dismissModal}
+      />
+    </>
   );
 }
