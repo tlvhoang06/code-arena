@@ -1,4 +1,40 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const stompTracker = vi.hoisted(() => ({
+  activatedCount: 0,
+  deactivatedCount: 0,
+  lastOnStompError: null as (() => void) | null,
+  lastOnWebSocketClose: null as (() => void) | null,
+  reset() {
+    this.activatedCount = 0;
+    this.deactivatedCount = 0;
+    this.lastOnStompError = null;
+    this.lastOnWebSocketClose = null;
+  },
+}));
+
+vi.mock('@stomp/stompjs', () => ({
+  Client: class MockStompClient {
+    connected = false;
+    constructor(opts?: {
+      onStompError?: () => void;
+      onWebSocketClose?: () => void;
+    }) {
+      stompTracker.lastOnStompError = opts?.onStompError ?? null;
+      stompTracker.lastOnWebSocketClose = opts?.onWebSocketClose ?? null;
+    }
+    activate() {
+      stompTracker.activatedCount += 1;
+    }
+    subscribe() {
+      return { unsubscribe: vi.fn() };
+    }
+    async deactivate() {
+      stompTracker.deactivatedCount += 1;
+    }
+  },
+}));
+
 import {
   createStompTopicSubscription,
   measureClockOffset,
@@ -8,7 +44,10 @@ import {
 
 describe('core/realtime', () => {
   afterEach(() => {
+    stompTracker.reset();
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -79,5 +118,46 @@ describe('core/realtime', () => {
     unsubscribe();
     vi.advanceTimersByTime(3000);
     expect(onPoll).toHaveBeenCalledTimes(3);
+  });
+
+  it('deactivates STOMP client on broker ERROR frame but keeps reconnect on WebSocket close', () => {
+    vi.useFakeTimers();
+    vi.stubEnv('MODE', 'production');
+    vi.stubGlobal('WebSocket', class MockWebSocket {});
+
+    const onPoll = vi.fn();
+    const onConnectionChange = vi.fn();
+
+    const unsubscribe = createStompTopicSubscription({
+      destination: '/topic/match/42',
+      getAccessToken: () => 'jwt-token',
+      fallbackPollMs: 1000,
+      onMessage: vi.fn(),
+      onPoll,
+      onConnectionChange,
+    });
+
+    expect(stompTracker.activatedCount).toBe(1);
+    expect(stompTracker.lastOnWebSocketClose).toBeTypeOf('function');
+    expect(stompTracker.lastOnStompError).toBeTypeOf('function');
+
+    // Transient WebSocket close should fall back to polling WITHOUT deactivating reconnects.
+    stompTracker.lastOnWebSocketClose?.();
+    expect(stompTracker.deactivatedCount).toBe(0);
+    expect(onConnectionChange).toHaveBeenCalledWith(false);
+
+    // STOMP ERROR frame (e.g. expired JWT / 403) must deactivate client immediately.
+    stompTracker.lastOnStompError?.();
+    expect(stompTracker.deactivatedCount).toBe(1);
+
+    vi.advanceTimersByTime(2100);
+    expect(onPoll).toHaveBeenCalledTimes(2);
+
+    // Unsubscribing afterwards must not double-deactivate and must stop polling.
+    unsubscribe();
+    expect(stompTracker.deactivatedCount).toBe(1);
+
+    vi.advanceTimersByTime(3000);
+    expect(onPoll).toHaveBeenCalledTimes(2);
   });
 });

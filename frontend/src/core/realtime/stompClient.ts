@@ -183,6 +183,11 @@ export function createStompTopicSubscription<T = unknown>(
           clearFallbackTimer();
           onConnectionChange?.(false);
           startPolling();
+          if (client) {
+            const clientToStop = client;
+            client = null;
+            void clientToStop.deactivate();
+          }
         },
         onWebSocketError: () => {
           clearFallbackTimer();
