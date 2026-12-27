@@ -52,7 +52,7 @@
 | :--- | :--- | :--- |
 | **Chưa có endpoint / logic `Rematch`** | `PrivateRoomController.java:44-94` có đủ 8 endpoint (`create`, `join`, `get`, `leave`, `kick`, `ready`, `ranked-consent`, `start`), không có `rematch`. Tìm `rematch` toàn repo trả 0 kết quả. | Khi trận Private Room kết thúc (`FINISHED`), nút **Đấu lại (Rematch)** tạm gọi `POST /api/rooms` tạo phòng mới kế thừa cấu hình cũ (`mode`, `durationMinutes`, `isRanked`) + sao chép mã 6 ký tự ngay. |
 | **`RoomResponse` chỉ trả `hostId` / `guestId`** | `RoomResponse.java:14-29` thiếu `displayName`, `eloRating`, `rankTitle`, `avatarUrl` của Host & Guest. | FE phải gọi bổ sung `GET /api/users/{id}/profile` (kèm cache theo `userId` trong phiên) để hiển thị đầy đủ thông tin trên 2 slot Host/Guest. |
-| **Cần phân biệt rõ lỗi `429 Retry-After` từ `RoomCodeGuessLimiter`** | `RoomCodeGuessLimiter.java:39` giới hạn 5 miss/phút/user, 20 miss/phút/IP → HTTP `429` kèm header `Retry-After`. | FE đọc lỗi `429` và hiển thị thông báo chờ rõ ràng cho người dùng tránh bấm thử liên tục. |
+| **Cần phân biệt rõ lỗi `429 Retry-After` từ `RoomCodeGuessLimiter` & thiếu expose CORS** | `RoomCodeGuessLimiter.java:39` giới hạn 5 miss/phút/user, 20 miss/phút/IP → `MatchExceptionHandler.java:43-52` trả HTTP `429` kèm header `Retry-After`. Tuy nhiên `backend/src/main/java/com/codearena/common/config/CorsConfig.java:23-28` chưa cấu hình `config.setExposedHeaders(List.of("Retry-After"))`. | Trong request cross-origin (`localhost:5173` → `localhost:8080`), trình duyệt ẩn header `Retry-After` khỏi Axios nếu BE chưa expose qua `Access-Control-Expose-Headers`. FE đã sẵn sàng đọc `ApiClientError.retryAfterSeconds`, cần BE bổ sung `setExposedHeaders` để hiện đúng số giây chờ thực tế. |
 
 ---
 
@@ -102,6 +102,7 @@
 - [ ] **Thêm `POST /api/rooms/{code}/rematch`:** Cập nhật `privateRoomApi.ts` và thay workaround `createPrivateRoom(...)` trong `PrivateRoomLobbyPage.tsx` / `MatchResultModal.tsx` bằng lời mời Rematch trực tiếp.
 - [ ] **Thêm `host` / `guest` profile (`displayName`, `eloRating`) vào `RoomResponse`:** Bỏ gọi bổ sung `GET /api/users/{id}/profile` trong `privateRoomApi.ts`.
 - [ ] **Thêm `serverTime` / `eloChanges` / `opponentSubmissionCount` vào `MatchDetailResponse`:** Đồng bộ lại `frontend/src/core/types/api.ts` và giảm các lệnh gọi phụ trong `useRealtimeMatch.ts`.
+- [ ] **Expose header `Retry-After` trong `CorsConfig.java`:** Xác nhận khi nhận HTTP `429` cross-origin, `ApiClientError.retryAfterSeconds` đọc được đúng số giây đếm ngược trên UI `PrivateRoomHubPage.tsx`.
 
 ### 3. Kịch bản E2E tối thiểu cần chạy sau khi Backend hoàn tất
 
