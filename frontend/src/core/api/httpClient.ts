@@ -11,6 +11,7 @@ export interface ApiClientErrorOptions {
   path: string;
   timestamp: string;
   isNetworkError: boolean;
+  retryAfterSeconds?: number | null;
 }
 
 /**
@@ -22,6 +23,7 @@ export class ApiClientError extends Error {
   readonly path: string;
   readonly timestamp: string;
   readonly isNetworkError: boolean;
+  readonly retryAfterSeconds: number | null;
 
   constructor(options: ApiClientErrorOptions) {
     super(options.message);
@@ -31,6 +33,7 @@ export class ApiClientError extends Error {
     this.path = options.path;
     this.timestamp = options.timestamp;
     this.isNetworkError = options.isNetworkError;
+    this.retryAfterSeconds = options.retryAfterSeconds ?? null;
     Object.setPrototypeOf(this, ApiClientError.prototype);
   }
 }
@@ -72,6 +75,27 @@ function readStringField(
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
+function parseRetryAfterSeconds(headers: unknown): number | null {
+  if (!headers || typeof headers !== 'object') {
+    return null;
+  }
+  const map = headers as Record<string, unknown> & { get?: (key: string) => unknown };
+  const raw =
+    typeof map.get === 'function'
+      ? map.get('retry-after')
+      : (map['retry-after'] ?? map['Retry-After']);
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    return Math.ceil(raw);
+  }
+  if (typeof raw === 'string') {
+    const parsed = Number(raw.trim());
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.ceil(parsed);
+    }
+  }
+  return null;
+}
+
 function normalizeAxiosError(error: AxiosError<unknown>): ApiClientError {
   const response = error.response;
   const isNetworkError = !response;
@@ -109,6 +133,7 @@ function normalizeAxiosError(error: AxiosError<unknown>): ApiClientError {
     path,
     timestamp,
     isNetworkError,
+    retryAfterSeconds: parseRetryAfterSeconds(response?.headers),
   });
 }
 

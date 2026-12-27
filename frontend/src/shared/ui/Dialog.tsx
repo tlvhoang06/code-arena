@@ -27,11 +27,16 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+export interface DialogContentProps
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  hideCloseButton?: boolean;
+}
+
 /** Modal content surface with focus trapping, overscroll containment, and thin dark scrollbar. */
 export const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  DialogContentProps
+>(({ className, children, hideCloseButton = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -45,12 +50,14 @@ export const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close
-        aria-label="Close dialog"
-        className="absolute right-4 top-4 inline-flex size-7 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-elevated hover:text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-brand)]"
-      >
-        <X className="size-4" aria-hidden="true" />
-      </DialogPrimitive.Close>
+      {hideCloseButton ? null : (
+        <DialogPrimitive.Close
+          aria-label="Close dialog"
+          className="absolute right-4 top-4 inline-flex size-7 items-center justify-center rounded-sm text-ink-muted transition-colors hover:bg-elevated hover:text-ink-primary outline-none focus-visible:ring-2 focus-visible:ring-[var(--ca-brand)]"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </DialogPrimitive.Close>
+      )}
     </DialogPrimitive.Content>
   </DialogPortal>
 ));

@@ -50,10 +50,7 @@ function FlipDigitCard({ digit, size, toneClass }: FlipDigitCardProps) {
   }, [digit]);
 
   const cardSizeClass =
-    size === 'sm'
-      ? 'h-9 w-7 text-xl leading-9'
-      : 'h-12 w-9 text-3xl leading-[48px]';
-  const bottomOffsetClass = size === 'sm' ? '-top-[18px]' : '-top-6';
+    size === 'sm' ? 'h-9 w-7 text-xl' : 'h-12 w-9 text-3xl';
 
   return (
     <span
@@ -65,20 +62,26 @@ function FlipDigitCard({ digit, size, toneClass }: FlipDigitCardProps) {
       )}
     >
       <span className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-elevated">
-        <b className="absolute inset-x-0 top-0 block font-bold">{digit}</b>
+        <b className="absolute inset-x-0 top-0 flex h-[200%] items-center justify-center font-bold leading-none">
+          {digit}
+        </b>
       </span>
 
       <span className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-surface">
-        <b className={cn('absolute inset-x-0 block font-bold', bottomOffsetClass)}>{digit}</b>
+        <b className="absolute inset-x-0 bottom-0 flex h-[200%] items-center justify-center font-bold leading-none">
+          {digit}
+        </b>
       </span>
 
       {flipState ? (
         <React.Fragment key={flipState.seq}>
           <span className="ca-flip-top-anim absolute inset-x-0 top-0 z-10 h-1/2 overflow-hidden bg-elevated">
-            <b className="absolute inset-x-0 top-0 block font-bold">{flipState.old}</b>
+            <b className="absolute inset-x-0 top-0 flex h-[200%] items-center justify-center font-bold leading-none">
+              {flipState.old}
+            </b>
           </span>
           <span className="ca-flip-bottom-anim absolute inset-x-0 bottom-0 z-10 h-1/2 overflow-hidden bg-surface">
-            <b className={cn('absolute inset-x-0 block font-bold', bottomOffsetClass)}>
+            <b className="absolute inset-x-0 bottom-0 flex h-[200%] items-center justify-center font-bold leading-none">
               {flipState.next}
             </b>
           </span>

@@ -183,6 +183,15 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
       if (config.url === '/users/me') {
         return { data: AUTH_USER, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
       }
+      if (config.url === '/matches/active') {
+        return {
+          data: { match: null, room: null, serverTime: '2026-12-26T00:00:00Z' },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
+      }
       if (config.url === '/problems') {
         const params = (config.params ?? {}) as {
           page?: number;
@@ -263,8 +272,8 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     expect(screen.queryByText(/Acceptance/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Training Dojo — Speed Drills/i })).toBeInTheDocument();
     expect(await screen.findAllByText('Two Sum')).not.toHaveLength(0);
-    expect(screen.getByText('Đang mở')).toBeInTheDocument();
-    expect(screen.getAllByText('Đang hoàn thiện').length).toBe(3);
+    expect(screen.getAllByText('Đang mở')).toHaveLength(3);
+    expect(screen.getAllByText('Đang hoàn thiện')).toHaveLength(1);
 
     const modesGrid = screen.getByRole('region', { name: 'Các chế độ CodeArena' });
     expect(modesGrid.className).toContain('grid-cols-2');
@@ -358,6 +367,15 @@ describe('ArenaLandingPage (Guest 10-Section Growlio Hero vs Authenticated Magaz
     httpClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
       if (config.url === '/users/me') {
         return { data: AUTH_USER, status: 200, statusText: 'OK', headers: new AxiosHeaders(), config };
+      }
+      if (config.url === '/matches/active') {
+        return {
+          data: { match: null, room: null, serverTime: '2026-12-26T00:00:00Z' },
+          status: 200,
+          statusText: 'OK',
+          headers: new AxiosHeaders(),
+          config,
+        };
       }
       if (config.url === '/problems') {
         const page: PageResponse<ProblemSummary> = {
